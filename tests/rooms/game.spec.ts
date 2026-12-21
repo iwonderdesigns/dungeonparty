@@ -502,7 +502,9 @@ test("party members recover a pending crossing job after restart", async ({
       await expect(page.getByText("Game paused")).toBeVisible();
     }
     await click(dm, "Resume game");
-    await expect(dm.getByText("Progress 1/5 · Setbacks 0/3")).toBeVisible();
+    await expect(
+      dm.getByText("Progress 1/5 · Setbacks 0/3", { exact: true }),
+    ).toBeVisible();
     await expect(leader.getByText(/Awaiting confirmation/)).toBeVisible();
     const pending = dm.waitForRequest("**/commands");
     await click(dm, "Confirm proposal");
@@ -511,7 +513,9 @@ test("party members recover a pending crossing job after restart", async ({
     expect((await (await post(await pending)).json()).replayed).toBe(true);
     await click(dm, "Refresh room");
     for (const guest of guests)
-      await expect(guest.getByRole("status")).toHaveText(result);
+      await expect(guest.getByRole("status")).toHaveText(result, {
+        useInnerText: true,
+      });
     await click(leader, "Action trail");
     const trail = leader.getByRole("dialog");
     await expect(trail.getByText(/Plot a safe path/)).toHaveCount(1);

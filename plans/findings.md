@@ -3,6 +3,7 @@ Keep entries tied to a step. Label each as proposal, walkthrough, playtest obser
 
 | Step | Evidence | Finding | Next check |
 |---|---|---|---|
+| Outcomes | Walkthrough | The unlabeled last move looked like part of the roster. Show the actor, action and result with the scene narration. | Check a player can identify the most recent decision before moving on. |
 | Scene guide | Walkthrough | A separate list obscured the connection between the fiddler’s question and the promise to investigate. Group moves with their prompts and keep reference tools in the desktop margin. | Check a move linked to multiple clues at the crossing. |
 | Shared turns | Walkthrough | Supporting players could not see the moves being discussed. Show eligible public moves and keep proposal authority with the lead. | Observe a leadership handoff with keyboard and screen reader users. |
 | Lobby | Proposal | Let players reroll secondary modifiers without changing the strongest modifier or total. Randomize opens the summary for review. | Check how often players reroll and whether class strengths still feel distinct. |

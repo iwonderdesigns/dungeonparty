@@ -204,6 +204,7 @@ export function Scene({
   const dm = view.role === "dm";
   const pending = view.pending;
   const party = view.party;
+  const latest = view.history.at(-1);
   const shared = party?.seat !== undefined;
   return (
     <div data-table>
@@ -232,6 +233,23 @@ export function Scene({
         {view.updates?.map((text, i) => (
           <p key={i}>{text}</p>
         ))}
+        {party?.log && (
+          <div data-outcome tabIndex={-1} role="status" aria-atomic="true">
+            {latest ? (
+              <>
+                <small>Last action · {latest.actor}</small>
+                <strong>{latest.action}</strong>
+                <small>Result</small>
+                <div>{latest.result}</div>
+              </>
+            ) : (
+              <>
+                <small>Last result</small>
+                {party.log}
+              </>
+            )}
+          </div>
+        )}
         {dm && (
           <DmGuide
             key={view.sceneVisit}
@@ -317,11 +335,6 @@ export function Scene({
             )}
             {party.challenge && (
               <small className="mt-4">{party.challenge}</small>
-            )}
-            {party.log && (
-              <p data-outcome tabIndex={-1} role="status">
-                {party.log}
-              </p>
             )}
             {party.combat && (
               <>

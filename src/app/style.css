@@ -102,7 +102,15 @@ main {
 section :is(button, h1, [tabindex]) {
   scroll-margin-block: 6rem 2rem;
 }
+[data-outcome] small {
+  margin-bottom: 4px;
+}
+[data-outcome] strong {
+  display: block;
+  margin-bottom: 12px;
+}
 [data-outcome] {
+  margin: 18px 0;
   border-left: 3px solid #8ee3cc;
   padding: 0.7rem 1rem;
   background: #161626;

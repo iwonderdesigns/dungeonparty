@@ -158,9 +158,15 @@ test("one ready player and the DM can play the opening turn", async ({
       .getByRole("button", { name: /Propose · Promise to find/ })
       .click();
     await dm.getByRole("button", { name: /Confirm proposal/ }).click();
-    await expect(
-      dm.getByRole("button", { name: /Climb to the belfry/ }),
-    ).toBeVisible();
+    for (const page of [dm, guest]) {
+      const outcome = page.getByRole("status");
+      await expect(outcome).toContainText("Last action · Ash · Ranger");
+      await expect(outcome).toContainText("Promise to find the festival bell");
+      await expect(outcome).toContainText("The fiddler gives you until");
+      await expect(page.locator("[data-party] [data-outcome]")).toHaveCount(0);
+    }
+    await dm.getByRole("button", { name: /Climb to the belfry/ }).click();
+    await expect(guest.locator("[data-outcome]")).toHaveCount(0);
   } finally {
     await guest.close();
     await dm.close();
