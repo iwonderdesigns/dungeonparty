@@ -18,3 +18,7 @@ The character plan identifies material from [System Reference Document 5.1](http
 ## Stop and recover
 
 On an unexpected access grant or hidden-data disclosure, stop invitations and disable the affected route. Preserve only sanitized diagnostics. If a bad preset is selected, restore its predecessor by version. Confirm a newly created room and an older paused room independently. For an incompatible build, freeze mutations and use the [operations runbook](operations.md) before rolling back. Never overwrite immutable revisions or force an old room onto a new release.
+
+## Opening illustration
+
+`public/scenes/inn-noon-v1.webp` is an AI-generated preview created with OpenAI image generation from the opening scene description, encoded as WebP at 1942 × 809. It depicts only the public opening cues. The package supplies alternative text. Keep private discoveries out of public art. Review the preview for the final visual style and release permissions before distribution.

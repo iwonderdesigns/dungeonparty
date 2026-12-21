@@ -14,6 +14,12 @@ test("a party takes the ford, solves the mill and rings the bell", async ({
   expect((await script).headers()["cache-control"]).toContain("no-store");
   const click = (name: string) => page.getByRole("button", { name }).click();
   await click(story.title);
+  const art = page.getByRole("img", { name: /grooves in spilled flour/ });
+  await expect(art).toBeVisible();
+  await expect
+    .poll(() => art.evaluate((node) => (node as HTMLImageElement).naturalWidth))
+    .toBeGreaterThan(0);
+  await expect(page.locator(".landscape")).toBeHidden();
   for (const card of story.heroes) {
     await expect(
       page.getByRole("button", { name: card.name + " ·" }),
@@ -27,6 +33,7 @@ test("a party takes the ford, solves the mill and rings the bell", async ({
   };
   await propose("Promise to find");
   await click("Climb to the belfry");
+  await expect(art).toHaveCount(0);
   await click("Follow the mill road");
   await click("Take the ford");
   await click("Follow the flour");

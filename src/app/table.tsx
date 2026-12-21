@@ -1,5 +1,6 @@
 "use client";
 import { useState, useRef, useEffect } from "react";
+import Image from "next/image";
 import { DmGuide } from "./dm-guide";
 import { FieldGuide } from "./field-guide";
 import type { View, Command } from "../contracts/game";
@@ -207,6 +208,17 @@ export function Scene({
       <FieldGuide view={view} />
       <div aria-live="polite">
         <h1 tabIndex={-1}>{view.title}</h1>
+        {view.illustration && (
+          <Image
+            className="scene-art"
+            unoptimized
+            loading="eager"
+            src={`/scenes/${view.illustration.asset}.webp`}
+            alt={view.illustration.alt}
+            width={view.illustration.width}
+            height={view.illustration.height}
+          />
+        )}
         {view.goal && (
           <div className="scene-goal">
             <small>Current goal</small>

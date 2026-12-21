@@ -378,6 +378,7 @@ export function project(
     sceneVisit: state.visit,
     observedSeq: String(seq),
     read: scene.read,
+    illustration: scene.illustration ? { ...scene.illustration } : undefined,
     terminal: !!scene.terminal,
     pack: [...state.pack],
     actions: state.pending || role === "dm" ? [] : available,

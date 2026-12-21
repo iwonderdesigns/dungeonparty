@@ -41,6 +41,14 @@ const action = z.strictObject({
 const scene = z.strictObject({
   id,
   read: copy,
+  illustration: z
+    .strictObject({
+      asset: z.string().regex(/^[a-z][a-z0-9-]{0,63}$/),
+      alt: z.string().trim().min(1).max(400),
+      width: z.int().min(1).max(8192),
+      height: z.int().min(1).max(8192),
+    })
+    .optional(),
   goal: copy.optional(),
   location: z
     .strictObject({

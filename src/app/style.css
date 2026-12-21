@@ -348,3 +348,15 @@ aside summary {
 .dm-moves {
   margin-top: 1rem;
 }
+
+main:has(.scene-art) > .landscape {
+  display: none;
+}
+.scene-art {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: 18px 0;
+  border: 1px solid #746084;
+  box-shadow: 0 4px #141323;
+}

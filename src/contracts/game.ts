@@ -87,6 +87,7 @@ export type View = {
   observedSeq: string;
   sceneVisit: number;
   read: string;
+  illustration?: { asset: string; alt: string; width: number; height: number };
   terminal: boolean;
   actions: ActionSummary[];
   exits: { index: number; label: string }[];
