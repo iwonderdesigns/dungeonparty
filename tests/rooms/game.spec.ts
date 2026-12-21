@@ -427,7 +427,7 @@ test("workshop publishes once, restores and revokes staff access", async ({
       await click(page, "Resume last room");
       await expect(page.getByRole("heading", { name: title })).toBeVisible();
       await expect(
-        page.getByText("At least " + min + " guests", { exact: false }),
+        page.getByText(min + " more players need to join", { exact: false }),
       ).toBeVisible();
     }
   } finally {
@@ -469,7 +469,9 @@ test("party members recover a pending crossing job after restart", async ({
       await guest.getByLabel("Hero name").fill("River " + i);
       await click(guest, story.heroes[i].name + " ·");
       await click(guest, "Ready up");
-      await expect(guest.getByText(/You’re ready/)).toBeVisible();
+      await expect(
+        guest.getByRole("button", { name: "Change hero" }),
+      ).toBeVisible();
     }
     await expect(dm.getByText(/3 of 3 ready/)).toBeVisible();
     await click(dm, "Start adventure");

@@ -14,29 +14,58 @@ function pick<T>(list: readonly T[]) {
 export function Invitation({ invite }: { invite: string }) {
   const [message, set] = useState("");
   return (
-    <aside>
-      <small>Campaign code · valid for one hour or until start</small>
-      <code
-        className="block text-3xl font-bold tracking-widest"
-        data-testid="invite"
-      >
-        {invite}
-      </code>
-      <button
-        onClick={async () => {
-          try {
-            await navigator.clipboard.writeText(
-              location.origin + "/#join=" + invite,
-            );
-            set("Link copied");
-          } catch {
-            set("Copy the invitation code above instead.");
-          }
-        }}
-      >
-        Copy invite link
-      </button>{" "}
-      {message}
+    <aside
+      role="complementary"
+      className="campaign-invite"
+      aria-label="Campaign invitation"
+    >
+      <small>Share with players</small>
+      <div className="flex items-center justify-between gap-2">
+        <code
+          className="block text-3xl font-bold tracking-widest"
+          data-testid="invite"
+        >
+          {invite}
+        </code>
+        <button
+          type="button"
+          aria-label="Copy invite link"
+          title="Copy invite link"
+          onClick={async () => {
+            try {
+              await navigator.clipboard.writeText(
+                location.origin + "/#join=" + invite,
+              );
+              set("Link copied");
+            } catch {
+              set("Copy the code manually.");
+            }
+          }}
+        >
+          <svg
+            aria-hidden="true"
+            width="21"
+            height="21"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinejoin="round"
+          >
+            <rect x="8" y="8" width="13" height="13" rx="2" />
+            <path
+              d="M15 5V4a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h1"
+              strokeLinecap="round"
+            />
+          </svg>
+        </button>
+      </div>
+      <div className="text-sm text-[#cfcadd]">
+        Valid for one hour or until the game starts.
+      </div>
+      <div role="status" className="text-sm text-[#8ee3cc]">
+        {message}
+      </div>
     </aside>
   );
 }
@@ -58,18 +87,54 @@ export function Lobby({
   const party = lobby?.party;
   const seat = party?.seat ?? -1;
   const count = party ? party.sheets.filter(Boolean).length : guests;
-  const canStart = guests >= minimumGuests && count === guests;
+  const missing = Math.max(0, minimumGuests - guests);
+  const waiting = guests - count;
+  const canStart = missing === 0 && waiting === 0;
   return (
     <div className="lobby">
       <h1>{view.title}</h1>
-      <p>
-        {minimumGuests === 1
-          ? "You need one player and a game master to start."
-          : `At least ${minimumGuests} guests are needed to start.`}{" "}
-        {party
-          ? "Everyone must ready their hero."
-          : "This short adventure has no character sheets. Joining means you’re ready."}
-      </p>
+      <div
+        id="start-progress"
+        role="status"
+        aria-atomic="true"
+        className="start-progress"
+      >
+        {missing > 0 && (
+          <div>
+            {missing} more {missing === 1 ? "player needs" : "players need"} to
+            join.
+          </div>
+        )}
+        {waiting > 0 && (
+          <div>
+            {role === "guest" && !party?.sheets[seat]
+              ? "Choose your hero below, then select Ready up."
+              : guests === 1
+                ? "Waiting for the player to ready their hero."
+                : `${waiting} of ${guests} players still need to ready up.`}
+          </div>
+        )}
+        {canStart &&
+          (role === "dm"
+            ? "Everyone is ready. You can start the adventure."
+            : "Everyone is ready. Waiting for the game master to start.")}
+      </div>
+      {role === "dm" && (
+        <button
+          className="choice"
+          aria-describedby="start-progress"
+          disabled={!canStart}
+          onClick={() => act({ type: "start" })}
+        >
+          Start adventure →
+        </button>
+      )}
+      {!party && (
+        <p>
+          This short adventure has no character sheets. Joining means you’re
+          ready.
+        </p>
+      )}
       {lobby &&
         party &&
         seat >= 0 &&
@@ -147,19 +212,16 @@ export function Lobby({
           </form>
         ) : (
           <>
-            <p>
-              You’re ready. The game master will start the adventure for
-              everyone.
-            </p>
+            {!canStart && <p>You’re ready.</p>}
             <button onClick={() => act({ type: "edit" })}>Change hero</button>
           </>
         ))}
-      <small aria-live="polite">
-        Party · {count} of {guests} ready
-      </small>
-      {!guests && (
-        <p>Share your invitation so players can join on their own devices.</p>
+      {guests > 0 && (
+        <small>
+          Party · {count} of {guests} ready
+        </small>
       )}
+
       {Array.from({ length: guests }, (_, i) => {
         const hero = party?.sheets[i];
         return (
@@ -181,13 +243,6 @@ export function Lobby({
       })}
       {role === "dm" && (
         <>
-          <button
-            className="choice"
-            disabled={!canStart}
-            onClick={() => act({ type: "start" })}
-          >
-            Start adventure →
-          </button>
           {lobby?.prep && (
             <aside>
               <details>

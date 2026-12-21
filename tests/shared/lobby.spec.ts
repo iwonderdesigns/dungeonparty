@@ -10,9 +10,32 @@ test("shared practice joins from a link and starts across four profiles", async 
   );
   const [dm, ...guests] = pages;
   try {
+    await dm.bringToFront();
     await dm.goto("/");
     await dm.getByRole("button", { name: /Host ·/ }).click();
+    const panel = dm.getByRole("complementary", {
+      name: "Campaign invitation",
+    });
+    await expect(panel).toHaveCSS("position", "fixed");
+    await expect(dm.getByText("1 more player needs to join.")).toBeVisible();
+    await dm.context().grantPermissions(["clipboard-read", "clipboard-write"]);
     const invite = await dm.getByTestId("invite").innerText();
+    await dm.getByRole("button", { name: "Copy invite link" }).click();
+    await expect(panel.getByRole("status")).toHaveText("Link copied");
+    expect(
+      (await dm.evaluate(() => navigator.clipboard.readText())) ===
+        baseURL + "/#join=" + invite,
+    ).toBe(true);
+    await dm.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    await expect(panel).toBeInViewport({ ratio: 1 });
+    await dm.setViewportSize({ width: 375, height: 720 });
+    await expect(panel).toHaveCSS("position", "static");
+    expect(
+      await dm.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    ).toBe(true);
+    await dm.setViewportSize({ width: 1280, height: 720 });
     for (const [index, guest] of guests.entries()) {
       await guest.goto(baseURL + "/#join=" + invite);
       await expect(guest.getByText("You’re invited")).toBeVisible();
@@ -23,16 +46,21 @@ test("shared practice joins from a link and starts across four profiles", async 
     }
     const start = dm.getByRole("button", { name: /Start adventure/ });
     await expect(start).toBeDisabled();
+    await guests[0].getByRole("button", { name: /Ready up/ }).click();
+    await expect(
+      dm.getByText("2 of 3 players still need to ready up."),
+    ).toBeVisible();
     await Promise.all(
-      guests.map((page) =>
-        page.getByRole("button", { name: /Ready up/ }).click(),
-      ),
+      guests
+        .slice(1)
+        .map((page) => page.getByRole("button", { name: /Ready up/ }).click()),
     );
     await expect(start).toBeEnabled({ timeout: 12000 });
     await guests[0].getByText("Change hero").click();
     await expect(start).toBeDisabled();
     await guests[0].getByRole("button", { name: /Ready up/ }).click();
     await start.click();
+    await expect(panel).toHaveCount(0);
     for (const page of pages) {
       await expect(page.getByText(/Current goal/i)).toBeVisible({
         timeout: 12000,

@@ -407,3 +407,42 @@ main:has(.scene-art) > .landscape {
   color: #ffce7d;
   border-bottom-color: currentColor;
 }
+.campaign-invite {
+  padding: 16px;
+  border: 1px solid #746084;
+  border-top: 3px solid #dd9aff;
+  box-shadow: 0 5px #090917;
+  margin-block: 12px 24px;
+}
+.campaign-invite button {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  width: 44px;
+  height: 44px;
+  flex: none;
+}
+.campaign-invite code {
+  user-select: all;
+  overflow-wrap: anywhere;
+}
+.start-progress {
+  padding: 14px 16px;
+  border-left: 3px solid #8ee3cc;
+  background: #19182c;
+}
+@media (min-width: 960px) {
+  main:has(.campaign-invite) {
+    margin-right: max(248px, calc(50% - 24rem));
+  }
+  .campaign-invite {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    width: 228px;
+    max-height: calc(100dvh - 40px);
+    overflow: auto;
+    margin: 0;
+    z-index: 5;
+  }
+}
