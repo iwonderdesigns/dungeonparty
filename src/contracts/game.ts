@@ -9,6 +9,22 @@ const envelope = {
   sceneVisit: z.int().positive(),
 };
 export const command = z.discriminatedUnion("type", [
+  z.strictObject({
+    ...envelope,
+    type: z.literal("recruit"),
+    kind: z.int().nonnegative(),
+  }),
+  z.strictObject({
+    ...envelope,
+    type: z.literal("lead"),
+    index: z.int().min(0).max(5),
+  }),
+  z.strictObject({
+    ...envelope,
+    type: z.literal("help"),
+    index: z.int().min(0).max(5),
+  }),
+  z.strictObject({ ...envelope, type: z.literal("battle"), choice: id }),
   z.strictObject({ ...envelope, type: z.literal("propose"), action: id }),
   z.strictObject({
     ...envelope,
@@ -36,4 +52,22 @@ export type View = {
   pack: string[];
   pending?: { proposalId: string; label: string };
   note?: string;
+  party?: {
+    choices: { name: string; hp: number; ac: number; attack: string }[];
+    heroes: string[];
+    lead: number;
+    seat?: number;
+    ready: boolean;
+    canAdd: boolean;
+    log: string;
+    challenge?: string;
+    combat?: {
+      round: number;
+      turn: string;
+      zones: string[];
+      pulse: string;
+      choices: { id: string; label: string }[];
+    };
+  };
+  updates?: string[];
 };

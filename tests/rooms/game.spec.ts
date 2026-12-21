@@ -428,3 +428,77 @@ test("workshop publishes once, restores and revokes staff access", async ({
     await stop();
   }
 });
+
+test("party members recover a pending crossing job after restart", async ({
+  browser,
+  baseURL,
+}) => {
+  test.setTimeout(150000);
+  const { default: story } = await import("../../campaigns/bellbringers.json");
+  const pages = await Promise.all(
+    Array.from({ length: 4 }, () => browser.newPage()),
+  );
+  const [dm, ...guests] = pages;
+  const leader = guests[0];
+  let stop = await boot(baseURL!);
+  try {
+    for (const page of pages) {
+      page.setDefaultTimeout(15000);
+      await page.goto("/");
+    }
+    await click(dm, "Host · " + story.title);
+    const invite = await dm.getByTestId("invite").innerText();
+    await click(dm, "I saved");
+    for (const guest of guests) {
+      await guest.getByLabel("Invitation or private").fill(invite);
+      await click(guest, "Join or reclaim");
+      await click(guest, "I saved");
+    }
+    await click(dm, "Start adventure");
+    for (const [i, guest] of guests.entries()) {
+      if (i)
+        await expect(
+          guest.getByText(
+            new RegExp("^" + i + "\\. " + story.heroes[i - 1].name),
+          ),
+        ).toBeVisible();
+      await click(guest, story.heroes[i].name + " ·");
+    }
+    const confirm = async (name: string) => {
+      await click(leader, "Propose · " + name);
+      await click(dm, "Confirm proposal");
+      await expect(dm.getByText(/Awaiting confirmation/)).toHaveCount(0);
+    };
+    await confirm("Promise to find");
+    await click(dm, "Climb to the belfry");
+    await confirm("Borrow the rope");
+    await click(dm, "Follow the mill road");
+    await confirm("Rig the borrowed rope");
+    await click(leader, "Propose · Plot a safe path");
+    await expect(dm.getByText(/Awaiting confirmation/)).toBeVisible();
+    await click(dm, "Pause game");
+    await expect(dm.getByText("Game paused")).toBeVisible();
+    for (const page of pages) await page.goto("about:blank");
+    await stop();
+    stop = await boot(baseURL!);
+    for (const page of pages) {
+      await page.goto("/");
+      await click(page, "Resume last room");
+      await expect(page.getByText("Game paused")).toBeVisible();
+    }
+    await click(dm, "Resume game");
+    await expect(dm.getByText("Progress 1/5 · Setbacks 0/3")).toBeVisible();
+    await expect(leader.getByText(/Awaiting confirmation/)).toBeVisible();
+    const pending = dm.waitForRequest("**/commands");
+    await click(dm, "Confirm proposal");
+    await expect(dm.getByRole("status")).toContainText("d20");
+    const result = await dm.getByRole("status").innerText();
+    expect((await (await post(await pending)).json()).replayed).toBe(true);
+    await click(dm, "Refresh room");
+    for (const guest of guests)
+      await expect(guest.getByRole("status")).toHaveText(result);
+  } finally {
+    await Promise.all(pages.map((p) => p.close()));
+    await stop();
+  }
+});

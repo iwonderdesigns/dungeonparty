@@ -19,12 +19,14 @@ export function simulate(pkg: Campaign, checkpoint = initial(pkg)) {
   function run(take: boolean) {
     let state = structuredClone(checkpoint);
     let steps = 0;
+    const tried = new Set<string>();
     const seen = new Set<string>();
     while (steps < 256) {
       const guest = project(pkg, state, "guest", steps);
       const dm = project(pkg, state, "dm", steps);
       if (dm.terminal) return { result: "finished", steps };
       const key = JSON.stringify([
+        state.party,
         state.scene,
         state.facts,
         state.pack,
@@ -38,26 +40,75 @@ export function simulate(pkg: Campaign, checkpoint = initial(pkg)) {
         commandId:
           "00000000-0000-4000-8000-" + String(steps + 1).padStart(12, "0"),
       };
+      const context = { roll: (sides: number) => (take ? sides : 1) };
+      const choices = guest.party?.combat?.choices ?? [];
+      const battle =
+        choices.find((o) => o.id === "objective") ??
+        choices.find((o) => o.id === "move1") ??
+        choices[0] ??
+        dm.party?.combat?.choices[0];
+      const candidate = guest.actions.find(
+        (action) => !tried.has(state.visit + ":" + action.id),
+      );
+      if (candidate) tried.add(state.visit + ":" + candidate.id);
       const next =
-        take && dm.pending
-          ? resolve(pkg, state, "dm", {
-              ...envelope,
-              type: "confirm",
-              proposalId: dm.pending.proposalId,
-            })
-          : take && guest.actions.length
-            ? resolve(pkg, state, "guest", {
+        guest.party && !guest.party.ready
+          ? resolve(
+              pkg,
+              state,
+              "guest",
+              {
                 ...envelope,
-                type: "propose",
-                action: guest.actions[0].id,
-              })
-            : dm.exits.length
-              ? resolve(pkg, state, "dm", {
-                  ...envelope,
-                  type: "advance",
-                  exit: dm.exits[0].index,
-                })
-              : null;
+                type: "recruit",
+                kind: state.party!.heroes.length % guest.party.choices.length,
+              },
+              context,
+            )
+          : battle
+            ? resolve(
+                pkg,
+                state,
+                choices.length ? "guest" : "dm",
+                { ...envelope, type: "battle", choice: battle.id },
+                context,
+              )
+            : (take || !dm.exits.length) && dm.pending
+              ? resolve(
+                  pkg,
+                  state,
+                  "dm",
+                  {
+                    ...envelope,
+                    type: "confirm",
+                    proposalId: dm.pending.proposalId,
+                  },
+                  context,
+                )
+              : (take || !dm.exits.length) && candidate
+                ? resolve(
+                    pkg,
+                    state,
+                    "guest",
+                    {
+                      ...envelope,
+                      type: "propose",
+                      action: candidate.id,
+                    },
+                    context,
+                  )
+                : dm.exits.length
+                  ? resolve(
+                      pkg,
+                      state,
+                      "dm",
+                      {
+                        ...envelope,
+                        type: "advance",
+                        exit: dm.exits[0].index,
+                      },
+                      context,
+                    )
+                  : null;
       if (!next) return { result: "blocked", steps };
       steps++;
       state = next;

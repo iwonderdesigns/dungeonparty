@@ -1,3 +1,4 @@
+import story from "../../campaigns/bellbringers.json";
 import { PGlite } from "@electric-sql/pglite";
 import { PGLiteSocketServer } from "@electric-sql/pglite-socket";
 import { readdirSync, readFileSync } from "node:fs";
@@ -163,6 +164,70 @@ try {
     );
     console.log(fixture.id, "publish, resume, restore and pins passed");
   }
+  const campaign = uuid(),
+    preset = uuid();
+  await run(1, {
+    type: "draft",
+    requestId: campaign,
+    kind: "campaign",
+    document: story,
+  });
+  await run(2, {
+    type: "draft",
+    requestId: preset,
+    kind: "preset",
+    document: { version: "full", minimumGuests: 2 },
+  });
+  await run(3, {
+    type: "publish",
+    campaign,
+    preset,
+    expected: null,
+    requestId: uuid(),
+  });
+  const invite = code(16);
+  const room = String(
+    (
+      await admit(subject(4), uuid(), {
+        type: "rooms",
+        campaign: story.id,
+        invite,
+        secret: code(48),
+      })
+    ).roomId,
+  );
+  for (const n of [5, 6, 1])
+    await admit(subject(n), uuid(), { type: "join", invite, secret: code(48) });
+  const lobby = await readRoom(subject(4), room);
+  assert.equal(lobby.minimumGuests, 3);
+  await play(subject(4), room, {
+    type: "start",
+    observedSeq: "3",
+    commandId: uuid(),
+  });
+  for (const [i, n] of [1, 6, 5].entries())
+    await play(subject(n), room, {
+      type: "recruit",
+      kind: i,
+      sceneVisit: 1,
+      observedSeq: String(i + 4),
+      commandId: uuid(),
+    });
+  const proposal = {
+    type: "propose",
+    action: "volunteer",
+    sceneVisit: 1,
+    observedSeq: "7",
+    commandId: uuid(),
+  } as const;
+  await assert.rejects(play(subject(6), room, proposal), { status: 409 });
+  const first = await play(subject(5), room, proposal);
+  assert.equal(first.acceptedSeq, "8");
+  assert.equal((await play(subject(5), room, proposal)).replayed, true);
+  const dm = await readRoom(subject(4), room);
+  assert.equal(dm.scene?.pending?.proposalId, proposal.commandId);
+  assert.equal(dm.scene?.party?.heroes.length, 3);
+  console.log("Published party, seats and idempotent commands passed");
 } finally {
   await pool().$client.end();
   await server.stop();

@@ -1,3 +1,5 @@
+import story from "../../campaigns/bellbringers.json";
+import { randomInt } from "node:crypto";
 import "server-only";
 import { roomsEnabled } from "./rooms";
 import tower from "../../plans/architecture/examples/copperbell.json";
@@ -16,8 +18,12 @@ export function enabled() {
   );
 }
 const packages =
-  enabled() || roomsEnabled() ? [tower, train].map(parseCampaign) : [];
-export const catalog = packages.map(({ id, title }) => ({ id, title }));
+  enabled() || roomsEnabled() ? [story, tower, train].map(parseCampaign) : [];
+export const catalog = packages.map(({ id, title, heroes }) => ({
+  id,
+  title,
+  party: !!heroes,
+}));
 
 class Rehearsal {
   role: Role = "guest";
@@ -39,7 +45,9 @@ class Rehearsal {
         ? { acceptedSeq: prior.acceptedSeq, replayed: true }
         : null;
     if (c.observedSeq !== String(this.seq)) return null;
-    const next = resolve(this.pkg, this.state, this.role, c);
+    const next = resolve(this.pkg, this.state, this.role, c, {
+      roll: (sides) => randomInt(1, sides + 1),
+    });
     if (!next) return null;
     this.state = next;
     const acceptedSeq = String(++this.seq);

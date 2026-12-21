@@ -1,12 +1,18 @@
 # Implementation handoff · start here
 
+## Milestone 5 · starter campaign
+
+[Part 09](../09-starter-campaign.md) describes the playable route and current scope. Run the solo harness or seed the local stack again to add the new package without changing existing pins. The package extends the v1 interpreter with opt-in party state, checks, challenges, inventory costs, encounter turns and conditional narration. Existing small examples keep their original vocabulary and save format. The browser supplies intents. Seats and dice come from the server. Hero selection follows start in practice. Synthetic rehearsal paths do not constitute human playtests.
+
+Run the [root checks](../../README.md#verify). The campaign journey includes three- and six-hero branches, pause serialization, a solo Chromium route and a four-profile restart during a pending job. Production remains disabled. Check the latest CI before marking the browser journeys verified.
+
 ## Milestone 4 · local workshop checkpoint
 
 See [workshop setup](../../README.md#adventure-workshop). Apply the third migration before running local rooms. The loopback-only workshop uses confirmed Supabase identities and checks active staff roles on each request. Import immutable draft snapshots, publish campaign and preset pairs and restore a release without redeploying. The first practice knob is minimum guest count. Lobby creation reads the pair together. Existing rooms read their saved values. Solo DM simulations clone the current turn in memory and never write to room storage.
 
 Verified both packages with `bun run test:publishing` against PGlite using synthetic users. Covered paused room resume, stale publication, immutable version conflicts, restore, separate staff roles and guest thresholds. The route tests mock the Auth response. The solo tunnel returned unchanged turns after both simulations. Production smoke tests deny the workshop. No hosted changes or human playtests.
 
-Remaining checks require local Supabase and a browser. Verify staff sign-in and revocation, race two publishers against the same default using separate connections, restart and recover both room versions, and rerun Realtime and policy checks. The bots follow the first available option in each strategy. They do not exhaustively explore branches.
+The [Milestone 4 CI run](https://github.com/iwonderdesigns/dungeonparty/actions/runs/50789210565) passed on a disposable Supabase stack with Chromium. It verified staff sign-in and revocation, a race between two publish requests, restart and recovery of both room versions, Realtime and policy checks. The bots follow the first available option in each strategy. They do not exhaustively explore branches.
 
 ## Milestone 3 handoff
 
@@ -35,7 +41,7 @@ Base commit `b25cad2`. See [root instructions](../../README.md) for setup and ch
 
 ## Next-session prompt
 
-> Continue Milestone 4 with the local Supabase and browser checks above. Keep hosted production untouched. Preserve solo rehearsal, room recovery and publishing checks before starting Milestone 5.
+> Verify the latest Milestone 5 CI run, then continue local release QA. Keep hosted production untouched. Record the remaining human, accessibility, rights and operations checks.
 
 ## Product contract
 

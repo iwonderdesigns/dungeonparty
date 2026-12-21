@@ -7,7 +7,7 @@ export type Intent<T = Exclude<Command, { type: "reset" }>> = T extends Command
 export default function Table({
   catalog,
 }: {
-  catalog: { id: string; title: string }[];
+  catalog: { id: string; title: string; party: boolean }[];
 }) {
   const [view, setView] = useState<View>();
   const [report, setReport] =
@@ -84,7 +84,15 @@ export default function Table({
                 key={c.id}
                 onClick={() => send({ start: c.id })}
               >
-                {c.title} <span>→</span>
+                <span>
+                  {c.title}
+                  <span className="block text-sm font-normal">
+                    {c.party
+                      ? "Party campaign · choose 3–6 heroes"
+                      : "Short example · one encounter"}
+                  </span>
+                </span>{" "}
+                <span>→</span>
               </button>
             ))}
           </>
@@ -151,12 +159,119 @@ export function Scene({
 }) {
   const dm = view.role === "dm";
   const pending = view.pending;
+  const party = view.party;
   return (
     <div aria-live="polite">
       <h1>{view.title}</h1>
-      <p className="story">{view.read}</p>
+      <p className="story whitespace-pre-line">{view.read}</p>
+      {view.updates?.map((text, i) => (
+        <p key={i}>{text}</p>
+      ))}
       {view.note && <aside>DM only · {view.note}</aside>}
       <p>Party pack · {view.pack.join(", ") || "Empty"}</p>
+      {party && !view.terminal && (
+        <div className="mb-6 border-y border-[#524e69] py-4">
+          <small>
+            Party · {party.heroes.length} seats{" "}
+            {party.seat !== undefined && party.seat >= 0
+              ? `· You are hero ${party.seat + 1}`
+              : ""}
+          </small>
+          {!party.ready && (
+            <p>
+              {party.seat === undefined
+                ? "Choose three to six heroes. You control the party during rehearsal."
+                : "Each guest chooses a hero. Waiting for the party."}
+            </p>
+          )}
+          {party.heroes.map((name, index) => (
+            <div className="flex gap-2 items-center flex-wrap my-2" key={index}>
+              <span className="grow">
+                {name} {party.lead === index && !party.combat ? " · Lead" : ""}
+              </span>
+              {!dm &&
+                party.ready &&
+                !pending &&
+                !party.combat &&
+                party.lead !== index &&
+                (party.seat === undefined || index === party.seat) && (
+                  <>
+                    <button onClick={() => act({ type: "lead", index })}>
+                      Lead
+                    </button>
+                    <button onClick={() => act({ type: "help", index })}>
+                      Help
+                    </button>
+                  </>
+                )}
+            </div>
+          ))}
+          {party.ready && !dm && !pending && !party.combat && (
+            <p className="text-sm">
+              The lead hero proposes moves. Help gives the lead two dice on the
+              next check and keeps the higher roll.
+            </p>
+          )}
+          {party.canAdd && (
+            <div className="grid sm:grid-cols-2 gap-x-3">
+              {party.choices.map((card, kind) => (
+                <button
+                  className="text-left"
+                  key={kind}
+                  onClick={() => act({ type: "recruit", kind })}
+                >
+                  <strong className="block">
+                    {card.name} · {card.hp} HP · {card.ac} AC
+                  </strong>
+                  <span className="text-sm">{card.attack}</span>
+                </button>
+              ))}
+            </div>
+          )}
+          {party.challenge && <small className="mt-4">{party.challenge}</small>}
+          {party.log && <p role="status">{party.log}</p>}
+          {party.combat && (
+            <>
+              <small>
+                Round {party.combat.round} · {party.combat.turn}
+              </small>
+              {party.combat.zones.map((text, i) => (
+                <div key={i}>{text}</div>
+              ))}
+              <p>{party.combat.pulse}</p>
+              {!party.combat.choices.length && (
+                <p>
+                  {party.seat === undefined
+                    ? dm
+                      ? "Switch to guest to play this hero."
+                      : "Switch to DM to resolve this opponent."
+                    : "Waiting for the current turn."}
+                </p>
+              )}
+              {party.combat.choices.map((o) => (
+                <button
+                  key={o.id}
+                  className="choice"
+                  onClick={() => act({ type: "battle", choice: o.id })}
+                >
+                  {o.label}
+                </button>
+              ))}
+            </>
+          )}
+          {party.ready &&
+            !party.combat &&
+            !pending &&
+            !view.actions.length &&
+            !view.exits.length && (
+              <p>
+                {dm
+                  ? "Waiting for a guest proposal."
+                  : "Waiting for the lead hero. You can help or take the lead."}
+              </p>
+            )}
+        </div>
+      )}
       {view.terminal ? (
         <strong>Rehearsal complete</strong>
       ) : (
@@ -181,13 +296,15 @@ export function Scene({
               Propose · {a.label}
             </button>
           ))}
-          <small>
-            {dm
-              ? pending
-                ? "Leave and cancel proposal"
-                : "Next scene"
-              : "DM can advance"}
-          </small>
+          {view.exits.length > 0 && (
+            <small>
+              {dm
+                ? pending
+                  ? "Leave and cancel proposal"
+                  : "Next scene"
+                : "DM can advance"}
+            </small>
+          )}
           {view.exits.map((e) =>
             dm ? (
               <button

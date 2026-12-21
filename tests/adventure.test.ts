@@ -1,0 +1,217 @@
+import { expect, it } from "vitest";
+import story from "../campaigns/bellbringers.json";
+import type { Command, Role } from "../src/contracts/game";
+import { parseCampaign } from "../src/engine/content";
+import { initial, project, resolve } from "../src/engine/game";
+import { partyState } from "../src/engine/party";
+import { simulate } from "../src/server/publishing/practice";
+
+const pkg = parseCampaign(story);
+type Intent<C = Command> = C extends Command
+  ? Omit<C, "observedSeq" | "sceneVisit" | "commandId">
+  : never;
+function table(size: number) {
+  let state = initial(pkg),
+    seq = 0;
+  function move(role: Role, body: Intent, high = true, seat?: number) {
+    const result = resolve(
+      pkg,
+      state,
+      role,
+      {
+        ...body,
+        observedSeq: String(seq),
+        sceneVisit: state.visit,
+        commandId: crypto.randomUUID(),
+      },
+      { size, seat, roll: (n) => (high ? n : 1) },
+    );
+    if (!result)
+      throw Error("Rejected " + JSON.stringify(body) + " at " + state.scene);
+    state = result;
+    seq++;
+  }
+  function act(action: string, high = true) {
+    move("guest", { type: "propose", action });
+    move(
+      "dm",
+      { type: "confirm", proposalId: state.pending!.proposalId },
+      high,
+    );
+  }
+  function advance() {
+    const exit = project(pkg, state, "dm", seq).exits[0];
+    move("dm", { type: "advance", exit: exit.index });
+  }
+  function resume() {
+    const copy = JSON.parse(JSON.stringify(state));
+    state = { ...copy, party: partyState.parse(copy.party) };
+  }
+  for (let i = size - 1; i >= 0; i--)
+    move("guest", { type: "recruit", kind: i }, true, i);
+  expect(() =>
+    move("guest", { type: "propose", action: "volunteer" }, true, 1),
+  ).toThrow();
+  act("volunteer");
+  advance();
+  return {
+    move,
+    act,
+    advance,
+    resume,
+    get state() {
+      return state;
+    },
+    get view() {
+      return project(pkg, state, "guest", seq);
+    },
+  };
+}
+for (const size of [3, 6]) {
+  it(size + " heroes resume at 3/1 and keep all promises", () => {
+    const t = table(size);
+    t.act("trade");
+    t.act("track");
+    t.act("borrow");
+    t.advance();
+    t.act("sunUp");
+    t.act("send");
+    t.act("rig");
+    t.act("job0");
+    t.act("job1", false);
+    t.act("job2");
+    t.move("guest", { type: "propose", action: "job3" });
+    t.resume();
+    expect(t.state.party).toMatchObject({ progress: 3, setbacks: 1 });
+    expect(t.state.facts.kit).toBe(true);
+    t.move("dm", { type: "confirm", proposalId: t.state.pending!.proposalId });
+    expect(t.state.facts.kit).toBe(false);
+    expect(() => t.act("job3")).toThrow();
+    t.act("job4");
+    t.advance();
+    t.act("askearly");
+    t.act("wedge");
+    t.advance();
+    t.act("deliver");
+    t.act("lever");
+    t.act("key");
+    t.advance();
+    expect(JSON.stringify(t.view)).not.toContain("apprentice");
+    t.act("basin");
+    t.advance();
+    t.act("returnRope");
+    t.act("returnwedge");
+    t.advance();
+    expect(t.view.terminal).toBe(true);
+    expect(t.view.updates).toEqual([
+      "The lift hums again. Every promise is kept.",
+    ]);
+  });
+  it(size + " heroes fail forward, pause at the loft and trade", () => {
+    const t = table(size);
+    t.act("lift", false);
+    t.advance();
+    t.move("guest", { type: "help", index: 1 }, true, 1);
+    for (let i = 0; i < 3; i++) t.act("job" + i, false);
+    expect(t.state.facts.late).toBe(true);
+    t.advance();
+    expect(() => t.act("askearly")).toThrow();
+    t.advance();
+    t.act("lever");
+    t.act("key");
+    t.advance();
+    t.act("bargain", false);
+    t.resume();
+    expect(t.view.exits).toHaveLength(0);
+    expect(t.view.terminal).toBe(false);
+    t.act("basin");
+    t.advance();
+    t.advance();
+    expect(t.view.terminal).toBe(true);
+  });
+  for (const rescue of [false, true])
+    it(
+      size + " heroes resolve combat by " + (rescue ? "rescue" : "objective"),
+      () => {
+        const t = table(size);
+        t.act("borrow");
+        t.advance();
+        t.advance();
+        t.act("fold");
+        t.act("wax");
+        t.advance();
+        t.act("fight");
+        t.resume();
+        expect(t.state.party!.combat!.hp).toHaveLength(size);
+        for (let i = 0; i < 150 && t.state.party!.combat; i++) {
+          const c = t.state.party!.combat!,
+            actor = c.order[c.turn];
+          if (actor >= size) t.move("dm", { type: "battle", choice: "enemy" });
+          else if (rescue)
+            t.move("guest", { type: "battle", choice: "guard" }, true, actor);
+          else {
+            expect(() =>
+              t.move(
+                "guest",
+                { type: "battle", choice: "objective" },
+                true,
+                (actor + 1) % size,
+              ),
+            ).toThrow();
+            t.move("guest", { type: "battle", choice: "move1" }, true, actor);
+            t.move(
+              "guest",
+              { type: "battle", choice: "objective" },
+              true,
+              actor,
+            );
+          }
+        }
+        expect(t.state.facts[rescue ? "rescued" : "clear"]).toBe(true);
+        t.advance();
+        t.act("basin");
+        t.advance();
+        t.act("returnwax");
+        t.advance();
+        expect(t.view.updates).toHaveLength(rescue ? 2 : 1);
+      },
+    );
+}
+it("runs both strategies from the first turn without changing the checkpoint", () => {
+  const state = initial(pkg);
+  const result = simulate(pkg, state);
+  expect(result.accept.result).toBe("finished");
+  expect(result.skip.result).toBe("finished");
+  expect(state).toEqual(initial(pkg));
+});
+
+it("does not stack help and tracks or spend an unused repair kit", () => {
+  const t = table(3);
+  t.act("track");
+  t.advance();
+  t.act("sunUp");
+  t.act("send");
+  t.move("guest", { type: "help", index: 1 }, true, 1);
+  t.act("job0");
+  expect(t.state.party?.log).toContain("d20 20 or 20");
+  expect(t.state.party?.helper).toBeNull();
+  expect(t.state.facts.tracks).toBe(false);
+  t.move("guest", { type: "help", index: 2 }, true, 2);
+  t.act("job3");
+  expect(t.state.facts.kit).toBe(true);
+  expect(t.state.party?.used).toEqual(["job0", "job3"]);
+});
+it("rejects missing jobs, invalid roll types and undeclared inventory costs", () => {
+  const bad = structuredClone(story);
+  bad.scenes[2].challenge!.target = 10;
+  expect(() => parseCampaign(bad)).toThrow(/distinct jobs/);
+  const illegal = structuredClone(pkg);
+  Object.assign(illegal.scenes[1].actions[0].check!, { ability: "unknown" });
+  expect(() => parseCampaign(illegal)).toThrow();
+  const cost = structuredClone(story);
+  Object.assign(cost.scenes[0].actions[0].effects[0], {
+    type: "spendItem",
+    item: "missing",
+  });
+  expect(() => parseCampaign(cost)).toThrow();
+});

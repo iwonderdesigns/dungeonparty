@@ -1,3 +1,5 @@
+import { randomInt } from "node:crypto";
+import { partyState } from "../engine/party";
 import "server-only";
 import { practiceRules } from "./publishing/practice";
 import { createHmac } from "node:crypto";
@@ -181,6 +183,7 @@ export async function admit(subject: string, key: string, input: Admission) {
 }
 
 const snapshotV1 = z.strictObject({
+  party: partyState.optional(),
   scene: id,
   visit: z.int().positive(),
   pack: z.array(id),
@@ -201,13 +204,19 @@ async function member(tx: Tx, roomId: string, subject: string, write: boolean) {
     where r.id=${roomId} and s.owner_id=${subject} and r.engine_version=1 and r.state_version=1`);
   if (!row) throw new Denied(404);
   const role: Role = row.slot === 0 ? "dm" : "guest";
+  const snapshot = snapshotV1.parse(row.snapshot);
+  const pkg = parseCampaign(row.manifest);
   return {
-    pkg: parseCampaign(row.manifest),
-    state: snapshotV1.parse(row.snapshot),
+    pkg,
+    state: { ...snapshot, party: snapshot.party },
+    slot: Number(row.slot) - 1,
     role,
     seq: String(row.seq),
     guests: Number(row.guests),
-    minimumGuests: practiceRules.parse(row.effective_rules).minimumGuests,
+    minimumGuests: Math.max(
+      pkg.heroes ? 3 : 2,
+      practiceRules.parse(row.effective_rules).minimumGuests,
+    ),
     phase: row.phase as RoomVersion["phase"],
     epoch: String(row.channel_epoch),
     expired: row.expired === true,
@@ -225,6 +234,7 @@ export function readRoom(subject: string, roomId: string): Promise<RoomView> {
       seq,
       phase,
       guests,
+      slot,
       minimumGuests,
       epoch,
       expired,
@@ -239,7 +249,12 @@ export function readRoom(subject: string, roomId: string): Promise<RoomView> {
       guests,
       minimumGuests,
       scene:
-        phase === "lobby" ? undefined : project(pkg, state, role, Number(seq)),
+        phase === "lobby"
+          ? undefined
+          : project(pkg, state, role, Number(seq), {
+              seat: slot,
+              size: guests,
+            }),
     };
   });
 }
@@ -295,6 +310,7 @@ export async function play(subject: string, roomId: string, c: Move) {
       seq,
       phase,
       guests,
+      slot,
       minimumGuests,
       seat,
       binding,
@@ -332,7 +348,11 @@ export async function play(subject: string, roomId: string, c: Move) {
         throw new Denied(409);
     } else {
       if (phase !== "active" || !("sceneVisit" in c)) throw new Denied(409);
-      const result = resolve(pkg, state, role, c);
+      const result = resolve(pkg, state, role, c, {
+        seat: slot,
+        size: guests,
+        roll: (sides) => randomInt(1, sides + 1),
+      });
       if (!result) throw new Denied(409);
       next = result;
     }

@@ -1,0 +1,1933 @@
+{
+  "schemaVersion": 1,
+  "id": "bellbringers",
+  "version": "1.0.0",
+  "title": "Copperbell · The Missing Festival Bell",
+  "heroes": [
+    {
+      "name": "Fighter",
+      "hp": 12,
+      "ac": 16,
+      "stats": {
+        "str": 3,
+        "dex": 1,
+        "con": 2,
+        "int": -1,
+        "wis": 1,
+        "cha": 0
+      },
+      "trained": [
+        "Athletics",
+        "Intimidation",
+        "Survival"
+      ],
+      "attack": "Sword Strike",
+      "damage": 8,
+      "bonus": 3,
+      "ranged": false
+    },
+    {
+      "name": "Ranger",
+      "hp": 11,
+      "ac": 14,
+      "stats": {
+        "str": 0,
+        "dex": 3,
+        "con": 1,
+        "int": 1,
+        "wis": 2,
+        "cha": -1
+      },
+      "trained": [
+        "Perception",
+        "Survival",
+        "AnimalHandling"
+      ],
+      "attack": "Bow Shot",
+      "damage": 8,
+      "bonus": 3,
+      "ranged": true
+    },
+    {
+      "name": "Rogue",
+      "hp": 9,
+      "ac": 14,
+      "stats": {
+        "str": -1,
+        "dex": 3,
+        "con": 1,
+        "int": 2,
+        "wis": 0,
+        "cha": 1
+      },
+      "trained": [
+        "Stealth",
+        "Investigation",
+        "Sleight"
+      ],
+      "attack": "Quick Strike",
+      "damage": 6,
+      "bonus": 3,
+      "ranged": true
+    },
+    {
+      "name": "Wizard",
+      "hp": 7,
+      "ac": 12,
+      "stats": {
+        "str": -1,
+        "dex": 1,
+        "con": 1,
+        "int": 3,
+        "wis": 2,
+        "cha": 0
+      },
+      "trained": [
+        "Arcana",
+        "History",
+        "Investigation"
+      ],
+      "attack": "Fire Bolt",
+      "damage": 10,
+      "bonus": 0,
+      "ranged": true
+    },
+    {
+      "name": "Cleric",
+      "hp": 10,
+      "ac": 16,
+      "stats": {
+        "str": 1,
+        "dex": 0,
+        "con": 2,
+        "int": 1,
+        "wis": 3,
+        "cha": -1
+      },
+      "trained": [
+        "Medicine",
+        "Religion",
+        "Insight"
+      ],
+      "attack": "Sacred Flame",
+      "damage": 8,
+      "bonus": 2,
+      "ranged": true,
+      "save": "dex"
+    },
+    {
+      "name": "Bard",
+      "hp": 9,
+      "ac": 13,
+      "stats": {
+        "str": -1,
+        "dex": 2,
+        "con": 1,
+        "int": 1,
+        "wis": 0,
+        "cha": 3
+      },
+      "trained": [
+        "Persuasion",
+        "Deception",
+        "Performance"
+      ],
+      "attack": "Vicious Mockery",
+      "damage": 6,
+      "bonus": 2,
+      "ranged": true,
+      "save": "wis",
+      "weaken": true
+    }
+  ],
+  "entry": "inn",
+  "startingPack": [
+    "crust"
+  ],
+  "items": [
+    "crust",
+    "rope",
+    "letter",
+    "wedge",
+    "wax",
+    "whistle",
+    "bell"
+  ],
+  "facts": {
+    "search": true,
+    "asked": false,
+    "promised": false,
+    "inspected": false,
+    "tracks": false,
+    "studied": false,
+    "heat": false,
+    "settled": false,
+    "damaged": false,
+    "early": false,
+    "late": false,
+    "diagram": false,
+    "kit": false,
+    "sun": false,
+    "moon": false,
+    "sent": false,
+    "rigged": false,
+    "folded": false,
+    "hint": false,
+    "loan": false,
+    "delivered": false,
+    "clear": false,
+    "rescued": false,
+    "held": false,
+    "refused": false
+  },
+  "scenes": [
+    {
+      "id": "inn",
+      "read": "The Copperbell Inn · Noon\nThe dancers stamp their feet. The fiddler lifts her bow. High in the tower, the bell rope twitches. Nothing rings.",
+      "dm": {
+        "secret": "Invite the party to find the missing bell before sunset. Choose three to six heroes. A quiet player may lead by pointing."
+      },
+      "actions": [
+        {
+          "id": "ask",
+          "label": "Ask the innkeeper where the tracks lead",
+          "requires": {
+            "all": [
+              {
+                "fact": "asked",
+                "equals": false
+              }
+            ]
+          },
+          "effects": [
+            {
+              "type": "setFact",
+              "fact": "asked",
+              "value": true
+            }
+          ],
+          "resolution": {
+            "type": "partyConfirmation"
+          },
+          "successText": "“Two grooves in the flour, all the way to the mill road. Too wide for a cart.”"
+        },
+        {
+          "id": "volunteer",
+          "label": "Promise to find the festival bell",
+          "requires": {
+            "all": [
+              {
+                "fact": "promised",
+                "equals": false
+              }
+            ]
+          },
+          "effects": [
+            {
+              "type": "setFact",
+              "fact": "promised",
+              "value": true
+            }
+          ],
+          "resolution": {
+            "type": "partyConfirmation"
+          },
+          "successText": "The fiddler gives you until the sun touches the inn roof."
+        }
+      ],
+      "exits": [
+        {
+          "to": "tower",
+          "label": "Climb to the belfry",
+          "requires": {
+            "all": [
+              {
+                "fact": "promised",
+                "equals": true
+              }
+            ]
+          }
+        }
+      ],
+      "updates": []
+    },
+    {
+      "id": "tower",
+      "read": "The empty tower\nA goose in a waistcoat guards a folded letter. A coil of rope hangs beside two deep grooves. Below the sill, the mill road winds down to a broken bridge.",
+      "dm": {
+        "secret": "Point out the road even on a failed check. Losing the lift is the cost of borrowing the rope."
+      },
+      "actions": [
+        {
+          "id": "track",
+          "label": "Follow the tracks · WIS 12",
+          "requires": {
+            "all": [
+              {
+                "fact": "inspected",
+                "equals": false
+              }
+            ]
+          },
+          "effects": [
+            {
+              "type": "setFact",
+              "fact": "inspected",
+              "value": true
+            },
+            {
+              "type": "setFact",
+              "fact": "tracks",
+              "value": true
+            }
+          ],
+          "resolution": {
+            "type": "partyConfirmation"
+          },
+          "check": {
+            "ability": "wis",
+            "skill": "Survival",
+            "dc": 12
+          },
+          "failure": [
+            {
+              "type": "setFact",
+              "fact": "inspected",
+              "value": true
+            }
+          ],
+          "successText": "Dry stepping stones stand out below. Advantage on navigation.",
+          "failureText": "Rain washes the prints away. You can still see the road."
+        },
+        {
+          "id": "bracket",
+          "label": "Study the bent bracket · INT 12",
+          "requires": {
+            "all": [
+              {
+                "fact": "studied",
+                "equals": false
+              }
+            ]
+          },
+          "effects": [
+            {
+              "type": "setFact",
+              "fact": "studied",
+              "value": true
+            },
+            {
+              "type": "setFact",
+              "fact": "heat",
+              "value": true
+            }
+          ],
+          "resolution": {
+            "type": "partyConfirmation"
+          },
+          "check": {
+            "ability": "int",
+            "skill": "Investigation",
+            "dc": 12
+          },
+          "failure": [
+            {
+              "type": "setFact",
+              "fact": "studied",
+              "value": true
+            }
+          ],
+          "successText": "The metal was heated from above.",
+          "failureText": "Soot hides the bend."
+        },
+        {
+          "id": "trade",
+          "label": "Trade the crust for the signed letter",
+          "requires": {
+            "all": [
+              {
+                "hasItem": "crust"
+              },
+              {
+                "fact": "settled",
+                "equals": false
+              }
+            ]
+          },
+          "effects": [
+            {
+              "type": "spendItem",
+              "item": "crust"
+            },
+            {
+              "type": "givePartyItem",
+              "item": "letter"
+            },
+            {
+              "type": "setFact",
+              "fact": "settled",
+              "value": true
+            }
+          ],
+          "resolution": {
+            "type": "partyConfirmation"
+          }
+        },
+        {
+          "id": "offer",
+          "label": "Promise to deliver the letter · CHA 10",
+          "requires": {
+            "all": [
+              {
+                "fact": "settled",
+                "equals": false
+              }
+            ]
+          },
+          "effects": [
+            {
+              "type": "setFact",
+              "fact": "settled",
+              "value": true
+            },
+            {
+              "type": "givePartyItem",
+              "item": "letter"
+            }
+          ],
+          "resolution": {
+            "type": "partyConfirmation"
+          },
+          "check": {
+            "ability": "cha",
+            "skill": "Persuasion",
+            "dc": 10
+          },
+          "failure": [
+            {
+              "type": "setFact",
+              "fact": "settled",
+              "value": true
+            },
+            {
+              "type": "setFact",
+              "fact": "damaged",
+              "value": true
+            }
+          ],
+          "failureText": "The paper tears. The address still reads Windmill Lane."
+        },
+        {
+          "id": "lift",
+          "label": "Slip the letter out from under the goose · DEX 12",
+          "requires": {
+            "all": [
+              {
+                "fact": "settled",
+                "equals": false
+              }
+            ]
+          },
+          "effects": [
+            {
+              "type": "setFact",
+              "fact": "settled",
+              "value": true
+            },
+            {
+              "type": "givePartyItem",
+              "item": "letter"
+            }
+          ],
+          "resolution": {
+            "type": "partyConfirmation"
+          },
+          "check": {
+            "ability": "dex",
+            "skill": "Sleight",
+            "dc": 12
+          },
+          "failure": [
+            {
+              "type": "setFact",
+              "fact": "settled",
+              "value": true
+            },
+            {
+              "type": "setFact",
+              "fact": "damaged",
+              "value": true
+            }
+          ],
+          "failureText": "The paper tears. The address still reads Windmill Lane."
+        },
+        {
+          "id": "borrow",
+          "label": "Borrow the rope · the village lift will stop",
+          "requires": {
+            "all": [
+              {
+                "not": {
+                  "hasItem": "rope"
+                }
+              }
+            ]
+          },
+          "effects": [
+            {
+              "type": "givePartyItem",
+              "item": "rope"
+            }
+          ],
+          "resolution": {
+            "type": "partyConfirmation"
+          }
+        }
+      ],
+      "exits": [
+        {
+          "to": "bridge",
+          "label": "Follow the mill road",
+          "requires": {
+            "all": [
+              {
+                "fact": "search",
+                "equals": true
+              }
+            ]
+          }
+        }
+      ],
+      "updates": [
+        {
+          "requires": {
+            "all": [
+              {
+                "hasItem": "rope"
+              }
+            ]
+          },
+          "text": "The lift is out of service until you return the rope."
+        }
+      ]
+    },
+    {
+      "id": "bridge",
+      "read": "The broken bridge\nRapids pound the center post. The stall across the river is closing. Win five jobs before three setbacks for a free answer. The ford is always safe.",
+      "dm": {
+        "secret": "Sun up and Moon down sends the kit. Invite different heroes to lead. Advantage never stacks."
+      },
+      "actions": [
+        {
+          "id": "inspect",
+          "label": "Read the ferry instructions",
+          "requires": {
+            "all": [
+              {
+                "fact": "early",
+                "equals": false
+              },
+              {
+                "fact": "late",
+                "equals": false
+              },
+              {
+                "fact": "diagram",
+                "equals": false
+              }
+            ]
+          },
+          "effects": [
+            {
+              "type": "setFact",
+              "fact": "diagram",
+              "value": true
+            }
+          ],
+          "resolution": {
+            "type": "partyConfirmation"
+          }
+        },
+        {
+          "id": "sunUp",
+          "label": "Raise Sun",
+          "requires": {
+            "all": [
+              {
+                "fact": "early",
+                "equals": false
+              },
+              {
+                "fact": "late",
+                "equals": false
+              },
+              {
+                "fact": "kit",
+                "equals": false
+              },
+              {
+                "fact": "sun",
+                "equals": false
+              }
+            ]
+          },
+          "effects": [
+            {
+              "type": "setFact",
+              "fact": "sun",
+              "value": true
+            }
+          ],
+          "resolution": {
+            "type": "partyConfirmation"
+          }
+        },
+        {
+          "id": "sunDown",
+          "label": "Lower Sun",
+          "requires": {
+            "all": [
+              {
+                "fact": "early",
+                "equals": false
+              },
+              {
+                "fact": "late",
+                "equals": false
+              },
+              {
+                "fact": "kit",
+                "equals": false
+              },
+              {
+                "fact": "sun",
+                "equals": true
+              }
+            ]
+          },
+          "effects": [
+            {
+              "type": "setFact",
+              "fact": "sun",
+              "value": false
+            }
+          ],
+          "resolution": {
+            "type": "partyConfirmation"
+          }
+        },
+        {
+          "id": "moonUp",
+          "label": "Raise Moon",
+          "requires": {
+            "all": [
+              {
+                "fact": "early",
+                "equals": false
+              },
+              {
+                "fact": "late",
+                "equals": false
+              },
+              {
+                "fact": "kit",
+                "equals": false
+              },
+              {
+                "fact": "moon",
+                "equals": false
+              }
+            ]
+          },
+          "effects": [
+            {
+              "type": "setFact",
+              "fact": "moon",
+              "value": true
+            }
+          ],
+          "resolution": {
+            "type": "partyConfirmation"
+          }
+        },
+        {
+          "id": "moonDown",
+          "label": "Lower Moon",
+          "requires": {
+            "all": [
+              {
+                "fact": "early",
+                "equals": false
+              },
+              {
+                "fact": "late",
+                "equals": false
+              },
+              {
+                "fact": "kit",
+                "equals": false
+              },
+              {
+                "fact": "moon",
+                "equals": true
+              }
+            ]
+          },
+          "effects": [
+            {
+              "type": "setFact",
+              "fact": "moon",
+              "value": false
+            }
+          ],
+          "resolution": {
+            "type": "partyConfirmation"
+          }
+        },
+        {
+          "id": "send",
+          "label": "Send the ferry basket",
+          "requires": {
+            "all": [
+              {
+                "fact": "early",
+                "equals": false
+              },
+              {
+                "fact": "late",
+                "equals": false
+              },
+              {
+                "fact": "sun",
+                "equals": true
+              },
+              {
+                "fact": "moon",
+                "equals": false
+              },
+              {
+                "fact": "sent",
+                "equals": false
+              }
+            ]
+          },
+          "effects": [
+            {
+              "type": "setFact",
+              "fact": "kit",
+              "value": true
+            },
+            {
+              "type": "setFact",
+              "fact": "sent",
+              "value": true
+            }
+          ],
+          "resolution": {
+            "type": "partyConfirmation"
+          }
+        },
+        {
+          "id": "rig",
+          "label": "Rig the borrowed rope · automatic progress",
+          "requires": {
+            "all": [
+              {
+                "fact": "early",
+                "equals": false
+              },
+              {
+                "fact": "late",
+                "equals": false
+              },
+              {
+                "hasItem": "rope"
+              },
+              {
+                "fact": "rigged",
+                "equals": false
+              }
+            ]
+          },
+          "effects": [
+            {
+              "type": "setFact",
+              "fact": "rigged",
+              "value": true
+            }
+          ],
+          "resolution": {
+            "type": "partyConfirmation"
+          },
+          "progress": true
+        },
+        {
+          "id": "job0",
+          "label": "Plot a safe path · Survival DC 12",
+          "requires": {
+            "all": [
+              {
+                "fact": "early",
+                "equals": false
+              },
+              {
+                "fact": "late",
+                "equals": false
+              }
+            ]
+          },
+          "effects": [],
+          "resolution": {
+            "type": "partyConfirmation"
+          },
+          "check": {
+            "ability": "wis",
+            "skill": "Survival",
+            "dc": 12,
+            "job": true,
+            "consumeWithHelp": true,
+            "advantage": "tracks"
+          }
+        },
+        {
+          "id": "job1",
+          "label": "Haul the rail tight · Athletics DC 12",
+          "requires": {
+            "all": [
+              {
+                "fact": "early",
+                "equals": false
+              },
+              {
+                "fact": "late",
+                "equals": false
+              }
+            ]
+          },
+          "effects": [],
+          "resolution": {
+            "type": "partyConfirmation"
+          },
+          "check": {
+            "ability": "str",
+            "skill": "Athletics",
+            "dc": 12,
+            "job": true
+          }
+        },
+        {
+          "id": "job2",
+          "label": "Thread the pulley · Sleight DC 12",
+          "requires": {
+            "all": [
+              {
+                "fact": "early",
+                "equals": false
+              },
+              {
+                "fact": "late",
+                "equals": false
+              }
+            ]
+          },
+          "effects": [],
+          "resolution": {
+            "type": "partyConfirmation"
+          },
+          "check": {
+            "ability": "dex",
+            "skill": "Sleight",
+            "dc": 12,
+            "job": true
+          }
+        },
+        {
+          "id": "job3",
+          "label": "Reseat the gears · Investigation DC 12",
+          "requires": {
+            "all": [
+              {
+                "fact": "early",
+                "equals": false
+              },
+              {
+                "fact": "late",
+                "equals": false
+              }
+            ]
+          },
+          "effects": [],
+          "resolution": {
+            "type": "partyConfirmation"
+          },
+          "check": {
+            "ability": "int",
+            "skill": "Investigation",
+            "dc": 12,
+            "job": true,
+            "advantage": "kit"
+          }
+        },
+        {
+          "id": "job4",
+          "label": "Steady a plank · Acrobatics DC 10",
+          "requires": {
+            "all": [
+              {
+                "fact": "early",
+                "equals": false
+              },
+              {
+                "fact": "late",
+                "equals": false
+              }
+            ]
+          },
+          "effects": [],
+          "resolution": {
+            "type": "partyConfirmation"
+          },
+          "check": {
+            "ability": "dex",
+            "skill": "Acrobatics",
+            "dc": 10,
+            "job": true
+          }
+        },
+        {
+          "id": "job5",
+          "label": "Coordinate the crossing · Performance DC 12",
+          "requires": {
+            "all": [
+              {
+                "fact": "early",
+                "equals": false
+              },
+              {
+                "fact": "late",
+                "equals": false
+              }
+            ]
+          },
+          "effects": [],
+          "resolution": {
+            "type": "partyConfirmation"
+          },
+          "check": {
+            "ability": "cha",
+            "skill": "Performance",
+            "dc": 12,
+            "job": true
+          }
+        },
+        {
+          "id": "job6",
+          "label": "Spot rotten boards · Perception DC 12",
+          "requires": {
+            "all": [
+              {
+                "fact": "early",
+                "equals": false
+              },
+              {
+                "fact": "late",
+                "equals": false
+              }
+            ]
+          },
+          "effects": [],
+          "resolution": {
+            "type": "partyConfirmation"
+          },
+          "check": {
+            "ability": "wis",
+            "skill": "Perception",
+            "dc": 12,
+            "job": true
+          }
+        },
+        {
+          "id": "job7",
+          "label": "Carry the packs · Athletics DC 12",
+          "requires": {
+            "all": [
+              {
+                "fact": "early",
+                "equals": false
+              },
+              {
+                "fact": "late",
+                "equals": false
+              }
+            ]
+          },
+          "effects": [],
+          "resolution": {
+            "type": "partyConfirmation"
+          },
+          "check": {
+            "ability": "str",
+            "skill": "Athletics",
+            "dc": 12,
+            "job": true
+          }
+        }
+      ],
+      "exits": [
+        {
+          "to": "market",
+          "label": "Reach the open market and retrieve any rope",
+          "requires": {
+            "all": [
+              {
+                "fact": "early",
+                "equals": true
+              }
+            ]
+          }
+        },
+        {
+          "to": "market",
+          "label": "Take the ford and retrieve any rope",
+          "requires": {
+            "all": [
+              {
+                "fact": "early",
+                "equals": false
+              }
+            ]
+          }
+        }
+      ],
+      "updates": [
+        {
+          "requires": {
+            "all": [
+              {
+                "fact": "diagram",
+                "equals": true
+              },
+              {
+                "fact": "kit",
+                "equals": false
+              }
+            ]
+          },
+          "text": "The two handles must point opposite ways. Moon up locks the brake."
+        },
+        {
+          "requires": {
+            "all": [
+              {
+                "fact": "sun",
+                "equals": true
+              },
+              {
+                "fact": "kit",
+                "equals": false
+              }
+            ]
+          },
+          "text": "Sun up"
+        },
+        {
+          "requires": {
+            "all": [
+              {
+                "fact": "sun",
+                "equals": false
+              },
+              {
+                "fact": "kit",
+                "equals": false
+              }
+            ]
+          },
+          "text": "Sun down"
+        },
+        {
+          "requires": {
+            "all": [
+              {
+                "fact": "moon",
+                "equals": true
+              },
+              {
+                "fact": "kit",
+                "equals": false
+              }
+            ]
+          },
+          "text": "Moon up"
+        },
+        {
+          "requires": {
+            "all": [
+              {
+                "fact": "moon",
+                "equals": false
+              },
+              {
+                "fact": "kit",
+                "equals": false
+              }
+            ]
+          },
+          "text": "Moon down"
+        },
+        {
+          "requires": {
+            "all": [
+              {
+                "fact": "kit",
+                "equals": true
+              }
+            ]
+          },
+          "text": "Repair kit ready. Advantage when reseating the gears."
+        },
+        {
+          "requires": {
+            "all": [
+              {
+                "fact": "early",
+                "equals": true
+              }
+            ]
+          },
+          "text": "Across in time! The vendor owes you one answer."
+        },
+        {
+          "requires": {
+            "all": [
+              {
+                "fact": "late",
+                "equals": true
+              }
+            ]
+          },
+          "text": "The last plank cracks. Retreat to the ford."
+        }
+      ],
+      "challenge": {
+        "target": 5,
+        "limit": 3,
+        "won": "early",
+        "lost": "late"
+      }
+    },
+    {
+      "id": "market",
+      "read": "The last stall\nA goblin balances a striped awning on one shoulder. “Follow the flour footprints. That mill has been asking for a drink all afternoon.”",
+      "dm": {
+        "secret": "Directions are free. Loan one tool even if nobody helps. A loan is a separate obligation."
+      },
+      "actions": [
+        {
+          "id": "fold",
+          "label": "Help fold the awning for an answer",
+          "requires": {
+            "all": [
+              {
+                "fact": "early",
+                "equals": false
+              },
+              {
+                "fact": "folded",
+                "equals": false
+              }
+            ]
+          },
+          "effects": [
+            {
+              "type": "setFact",
+              "fact": "folded",
+              "value": true
+            }
+          ],
+          "resolution": {
+            "type": "partyConfirmation"
+          }
+        },
+        {
+          "id": "askearly",
+          "label": "Ask what could hold a great deal of water",
+          "requires": {
+            "all": [
+              {
+                "fact": "early",
+                "equals": true
+              },
+              {
+                "fact": "hint",
+                "equals": false
+              }
+            ]
+          },
+          "effects": [
+            {
+              "type": "setFact",
+              "fact": "hint",
+              "value": true
+            }
+          ],
+          "resolution": {
+            "type": "partyConfirmation"
+          }
+        },
+        {
+          "id": "askfolded",
+          "label": "Ask what could hold a great deal of water",
+          "requires": {
+            "all": [
+              {
+                "fact": "folded",
+                "equals": true
+              },
+              {
+                "fact": "hint",
+                "equals": false
+              }
+            ]
+          },
+          "effects": [
+            {
+              "type": "setFact",
+              "fact": "hint",
+              "value": true
+            }
+          ],
+          "resolution": {
+            "type": "partyConfirmation"
+          }
+        },
+        {
+          "id": "wedge",
+          "label": "Borrow the wedge · stop the belt",
+          "requires": {
+            "all": [
+              {
+                "fact": "loan",
+                "equals": false
+              }
+            ]
+          },
+          "effects": [
+            {
+              "type": "givePartyItem",
+              "item": "wedge"
+            },
+            {
+              "type": "setFact",
+              "fact": "loan",
+              "value": true
+            }
+          ],
+          "resolution": {
+            "type": "partyConfirmation"
+          }
+        },
+        {
+          "id": "wax",
+          "label": "Borrow the wax · slip to the key",
+          "requires": {
+            "all": [
+              {
+                "fact": "loan",
+                "equals": false
+              }
+            ]
+          },
+          "effects": [
+            {
+              "type": "givePartyItem",
+              "item": "wax"
+            },
+            {
+              "type": "setFact",
+              "fact": "loan",
+              "value": true
+            }
+          ],
+          "resolution": {
+            "type": "partyConfirmation"
+          }
+        },
+        {
+          "id": "whistle",
+          "label": "Borrow the whistle · draw the guards",
+          "requires": {
+            "all": [
+              {
+                "fact": "loan",
+                "equals": false
+              }
+            ]
+          },
+          "effects": [
+            {
+              "type": "givePartyItem",
+              "item": "whistle"
+            },
+            {
+              "type": "setFact",
+              "fact": "loan",
+              "value": true
+            }
+          ],
+          "resolution": {
+            "type": "partyConfirmation"
+          }
+        }
+      ],
+      "exits": [
+        {
+          "to": "mill",
+          "label": "Follow the flour footprints",
+          "requires": {
+            "all": [
+              {
+                "fact": "search",
+                "equals": true
+              }
+            ]
+          }
+        }
+      ],
+      "updates": [
+        {
+          "requires": {
+            "all": [
+              {
+                "fact": "hint",
+                "equals": true
+              }
+            ]
+          },
+          "text": "“Try the spare basin by the mill door. Big enough for a whole bath!”"
+        },
+        {
+          "requires": {
+            "all": [
+              {
+                "fact": "loan",
+                "equals": true
+              }
+            ]
+          },
+          "text": "Bring the borrowed tool or its tin back at the festival."
+        }
+      ]
+    },
+    {
+      "id": "mill",
+      "read": "The clockwork mill\nA copper basin rattles beside the entrance. A winding key turns on the keeper’s back at the wheel. The belt flashes just before it sweeps the wheel toward the hopper.",
+      "dm": {
+        "secret": "For a quiet route have one hero hold the lever and another pull the key. In combat the key ends all hostilities immediately."
+      },
+      "actions": [
+        {
+          "id": "deliver",
+          "label": "Deliver the signed letter to the miller",
+          "requires": {
+            "all": [
+              {
+                "hasItem": "letter"
+              }
+            ]
+          },
+          "effects": [
+            {
+              "type": "spendItem",
+              "item": "letter"
+            },
+            {
+              "type": "setFact",
+              "fact": "delivered",
+              "value": true
+            }
+          ],
+          "resolution": {
+            "type": "partyConfirmation"
+          },
+          "successText": "“Keep the entrance lever down. Then pull the key at the wheel.”"
+        },
+        {
+          "id": "lever",
+          "label": "Hold down the entrance lever",
+          "requires": {
+            "all": [
+              {
+                "fact": "clear",
+                "equals": false
+              },
+              {
+                "fact": "rescued",
+                "equals": false
+              },
+              {
+                "fact": "held",
+                "equals": false
+              }
+            ]
+          },
+          "effects": [
+            {
+              "type": "setFact",
+              "fact": "held",
+              "value": true
+            }
+          ],
+          "resolution": {
+            "type": "partyConfirmation"
+          }
+        },
+        {
+          "id": "key",
+          "label": "Reach the stopped wheel and pull the key",
+          "requires": {
+            "all": [
+              {
+                "fact": "clear",
+                "equals": false
+              },
+              {
+                "fact": "rescued",
+                "equals": false
+              },
+              {
+                "fact": "held",
+                "equals": true
+              }
+            ]
+          },
+          "effects": [
+            {
+              "type": "setFact",
+              "fact": "clear",
+              "value": true
+            }
+          ],
+          "resolution": {
+            "type": "partyConfirmation"
+          }
+        },
+        {
+          "id": "slip",
+          "label": "Wax the chute and slide straight to the key",
+          "requires": {
+            "all": [
+              {
+                "fact": "clear",
+                "equals": false
+              },
+              {
+                "fact": "rescued",
+                "equals": false
+              },
+              {
+                "hasItem": "wax"
+              }
+            ]
+          },
+          "effects": [
+            {
+              "type": "setFact",
+              "fact": "clear",
+              "value": true
+            }
+          ],
+          "resolution": {
+            "type": "partyConfirmation"
+          }
+        },
+        {
+          "id": "fight",
+          "label": "Challenge the patrol · enter tactical combat",
+          "requires": {
+            "all": [
+              {
+                "fact": "clear",
+                "equals": false
+              },
+              {
+                "fact": "rescued",
+                "equals": false
+              }
+            ]
+          },
+          "effects": [],
+          "resolution": {
+            "type": "partyConfirmation"
+          },
+          "fight": true
+        }
+      ],
+      "exits": [
+        {
+          "to": "loft",
+          "label": "Climb upstairs",
+          "requires": {
+            "all": [
+              {
+                "fact": "clear",
+                "equals": true
+              }
+            ]
+          }
+        },
+        {
+          "to": "loft",
+          "label": "Thank the miller and climb upstairs",
+          "requires": {
+            "all": [
+              {
+                "fact": "rescued",
+                "equals": true
+              }
+            ]
+          }
+        }
+      ],
+      "updates": [
+        {
+          "requires": {
+            "all": [
+              {
+                "fact": "rescued",
+                "equals": true
+              }
+            ]
+          },
+          "text": "The miller cuts the power. You owe a cleanup favor."
+        },
+        {
+          "requires": {
+            "all": [
+              {
+                "fact": "clear",
+                "equals": true
+              }
+            ]
+          },
+          "text": "The gears stop. A stairway leads to the loft."
+        }
+      ],
+      "encounter": {
+        "zones": [
+          "Entrance",
+          "Wheel",
+          "Hopper"
+        ],
+        "objective": "Pull the winding key",
+        "victory": "clear",
+        "defeat": "rescued",
+        "enemies": [
+          {
+            "name": "Keeper",
+            "hp": 18,
+            "ac": 14,
+            "zone": 1,
+            "ranged": false,
+            "bonus": 5,
+            "damage": 8,
+            "extra": 2,
+            "dex": 1,
+            "wis": 0
+          },
+          {
+            "name": "Broom",
+            "hp": 7,
+            "ac": 12,
+            "zone": 1,
+            "ranged": false,
+            "bonus": 4,
+            "damage": 6,
+            "extra": 1,
+            "dex": 1,
+            "wis": 0
+          },
+          {
+            "name": "Sprayer",
+            "hp": 6,
+            "ac": 12,
+            "zone": 2,
+            "ranged": true,
+            "bonus": 4,
+            "damage": 6,
+            "extra": 1,
+            "dex": 1,
+            "wis": 0
+          },
+          {
+            "name": "Broom",
+            "hp": 7,
+            "ac": 12,
+            "zone": 1,
+            "ranged": false,
+            "bonus": 4,
+            "damage": 6,
+            "extra": 1,
+            "dex": 1,
+            "wis": 0
+          },
+          {
+            "name": "Sprayer",
+            "hp": 6,
+            "ac": 12,
+            "zone": 2,
+            "ranged": true,
+            "bonus": 4,
+            "damage": 6,
+            "extra": 1,
+            "dex": 1,
+            "wis": 0
+          },
+          {
+            "name": "Broom",
+            "hp": 7,
+            "ac": 12,
+            "zone": 1,
+            "ranged": false,
+            "bonus": 4,
+            "damage": 6,
+            "extra": 1,
+            "dex": 1,
+            "wis": 0
+          }
+        ],
+        "shortcut": "wax",
+        "stop": "wedge",
+        "lure": "whistle"
+      }
+    },
+    {
+      "id": "loft",
+      "read": "The loft\nA young dragon cradles the missing bell. “Do you have any idea how hard it is to find a cup my size?”",
+      "dm": {
+        "secret": "Accept a trade. If the party declines, pause here without awarding the title."
+      },
+      "actions": [
+        {
+          "id": "basin",
+          "label": "Carry the basin upstairs and trade it for the bell",
+          "requires": {
+            "all": [
+              {
+                "not": {
+                  "hasItem": "bell"
+                }
+              }
+            ]
+          },
+          "effects": [
+            {
+              "type": "givePartyItem",
+              "item": "bell"
+            }
+          ],
+          "resolution": {
+            "type": "partyConfirmation"
+          }
+        },
+        {
+          "id": "bargain",
+          "label": "Offer to have a new cup made · CHA 10",
+          "requires": {
+            "all": [
+              {
+                "not": {
+                  "hasItem": "bell"
+                }
+              },
+              {
+                "fact": "refused",
+                "equals": false
+              }
+            ]
+          },
+          "effects": [
+            {
+              "type": "givePartyItem",
+              "item": "bell"
+            }
+          ],
+          "resolution": {
+            "type": "partyConfirmation"
+          },
+          "check": {
+            "ability": "cha",
+            "skill": "Persuasion",
+            "dc": 10
+          },
+          "failure": [
+            {
+              "type": "setFact",
+              "fact": "refused",
+              "value": true
+            }
+          ],
+          "failureText": "“Show me the basin first, please.”"
+        }
+      ],
+      "exits": [
+        {
+          "to": "home",
+          "label": "Carry the bell home",
+          "requires": {
+            "all": [
+              {
+                "hasItem": "bell"
+              }
+            ]
+          }
+        }
+      ],
+      "updates": []
+    },
+    {
+      "id": "home",
+      "read": "Sunset at the inn\nThe fiddler is still waiting. Before the first chime, there is time to keep your promises.",
+      "dm": {
+        "secret": "Let the party choose which obligations to settle before ringing."
+      },
+      "actions": [
+        {
+          "id": "returnRope",
+          "label": "Return the bell rope and restore the lift",
+          "requires": {
+            "all": [
+              {
+                "hasItem": "rope"
+              }
+            ]
+          },
+          "effects": [
+            {
+              "type": "spendItem",
+              "item": "rope"
+            }
+          ],
+          "resolution": {
+            "type": "partyConfirmation"
+          }
+        },
+        {
+          "id": "returnwedge",
+          "label": "Return the wedge or its tin",
+          "requires": {
+            "all": [
+              {
+                "hasItem": "wedge"
+              }
+            ]
+          },
+          "effects": [
+            {
+              "type": "spendItem",
+              "item": "wedge"
+            },
+            {
+              "type": "setFact",
+              "fact": "loan",
+              "value": false
+            }
+          ],
+          "resolution": {
+            "type": "partyConfirmation"
+          }
+        },
+        {
+          "id": "returnwax",
+          "label": "Return the wax or its tin",
+          "requires": {
+            "all": [
+              {
+                "hasItem": "wax"
+              }
+            ]
+          },
+          "effects": [
+            {
+              "type": "spendItem",
+              "item": "wax"
+            },
+            {
+              "type": "setFact",
+              "fact": "loan",
+              "value": false
+            }
+          ],
+          "resolution": {
+            "type": "partyConfirmation"
+          }
+        },
+        {
+          "id": "returnwhistle",
+          "label": "Return the whistle or its tin",
+          "requires": {
+            "all": [
+              {
+                "hasItem": "whistle"
+              }
+            ]
+          },
+          "effects": [
+            {
+              "type": "spendItem",
+              "item": "whistle"
+            },
+            {
+              "type": "setFact",
+              "fact": "loan",
+              "value": false
+            }
+          ],
+          "resolution": {
+            "type": "partyConfirmation"
+          }
+        },
+        {
+          "id": "clean",
+          "label": "Help the miller sweep up",
+          "requires": {
+            "all": [
+              {
+                "fact": "rescued",
+                "equals": true
+              }
+            ]
+          },
+          "effects": [
+            {
+              "type": "setFact",
+              "fact": "rescued",
+              "value": false
+            }
+          ],
+          "resolution": {
+            "type": "partyConfirmation"
+          }
+        },
+        {
+          "id": "post",
+          "label": "Deliver the letter on the way home",
+          "requires": {
+            "all": [
+              {
+                "hasItem": "letter"
+              }
+            ]
+          },
+          "effects": [
+            {
+              "type": "spendItem",
+              "item": "letter"
+            },
+            {
+              "type": "setFact",
+              "fact": "delivered",
+              "value": true
+            }
+          ],
+          "resolution": {
+            "type": "partyConfirmation"
+          }
+        }
+      ],
+      "exits": [
+        {
+          "to": "festival",
+          "label": "Hang the bell and ring it for the festival",
+          "requires": {
+            "all": [
+              {
+                "hasItem": "bell"
+              }
+            ]
+          }
+        }
+      ],
+      "updates": []
+    },
+    {
+      "id": "festival",
+      "read": "The festival\nAt the first chime, the goose spins into a startled apprentice. The dancers cheer. Above the rooftops, a very large cup clinks against a chimney.\nParty title earned · Bellbringers",
+      "dm": {
+        "secret": "Ask for a favorite moment. Record any promises carried into the next chapter."
+      },
+      "actions": [],
+      "exits": [],
+      "updates": [
+        {
+          "requires": {
+            "all": [
+              {
+                "hasItem": "rope"
+              }
+            ]
+          },
+          "text": "Return the rope. The lift is still out of service."
+        },
+        {
+          "requires": {
+            "all": [
+              {
+                "fact": "loan",
+                "equals": true
+              }
+            ]
+          },
+          "text": "The market vendor is waiting for the loan."
+        },
+        {
+          "requires": {
+            "all": [
+              {
+                "fact": "rescued",
+                "equals": true
+              }
+            ]
+          },
+          "text": "You still owe the miller a cleanup."
+        },
+        {
+          "requires": {
+            "all": [
+              {
+                "hasItem": "letter"
+              }
+            ]
+          },
+          "text": "Deliver the letter to the miller."
+        },
+        {
+          "requires": {
+            "all": [
+              {
+                "not": {
+                  "hasItem": "rope"
+                }
+              },
+              {
+                "fact": "loan",
+                "equals": false
+              },
+              {
+                "fact": "rescued",
+                "equals": false
+              },
+              {
+                "not": {
+                  "hasItem": "letter"
+                }
+              }
+            ]
+          },
+          "text": "The lift hums again. Every promise is kept."
+        }
+      ],
+      "terminal": true
+    }
+  ]
+}
