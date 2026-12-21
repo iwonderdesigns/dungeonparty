@@ -72,7 +72,11 @@ export type View = {
   route: { name: string; x: number; y: number }[];
   history: JournalEntry[];
   earlierOmitted: boolean;
-  guide?: ActionSummary[];
+  guide?: (ActionSummary & {
+    clues: number[];
+    success: string;
+    failure?: string;
+  })[];
   discoveries?: {
     title: string;
     cue: string;
@@ -94,6 +98,7 @@ export type View = {
   exits: { index: number; label: string }[];
   pack: string[];
   pending?: {
+    id: string;
     proposalId: string;
     label: string;
     hint?: string;

@@ -475,8 +475,8 @@ export function project(
     };
   if (role === "dm") {
     view.note = scene.dm.secret;
-    // Project the current scene's narration only. Conditions and action links
-    // stay on the server, even when the DM is reviewing a pending proposal.
+    // Project the current scene's narration only. Only eligible moves
+    // reference the indices of the current DM clues. Keep conditions private.
     view.discoveries = scene.dm.discoveries?.map(
       ({ title, cue, truth, trigger, actions, states }) => ({
         title,
@@ -487,22 +487,28 @@ export function project(
         related: !!state.pending && actions.includes(state.pending.action),
       }),
     );
-    if (!p?.combat) view.guide = available;
-    if (state.pending) {
-      const action = scene.actions.find((a) => a.id === state.pending!.action)!;
-      const challenge = scene.challenge;
-      const job = action.check?.job && challenge;
-      const success =
-        action.successText ??
-        (job
-          ? "Add one progress."
-          : (action.hint ?? "Resolve the proposed move."));
-      const failure = action.check
-        ? (action.failureText ??
-          (job ? "Mark one setback." : "The check fails."))
-        : undefined;
-      view.ruling = { success, failure };
-    }
+    if (!p?.combat)
+      view.guide = available.map((move) => {
+        const action = scene.actions.find((a) => a.id === move.id)!;
+        const clues =
+          scene.dm.discoveries?.flatMap((point, index) =>
+            point.actions.includes(move.id) ? [index] : [],
+          ) ?? [];
+        const challenge = scene.challenge;
+        const job = action.check?.job && challenge;
+        const success =
+          action.successText ??
+          (job
+            ? "Add one progress."
+            : (action.hint ?? "Resolve the proposed move."));
+        const failure = action.check
+          ? (action.failureText ??
+            (job ? "Mark one setback." : "The check fails."))
+          : undefined;
+        if (state.pending?.action === move.id)
+          view.ruling = { success, failure };
+        return { ...move, clues, success, failure };
+      });
   }
   return view;
 }

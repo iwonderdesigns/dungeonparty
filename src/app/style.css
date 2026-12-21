@@ -326,7 +326,7 @@ aside summary {
   scroll-margin-block-start: min(60vh, 24rem);
 }
 .dm-ruling dt,
-.discovery dt:first-child {
+.discovery dl:first-of-type dt:first-child {
   color: #8ee3cc;
 }
 .discovery summary {
@@ -345,8 +345,27 @@ aside summary {
 .discovery[open] summary {
   border-bottom: 1px solid #514760;
 }
-.dm-moves {
-  margin-top: 1rem;
+.clue-moves {
+  margin: 1rem 0;
+  background: #242239;
+  border-left: 3px solid #ffce7d;
+  padding: 12px 16px;
+}
+.clue-moves > div {
+  margin-top: 8px;
+}
+.clue-moves > div + div {
+  border-top: 1px solid #514760;
+  padding-top: 12px;
+}
+.clue-moves strong {
+  color: #ffce7d;
+}
+.clue-moves > div > div {
+  margin-top: 6px;
+}
+.reference-tools > small {
+  display: none;
 }
 
 main:has(.scene-art) > .landscape {
@@ -432,10 +451,33 @@ main:has(.scene-art) > .landscape {
   background: #19182c;
 }
 @media (min-width: 960px) {
-  main:has(.campaign-invite) {
+  main:has(.campaign-invite, .reference-tools) {
     margin-right: max(248px, calc(50% - 24rem));
   }
-  .campaign-invite {
+  .guide nav.reference-tools {
+    grid-template-columns: 1fr;
+    gap: 8px;
+    padding: 16px;
+    border: 1px solid #746084;
+    border-top: 3px solid #8ee3cc;
+    background: #242239;
+    box-shadow: 0 5px #090917;
+  }
+  .reference-tools > small {
+    display: block;
+    margin-bottom: 6px;
+  }
+  .guide .reference-tools button {
+    display: flex;
+    justify-content: space-between;
+    padding: 12px;
+    text-align: left;
+  }
+  .guide .reference-tools button:hover {
+    background: #393553;
+  }
+  .campaign-invite,
+  .guide nav.reference-tools {
     position: fixed;
     top: 20px;
     right: 20px;

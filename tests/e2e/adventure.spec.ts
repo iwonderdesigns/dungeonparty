@@ -75,7 +75,9 @@ test("guide follows the party and never exposes future locations", async ({
   await click("Switch to DM");
   await click("Confirm proposal");
   await click("Climb to the belfry");
-  await page.getByText(/Available moves and stakes/).click();
+  await expect(
+    page.getByRole("navigation", { name: "Adventure tools" }),
+  ).toHaveCSS("position", "static");
   await expect(page.getByText(/Study the footprints/)).toBeVisible();
   await click("Switch to guest");
   await expect(page.getByText(/DM only/)).toHaveCount(0);
@@ -114,12 +116,25 @@ test("the DM can inspect clues while deciding the innkeeper proposal", async ({
   const guide = page.getByRole("complementary", {
     name: "Private scene guide",
   });
+  const tools = page.getByRole("navigation", { name: "Adventure tools" });
+  await expect(tools).toHaveCSS("position", "fixed");
   await expect(guide.getByText(point.truth)).toBeVisible();
+  await expect(tools).toBeInViewport({ ratio: 1 });
+  await expect(
+    guide.locator(".discovery").filter({ hasText: "Tracks in the flour" }),
+  ).toContainText(ask.label);
   await expect(guide.getByText(reply)).toBeVisible();
   await guide.getByText("The silent tower", { exact: true }).click();
   await expect(
     guide.getByText(story.scenes[0].dm.discoveries[1].cue),
   ).toBeVisible();
+  const tower = guide
+    .locator(".discovery")
+    .filter({ hasText: "The silent tower" });
+  await expect(
+    tower.getByText("Promise to find the festival bell"),
+  ).toBeVisible();
+  await expect(tower).not.toContainText(ask.label);
   await click("Confirm proposal");
   await expect(guide.getByText("Direction revealed")).toBeVisible();
   await click("Switch to guest");

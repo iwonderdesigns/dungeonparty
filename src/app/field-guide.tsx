@@ -261,7 +261,8 @@ export function FieldGuide({ view }: { view: View }) {
   }
   return (
     <div className="guide">
-      <nav aria-label="Adventure tools">
+      <nav className="reference-tools" aria-label="Adventure tools">
+        <small>Field guide</small>
         {tabs.map((name) => (
           <button
             data-trail={name === "Action trail" ? true : undefined}
