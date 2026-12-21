@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useState, useRef, useEffect } from "react";
 import type { View, Command } from "../contracts/game";
 export type Intent<T = Exclude<Command, { type: "reset" }>> = T extends Command
   ? Omit<T, "sceneVisit" | "observedSeq" | "commandId">
@@ -9,12 +9,22 @@ export default function Table({
 }: {
   catalog: { id: string; title: string; party: boolean }[];
 }) {
+  const field = useRef<HTMLFieldSetElement>(null);
+  const returnFocus = useRef<string | null>(null);
   const [view, setView] = useState<View>();
   const [report, setReport] =
     useState<Record<"accept" | "skip", { steps: number; result: string }>>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [retry, setRetry] = useState<unknown>();
+  useEffect(() => {
+    if (busy || !returnFocus.current) return;
+    const target = field.current?.querySelector<HTMLElement>(
+      returnFocus.current,
+    );
+    (target ?? field.current?.querySelector("h1"))?.focus();
+    returnFocus.current = null;
+  }, [busy, view]);
   async function send(body: unknown) {
     setReport(undefined);
     setBusy(true);
@@ -38,7 +48,29 @@ export default function Table({
         return;
       }
       const data = await res.json();
-      setView(data.view);
+      const next: View = data.view;
+      if (!data.simulation) {
+        if (next.pending)
+          returnFocus.current =
+            next.role === "dm" ? "[data-confirm]" : "[data-switch]";
+        else if (next.party?.combat)
+          returnFocus.current = next.party.combat.choices.length
+            ? "[data-battle]"
+            : "[data-switch]";
+        else if (next.sceneVisit !== view?.sceneVisit || next.terminal)
+          returnFocus.current = "h1";
+        else if (next.party && !next.party.ready && next.role === "guest")
+          returnFocus.current = "[data-recruit]";
+        else if (next.role === "guest")
+          returnFocus.current = next.actions.length
+            ? "[data-propose]"
+            : "[data-switch]";
+        else
+          returnFocus.current = next.party?.log
+            ? "[data-outcome]"
+            : "[data-switch]";
+      }
+      setView(next);
       setReport(data.simulation);
     } catch {
       setRetry(body);
@@ -69,11 +101,11 @@ export default function Table({
           Refresh
         </button>
       )}
-      <fieldset disabled={busy || retry !== undefined}>
+      <fieldset ref={field} disabled={busy || retry !== undefined}>
         {!view ? (
           <>
             <small>Local play · One player</small>
-            <h1>Choose your adventure</h1>
+            <h1 tabIndex={-1}>Choose your adventure</h1>
             <p>
               Propose a move as a guest, then switch to the game master to
               decide what happens. Reloading leaves the rehearsal.
@@ -98,12 +130,15 @@ export default function Table({
           </>
         ) : (
           <>
-            <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="role-bar flex flex-wrap items-center justify-between gap-2">
               <small>
                 {dm ? "Game master" : "Guest"} · Turn{" "}
                 {Number(view.observedSeq) + 1}
               </small>
-              <button onClick={() => send({ switchTo: dm ? "guest" : "dm" })}>
+              <button
+                data-switch
+                onClick={() => send({ switchTo: dm ? "guest" : "dm" })}
+              >
                 {dm ? "Switch to guest" : "Switch to DM"}
               </button>
             </div>
@@ -139,7 +174,12 @@ export default function Table({
                   Reset adventure
                 </button>
               )}{" "}
-              <button onClick={() => setView(undefined)}>
+              <button
+                onClick={() => {
+                  returnFocus.current = "h1";
+                  setView(undefined);
+                }}
+              >
                 Change adventure
               </button>
             </footer>
@@ -162,7 +202,7 @@ export function Scene({
   const party = view.party;
   return (
     <div aria-live="polite">
-      <h1>{view.title}</h1>
+      <h1 tabIndex={-1}>{view.title}</h1>
       <p className="story whitespace-pre-line">{view.read}</p>
       {view.updates?.map((text, i) => (
         <p key={i}>{text}</p>
@@ -196,10 +236,16 @@ export function Scene({
                 party.lead !== index &&
                 (party.seat === undefined || index === party.seat) && (
                   <>
-                    <button onClick={() => act({ type: "lead", index })}>
+                    <button
+                      aria-label={`Lead with hero ${index + 1}`}
+                      onClick={() => act({ type: "lead", index })}
+                    >
                       Lead
                     </button>
-                    <button onClick={() => act({ type: "help", index })}>
+                    <button
+                      aria-label={`Help using hero ${index + 1}`}
+                      onClick={() => act({ type: "help", index })}
+                    >
                       Help
                     </button>
                   </>
@@ -217,6 +263,7 @@ export function Scene({
               {party.choices.map((card, kind) => (
                 <button
                   className="text-left"
+                  data-recruit
                   key={kind}
                   onClick={() => act({ type: "recruit", kind })}
                 >
@@ -229,7 +276,11 @@ export function Scene({
             </div>
           )}
           {party.challenge && <small className="mt-4">{party.challenge}</small>}
-          {party.log && <p role="status">{party.log}</p>}
+          {party.log && (
+            <p data-outcome tabIndex={-1} role="status">
+              {party.log}
+            </p>
+          )}
           {party.combat && (
             <>
               <small>
@@ -250,6 +301,7 @@ export function Scene({
               )}
               {party.combat.choices.map((o) => (
                 <button
+                  data-battle
                   key={o.id}
                   className="choice"
                   onClick={() => act({ type: "battle", choice: o.id })}
@@ -279,6 +331,7 @@ export function Scene({
           {pending && <p>Awaiting confirmation · {pending.label}</p>}
           {pending && dm && (
             <button
+              data-confirm
               className="choice"
               onClick={() =>
                 act({ type: "confirm", proposalId: pending.proposalId })
@@ -289,6 +342,7 @@ export function Scene({
           )}
           {view.actions.map((a) => (
             <button
+              data-propose
               key={a.id}
               className="choice"
               onClick={() => act({ type: "propose", action: a.id })}

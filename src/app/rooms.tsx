@@ -31,7 +31,7 @@ const last = "dungeon.lastRoom";
 export default function Rooms({
   catalog,
 }: {
-  catalog: { title: string; id: string }[];
+  catalog: { title: string; id: string; minimum: number }[];
 }) {
   const [view, setView] = useState<RoomView>();
   const [codes, setCodes] = useState<{ secret: string; invite?: string }>();
@@ -198,7 +198,13 @@ export default function Rooms({
                     })
                   }
                 >
-                  Host · {c.title}
+                  <span>
+                    Host · {c.title}
+                    <span className="block text-sm font-normal">
+                      {c.minimum === 6 ? "6" : c.minimum + "–6"} guests and one
+                      game master
+                    </span>
+                  </span>
                 </button>
               ))}
               <form

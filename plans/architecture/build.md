@@ -1,5 +1,9 @@
 # Implementation handoff · start here
 
+## Milestone 6 · local release QA in progress
+
+See the [release matrix](release.md). The solo UI now directs focus to the next decision and the lobby lists minimum guest counts from the published rules. Run the keyboard test at a narrow viewport as part of `bun run test:e2e`. The CI runner owns its local Supabase instance. No hosted database or deployment is needed to run the suite. Human play, assistive technology, rights approval, operations drills and a protected deployment remain open.
+
 ## Milestone 5 · starter campaign
 
 [Part 09](../09-starter-campaign.md) describes the playable route and current scope. Run the solo harness or seed the local stack again to add the new package without changing existing pins. The package extends the v1 interpreter with opt-in party state, checks, challenges, inventory costs, encounter turns and conditional narration. Existing small examples keep their original vocabulary and save format. The browser supplies intents. Seats and dice come from the server. Hero selection follows start in practice. Synthetic rehearsal paths do not constitute human playtests.
@@ -41,7 +45,7 @@ Base commit `b25cad2`. See [root instructions](../../README.md) for setup and ch
 
 ## Next-session prompt
 
-> Verify the latest Milestone 5 CI run, then continue local release QA. Keep hosted production untouched. Record the remaining human, accessibility, rights and operations checks.
+> Continue the Milestone 6 readiness review with the latest CI run and the human session protocol. Keep hosted production untouched. Record the remaining human, accessibility, rights and operations checks.
 
 ## Product contract
 

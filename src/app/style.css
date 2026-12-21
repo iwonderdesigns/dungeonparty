@@ -47,7 +47,7 @@ aside {
 }
 button {
   cursor: pointer;
-  border: 1px solid #736b91;
+  border: 1px solid #9389ac;
   padding: 10px 15px;
   color: #fff1d2;
   margin: 6px 0;
@@ -69,7 +69,7 @@ button:hover {
   background: #93ebd4;
   color: #151328;
 }
-button:focus-visible {
+:focus-visible {
   outline: 3px solid white;
   outline-offset: 4px;
 }
@@ -81,4 +81,49 @@ footer {
   border-top: 1px solid #46415e;
   margin-top: 25px;
   padding-top: 14px;
+}
+
+fieldset,
+input,
+select {
+  min-inline-size: 0;
+}
+main {
+  overflow-wrap: anywhere;
+}
+.role-bar {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: #242239;
+  border-bottom: 1px solid #736b91;
+  padding: 4px 0;
+}
+section :is(button, h1, [tabindex]) {
+  scroll-margin-block: 6rem 2rem;
+}
+[data-outcome] {
+  border-left: 3px solid #8ee3cc;
+  padding: 0.7rem 1rem;
+  background: #161626;
+  color: #fff1d2;
+}
+@media (max-width: 30rem) {
+  header {
+    flex-wrap: wrap;
+  }
+  .story {
+    font-size: 1.25rem;
+  }
+  .choice {
+    padding: 12px;
+  }
+  .role-bar {
+    position: static;
+  }
+}
+@media (max-height: 32rem) {
+  .role-bar {
+    position: static;
+  }
 }

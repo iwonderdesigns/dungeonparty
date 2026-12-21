@@ -56,6 +56,10 @@ where id = '<local-account-uuid>' and not is_anonymous and email_confirmed_at is
 
 Run `bun run test:publishing` without external services. It creates an in-memory PGlite instance, applies the migrations with stub Auth and Realtime schema dependencies, then tests publication and room pins with the app database role. It does not exercise Supabase sign-in or concurrent connections.
 
+## Release checks
+
+See the [release checklist](plans/architecture/release.md), [playtesting protocol](plans/10-gameplay-testing.md) and [interface walkthrough](plans/11-interface.md). CI runs Chromium against a new disposable local Supabase stack on each push. Staff tests are restricted to that ephemeral setup. The production build intentionally keeps practice unavailable.
+
 ## Verify
 
 ```sh

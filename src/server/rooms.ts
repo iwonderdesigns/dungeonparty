@@ -79,11 +79,17 @@ async function throttle(subject: string) {
 
 export async function publishedCatalog() {
   const rows = await db().execute(
-    sql`select c.slug,r.manifest->>'title' as title from dungeon.campaigns c join dungeon.campaign_revisions r on r.id=c.current_revision order by c.slug`,
+    sql`select c.slug,r.manifest->>'title' as title,
+       greatest(case when r.manifest ? 'heroes' then 3 else 2 end,
+         (p.effective_rules->>'minimumGuests')::int) as minimum
+       from dungeon.campaigns c join dungeon.campaign_revisions r on r.id=c.current_revision
+       left join dungeon.releases l on l.id=c.current_release
+       left join dungeon.rule_revisions p on p.id=l.rules order by c.slug`,
   );
   return rows.map((row) => ({
     id: String(row.slug),
     title: String(row.title),
+    minimum: Number(row.minimum),
   }));
 }
 
