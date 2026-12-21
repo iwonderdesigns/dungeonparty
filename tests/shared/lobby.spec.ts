@@ -40,6 +40,7 @@ test("shared practice joins from a link and starts across four profiles", async 
       await expect(page.getByText(/Switch to/)).toHaveCount(0);
     }
     await dm.reload();
+    await dm.getByRole("tab", { name: "Resume" }).click();
     await dm.getByText("Resume last room").click();
     await expect(dm.getByRole("button", { name: "Pause game" })).toBeVisible();
   } finally {
@@ -62,6 +63,7 @@ test("one ready player and the DM can play the opening turn", async ({
     const invite = await dm.getByTestId("invite").innerText();
     expect(invite).toMatch(/^[A-Z0-9]{4}$/);
     await guest.goto(baseURL!);
+    await guest.getByRole("tab", { name: "Join" }).click();
     await guest.getByLabel("Campaign code").fill(invite.toLowerCase());
     await guest.getByText("Join campaign").click();
     await guest.getByLabel("Hero name").fill("Ash");
@@ -80,4 +82,22 @@ test("one ready player and the DM can play the opening turn", async ({
     await guest.close();
     await dm.close();
   }
+});
+
+test("room tabs show one panel and support keyboard navigation", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 780 });
+  await page.goto("/");
+  const panel = page.getByRole("tabpanel");
+  await expect(panel).toHaveCount(1);
+  await expect(panel).toHaveAccessibleName(/^Host$/i);
+  await page.getByRole("tab", { name: "Host" }).press("ArrowRight");
+  await expect(panel).toHaveAccessibleName(/^Join$/i);
+  await page.getByLabel("Campaign code").fill("AB23");
+  await page.getByRole("tab", { name: "Join" }).press("End");
+  await expect(panel).toHaveAccessibleName(/^Resume$/i);
+  await expect(page.getByLabel("Campaign code")).toBeHidden();
+  await page.getByRole("tab", { name: "Resume" }).press("ArrowLeft");
+  await expect(page.getByLabel("Campaign code")).toHaveValue("AB23");
 });

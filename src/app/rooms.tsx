@@ -35,6 +35,7 @@ function randomCode(bytes: number) {
   ).join("");
 }
 type RequestInfo = { path: string; body?: unknown; key?: string };
+const tabs = ["Host", "Join", "Resume"] as const;
 const last = "dungeon.lastRoom";
 export default function Rooms({
   catalog,
@@ -45,13 +46,17 @@ export default function Rooms({
   solo?: React.ReactNode;
   catalog: { title: string; id: string; minimum: number }[];
 }) {
+  const [tab, selectTab] = useState<(typeof tabs)[number]>("Host");
   const [invitation, setInvitation] = useState("");
   const [shared, share] = useState("");
   useEffect(() => {
     const match = location.hash.match(/^#join=([A-Za-z0-9]{4}|[a-f0-9]{16})$/);
     if (match) {
       history.replaceState(null, "", location.pathname);
-      queueMicrotask(() => setInvitation(match[1]));
+      queueMicrotask(() => {
+        setInvitation(match[1]);
+        selectTab("Join");
+      });
     }
   }, []);
   const [view, setView] = useState<RoomView>();
@@ -232,78 +237,149 @@ export default function Rooms({
         <fieldset disabled={busy || !!retry}>
           {!view ? (
             <>
-              <h1>{invitation ? "You’re invited" : "Gather your party"}</h1>
-              {!invitation && (
-                <>
-                  <small>Host a game</small>
-                  <p>
-                    Choose an adventure, then invite your players. Each player
-                    needs a separate device or browser profile. No signup
-                    required.
-                  </p>
-                  {catalog.map((c) => (
-                    <button
-                      className="choice"
-                      key={c.id}
-                      onClick={() =>
-                        enter({
-                          type: "rooms",
-                          campaign: c.id,
-                          invite: campaignCode(),
-                          secret: randomCode(24),
-                        })
-                      }
-                    >
-                      <span>
-                        Host · {c.title}
-                        <span className="block text-sm font-normal">
-                          {c.minimum === 6 ? "6" : c.minimum + "–6"} guests and
-                          one game master
-                        </span>
-                      </span>
-                    </button>
-                  ))}
-                </>
-              )}
-              <small>Join a game</small>
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  const code = String(
-                    new FormData(e.currentTarget).get("code"),
-                  ).trim();
-                  enter({ type: "join", invite: code, secret: randomCode(24) });
-                  e.currentTarget.reset();
-                }}
+              <h1>
+                {tab === "Join" && invitation
+                  ? "You’re invited"
+                  : "Gather your party"}
+              </h1>
+              <div role="tablist" aria-label="Campaign" className="room-tabs">
+                {tabs.map((name, i) => (
+                  <button
+                    type="button"
+                    role="tab"
+                    key={name}
+                    id={"tab-" + name}
+                    aria-controls={"panel-" + name}
+                    aria-selected={tab === name}
+                    tabIndex={tab === name ? 0 : -1}
+                    onClick={() => {
+                      selectTab(name);
+                      setError("");
+                    }}
+                    onKeyDown={(event) => {
+                      const targets: Partial<Record<string, number>> = {
+                        ArrowRight: (i + 1) % tabs.length,
+                        ArrowLeft: (i + tabs.length - 1) % tabs.length,
+                        Home: 0,
+                        End: tabs.length - 1,
+                      };
+                      const next = targets[event.key];
+                      if (typeof next !== "number") return;
+                      event.preventDefault();
+                      const button = document.getElementById(
+                        "tab-" + tabs[next],
+                      );
+                      button?.focus();
+                      button?.click();
+                    }}
+                  >
+                    {name}
+                  </button>
+                ))}
+              </div>
+              <div
+                role="tabpanel"
+                id="panel-Host"
+                aria-labelledby="tab-Host"
+                hidden={tab !== "Host"}
               >
-                <label>
-                  Campaign code
-                  <input
-                    className="block w-full border p-3"
-                    key={invitation}
-                    defaultValue={invitation}
-                    name="code"
-                    type="text"
-                    placeholder="K7QM"
-                    spellCheck={false}
-                    autoCapitalize="characters"
-                    autoComplete="off"
-                    required
-                    pattern="[a-zA-Z0-9]{4}|[a-f0-9]{16}"
-                    maxLength={16}
-                    title="Enter the four letters or numbers from your DM"
-                  />
-                </label>
-                <button>Join campaign</button>
-              </form>
-              {invitation && (
-                <button onClick={() => setInvitation("")}>
-                  Cancel invitation
-                </button>
-              )}
-              <footer>
-                <small>Resume a game</small>
+                <p>
+                  Choose an adventure, then invite your players. Each player
+                  needs a separate device or browser profile. No signup
+                  required.
+                </p>
+                {catalog.map((c) => (
+                  <button
+                    className="choice"
+                    key={c.id}
+                    onClick={() =>
+                      enter({
+                        type: "rooms",
+                        campaign: c.id,
+                        invite: campaignCode(),
+                        secret: randomCode(24),
+                      })
+                    }
+                  >
+                    <span>
+                      Host · {c.title}
+                      <span className="block text-sm font-normal">
+                        {c.minimum === 6 ? "6" : c.minimum + "–6"} guests and
+                        one game master
+                      </span>
+                    </span>
+                  </button>
+                ))}
+              </div>
+              <div
+                role="tabpanel"
+                id="panel-Join"
+                aria-labelledby="tab-Join"
+                hidden={tab !== "Join"}
+              >
+                <p>
+                  {invitation
+                    ? "Your campaign code is filled in. Join when you’re ready."
+                    : "Enter the four-character code from your game master."}
+                </p>
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    const code = String(
+                      new FormData(e.currentTarget).get("code"),
+                    ).trim();
+                    enter({
+                      type: "join",
+                      invite: code,
+                      secret: randomCode(24),
+                    });
+                    e.currentTarget.reset();
+                  }}
+                >
+                  <label>
+                    Campaign code
+                    <input
+                      className="block w-full border p-3"
+                      key={invitation}
+                      defaultValue={invitation}
+                      name="code"
+                      type="text"
+                      placeholder="K7QM"
+                      spellCheck={false}
+                      autoCapitalize="characters"
+                      autoComplete="off"
+                      required
+                      pattern="[a-zA-Z0-9]{4}|[a-f0-9]{16}"
+                      maxLength={16}
+                      title="Enter the four letters or numbers from your DM"
+                    />
+                  </label>
+                  <button className="choice">Join campaign</button>
+                </form>
+                {invitation && (
+                  <button
+                    onClick={() => {
+                      setInvitation("");
+                      selectTab("Host");
+                      setError("");
+                    }}
+                  >
+                    Cancel invitation
+                  </button>
+                )}
+              </div>
+              <div
+                role="tabpanel"
+                id="panel-Resume"
+                aria-labelledby="tab-Resume"
+                hidden={tab !== "Resume"}
+              >
+                <p>
+                  Return to your last room on this device or use your private
+                  return code on a new device.
+                </p>
                 <button
+                  className="choice"
                   onClick={() => {
                     const id = localStorage.getItem(last);
                     if (id && /^[\da-f-]{36}$/.test(id))
@@ -344,7 +420,7 @@ export default function Rooms({
                     <button>Reclaim seat</button>
                   </form>
                 </details>
-              </footer>
+              </div>
             </>
           ) : (
             <>

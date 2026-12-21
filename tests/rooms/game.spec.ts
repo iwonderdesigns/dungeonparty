@@ -120,6 +120,7 @@ for (const pkg of [tower, train])
       const invite = await dm.getByTestId("invite").innerText();
       expect((await post(await created)).status()).toBe(200);
       async function enter(page: Page, code: string) {
+        await page.getByRole("tab", { name: "Join" }).click();
         await page.getByLabel("Campaign code").fill(code);
         await click(page, "Join campaign");
         await page.getByText("Save private return code").click();
@@ -201,6 +202,7 @@ for (const pkg of [tower, train])
       stop = await boot(baseURL!);
       for (const p of [dm, a, b]) {
         await p.goto("/");
+        await p.getByRole("tab", { name: "Resume" }).click();
         await click(p, "Resume last");
         await expect(
           p.getByText("Party pack · " + pkg.items[0], { exact: true }),
@@ -209,6 +211,7 @@ for (const pkg of [tower, train])
       async function claim(page: Page) {
         await page.goto("/");
         const response = page.waitForResponse("**/recover");
+        await page.getByRole("tab", { name: "Resume" }).click();
         await page.getByText("Use a private return code").click();
         await page.getByLabel("Private return code").fill(secret);
         await click(page, "Reclaim seat");
@@ -420,6 +423,7 @@ test("workshop publishes once, restores and revokes staff access", async ({
       await expect(
         page.getByRole("button", { name: "Host · " + tower.title }),
       ).toBeVisible();
+      await page.getByRole("tab", { name: "Resume" }).click();
       await click(page, "Resume last room");
       await expect(page.getByRole("heading", { name: title })).toBeVisible();
       await expect(
@@ -453,6 +457,7 @@ test("party members recover a pending crossing job after restart", async ({
 
     const invite = await dm.getByTestId("invite").innerText();
     for (const guest of guests) {
+      await guest.getByRole("tab", { name: "Join" }).click();
       await guest.getByLabel("Campaign code").fill(invite);
       await click(guest, "Join campaign");
       await expect(guest.getByLabel("Hero name")).toBeVisible();
@@ -487,6 +492,7 @@ test("party members recover a pending crossing job after restart", async ({
     stop = await boot(baseURL!);
     for (const page of pages) {
       await page.goto("/");
+      await page.getByRole("tab", { name: "Resume" }).click();
       await click(page, "Resume last room");
       await expect(page.getByText("Game paused")).toBeVisible();
     }

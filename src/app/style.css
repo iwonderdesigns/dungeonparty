@@ -382,3 +382,28 @@ main:has(.scene-art) > .landscape {
 .lobby .choice:disabled {
   cursor: not-allowed;
 }
+.room-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-bottom: 1px solid #70668a;
+  margin: 24px 0 20px;
+}
+.room-tabs button {
+  margin: 0;
+  padding: 14px 0;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  font: bold 14px monospace;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: #cfcadd;
+}
+.room-tabs button:hover {
+  background: #393553;
+  color: white;
+}
+.room-tabs button[aria-selected="true"] {
+  background: #19182c;
+  color: #ffce7d;
+  border-bottom-color: currentColor;
+}
