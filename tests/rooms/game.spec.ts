@@ -404,6 +404,8 @@ test("workshop publishes once, restores and revokes staff access", async ({
     await expect(status).toContainText("Restored");
     await owner`update dungeon.staff_roles set active=false where user_id=${user.id}`;
     expect((await post(original, { type: "list" })).status()).toBe(403);
+    // Disconnect the dev reload socket before restarting. Keep profile storage.
+    for (const page of [old, recent, editor]) await page.goto("about:blank");
     await stop();
     stop = await boot(baseURL!);
     for (const [page, title, min] of [
