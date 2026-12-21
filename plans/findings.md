@@ -37,3 +37,8 @@ Keep entries tied to a step. Label each as proposal, walkthrough, playtest obser
 | 08 | Authoring | Recovering the bell, returning it and ringing it are distinct events. | Pause on the journey home and check that the apprentice stays hidden. |
 | 08 → 09 | Open | A celebration can coexist with independent debts. | Draft wrap-up lines for rope, tin or tool, and cleanup. Check the short crossing and wax shortcut. |
 | 08 revision | Market rehearsal | Keep directions, answer and loan independent. Unspent answer expires after a departure reminder in this trial. | Check the three-minute scene and whether players want to save questions. |
+| 12 | Planning assumption | Treat the tabletop flow as viable for architecture work. No human trial took place. | Keep usability and enjoyment unverified. |
+| 12 | Exact model | Four rather than five progress raises unaided early arrival from 64.7% to 74.4% at +5 vs DC 12. | Check participation before changing defaults. |
+| 12 | Rule validation | A challenge can run out of jobs if target plus setbacks minus one exceeds eight. | Check authored job counts and preserve saved rules across releases. |
+| 12 revision | Hosting | Vercel selected. Recommend Supabase private version notifications plus filtered Next.js reads. | Verify reconnect, seat recovery and preview isolation before launch. |
+| 12 handoff | Implementation sequencing | Pin rules and content at lobby creation so character previews and late joins agree. First prove two fixture campaigns locally. | Replace the test-only condition walker with production schemas and server-side authorization. |

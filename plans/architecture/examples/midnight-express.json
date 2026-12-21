@@ -1,0 +1,81 @@
+{
+  "schemaVersion": 1,
+  "id": "midnight-express",
+  "version": "0.1.0",
+  "title": "The Midnight Express",
+  "entry": "carriage",
+  "items": [
+    "ticket"
+  ],
+  "facts": {
+    "ticketFound": false
+  },
+  "scenes": [
+    {
+      "id": "carriage",
+      "read": "A brass claim ticket sticks out of the seat.",
+      "dm": {
+        "secret": "The missing passenger is the conductor."
+      },
+      "actions": [
+        {
+          "id": "take-ticket",
+          "label": "Take the claim ticket",
+          "requires": {
+            "all": [
+              {
+                "fact": "ticketFound",
+                "equals": false
+              },
+              {
+                "not": {
+                  "hasItem": "ticket"
+                }
+              }
+            ]
+          },
+          "resolution": {
+            "type": "partyConfirmation"
+          },
+          "effects": [
+            {
+              "type": "givePartyItem",
+              "item": "ticket"
+            },
+            {
+              "type": "setFact",
+              "fact": "ticketFound",
+              "value": true
+            }
+          ]
+        }
+      ],
+      "exits": [
+        {
+          "label": "Continue with the item",
+          "to": "luggage",
+          "requires": {
+            "hasItem": "ticket"
+          }
+        },
+        {
+          "label": "Continue without it",
+          "to": "luggage",
+          "requires": {
+            "not": {
+              "hasItem": "ticket"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "luggage",
+      "read": "A porter unlocks the luggage carriage.",
+      "dm": {},
+      "actions": [],
+      "exits": [],
+      "terminal": true
+    }
+  ]
+}

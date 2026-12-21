@@ -1,9 +1,9 @@
 # Remote team RPG · Start here
 
-**Resume with step 09, complete starter campaign.** Use [the worksheet](campaign-template.md), [worked branches](08-authoring.md) and [DM pacing sheet](07-facilitation.md) to assemble a single runnable Copperbell adventure. Use [Nib’s market card](08-market.md) and finish the inn, mill, dragon and festival cards. Rehearse early, late, debt and checkpoint routes at 30/45/60 minutes. Steps 01–08 await human playtests.
+**Next coding session: [start milestone 1](architecture/build.md).** Read the [architecture index](12-architecture.md). Build the small offline Next.js flow for both example packages, then durable rooms. Parts 09–11 remain open in parallel. For adventure writing use the [worksheet](campaign-template.md), [branch walkthroughs](08-authoring.md), [market card](08-market.md) and [DM pacing sheet](07-facilitation.md). Human tests are pending.
 
 ## Working brief
-Browser adventure for 3–6 remote coworkers and one human DM on an existing call. Target 45 minutes, five-minute onboarding, original 16-bit fantasy art and guided DM narration. Allow optional roleplay. Players see the scene, cast, stats, valid actions and turn prompts. Campaigns include maps, encounters and branching consequences. No login. Keep personal data to character name and private return code, separate from lobby access and DM recovery. Resume progress with a recap. Defer architecture until gameplay is defined.
+Browser adventure for 3–6 remote coworkers and one human DM on an existing call. Target 45 minutes, five-minute onboarding, original 16-bit fantasy art and guided DM narration. Allow optional roleplay. Players see the scene, cast, stats, valid actions and turn prompts. Campaigns include maps, encounters and branching consequences. No login. Keep personal data to character name and private return code, separate from lobby access and DM recovery. Resume progress with a recap. Keep balance settings adjustable and pin them per adventure.
 
 Starter adventure — The Trouble at Copperbell Inn. Festival introduction → empty tower → broken bridge → goblin camp → abandoned mill → festival resolution. A young dragon took the bell for a cup. A goose is the transformed apprentice. The earlier Captain Gribble example is a separate test encounter.
 
@@ -19,7 +19,7 @@ Starter adventure — The Trouble at Copperbell Inn. Festival introduction → e
 9. Complete starter campaign
 10. Gameplay testing and refinement
 11. Player and DM interface design
-12. Technical architecture
+12. [Technical architecture](12-architecture.md) — implementation handoff, examples and runbook
 
 ## How to continue
 Read [findings](findings.md) before each step. Add one numbered Markdown file per step with rules, a worked scene and test questions. Append discoveries and unresolved decisions to the log. Update the resume paragraph and roadmap. Keep examples distinct from observed playtest results.

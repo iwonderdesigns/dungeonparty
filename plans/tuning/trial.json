@@ -1,0 +1,6 @@
+{
+  "campaign": "copperbell",
+  "preset": {"wizard.startHp": 9},
+  "adventure": {},
+  "session": {"bridge.target": 4}
+}

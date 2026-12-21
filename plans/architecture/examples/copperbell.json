@@ -1,0 +1,81 @@
+{
+  "schemaVersion": 1,
+  "id": "copperbell",
+  "version": "0.1.0",
+  "title": "The Trouble at Copperbell Inn",
+  "entry": "tower",
+  "items": [
+    "rope"
+  ],
+  "facts": {
+    "liftDisabled": false
+  },
+  "scenes": [
+    {
+      "id": "tower",
+      "read": "A rope hangs beside the empty bell frame.",
+      "dm": {
+        "secret": "The goose is the apprentice."
+      },
+      "actions": [
+        {
+          "id": "take-rope",
+          "label": "Borrow the rope and disable the lift",
+          "requires": {
+            "all": [
+              {
+                "fact": "liftDisabled",
+                "equals": false
+              },
+              {
+                "not": {
+                  "hasItem": "rope"
+                }
+              }
+            ]
+          },
+          "resolution": {
+            "type": "partyConfirmation"
+          },
+          "effects": [
+            {
+              "type": "givePartyItem",
+              "item": "rope"
+            },
+            {
+              "type": "setFact",
+              "fact": "liftDisabled",
+              "value": true
+            }
+          ]
+        }
+      ],
+      "exits": [
+        {
+          "label": "Continue with the item",
+          "to": "bridge",
+          "requires": {
+            "hasItem": "rope"
+          }
+        },
+        {
+          "label": "Continue without it",
+          "to": "bridge",
+          "requires": {
+            "not": {
+              "hasItem": "rope"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "bridge",
+      "read": "The bridge sways over the rapids.",
+      "dm": {},
+      "actions": [],
+      "exits": [],
+      "terminal": true
+    }
+  ]
+}
