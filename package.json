@@ -4,13 +4,15 @@
   "engines": {
     "node": "24.x"
   },
+  "packageManager": "bun@1.4.5",
   "scripts": {
-    "dev": "next dev --hostname 127.0.0.1",
-    "build": "next build",
-    "start": "next start",
+    "preview": "bun plans/tuning/preview.mjs",
+    "dev": "bun run --bun next dev --hostname 127.0.0.1",
+    "build": "bun run --bun next build",
+    "start": "bun run --bun next start",
     "lint": "eslint src tests",
     "typecheck": "next typegen && tsc --noEmit",
-    "test": "vitest run tests/*.test.ts && node --test plans/tuning/preview.test.mjs plans/architecture/examples/contract.test.mjs",
+    "test": "vitest run tests/*.test.ts && bun test plans/tuning/preview.test.mjs plans/architecture/examples/contract.test.mjs",
     "test:e2e": "playwright test",
     "test:production": "TEST_PRODUCTION=1 playwright test",
     "test:rooms": "TEST_ROOMS=1 playwright test --workers=1"

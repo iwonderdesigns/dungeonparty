@@ -31,7 +31,7 @@ Keep tuning controls out of normal player and DM navigation. Hidden means restri
 
 ## Recommended first deployment
 
-**Selected direction: one Next.js App Router project on Vercel and one Supabase project per persistent environment.** The user selected Vercel and Supabase. Supabase provides support over Neon for integrated private realtime, storage and anonymous identity. Neon with short polling is a reasonable fallback if we remove live push. No custom Node server, separate Socket.IO deployment, Redis or always-running game process.
+**Selected direction: one Next.js App Router project on Vercel and one Supabase project per persistent environment.** The user selected Vercel, Bun and Supabase. Supabase was chosen over Neon for integrated private realtime, storage and anonymous identity. Neon with short polling is a reasonable fallback if we remove live push. No custom persistent server, separate Socket.IO deployment, Redis or always-running game process.
 
     Player / DM browser  ── HTTPS ──> Next.js Route Handlers on Vercel
              ↑                          │ validate intent, run TypeScript rules
@@ -40,7 +40,7 @@ Keep tuning controls out of normal player and DM navigation. Hidden means restri
        private room notice             snapshots, revisions, actions
     Designer → protected Next.js admin → published campaigns + Storage
 
-- Use Node runtime Route Handlers, Zod validation and Drizzle with the Supabase transaction pooler. Disable prepared statements for transaction mode. Run each command in one short transaction. Use a migration-compatible connection for schema changes. Keep Vercel compute near the database. No sessions, locks or scheduled game actions depend on a warm function.
+- Use Next.js Route Handlers on Bun, Zod validation and Drizzle with the Supabase transaction pooler. vercel.json selects Bun 1.4.x; Vercel's Bun runtime is currently beta and needs preview validation before production. Run Next.js dev/build scripts explicitly on Bun as described in the build guide. Disable prepared statements for transaction mode. Run each command in one short transaction. Use a migration-compatible connection for schema changes. Keep Vercel compute near the database. No sessions, locks or scheduled game actions depend on a warm function.
 - Use Supabase Auth anonymous sign-in for browser identity. Guests never enter a name beyond their character or supply an email. This creates a technical auth record, so define cleanup for abandoned identities. Keep identity separate from a character seat. A private recovery code lets a new anonymous identity reclaim the seat, revoking previous membership. Staff use identified sign-in with a separate explicit role check. Anonymous users must never qualify as staff.
 - Browsers use the publishable key and a user-scoped token for Realtime. Use the Supabase client for anonymous token management. Verify the access token and current seat membership server-side for every room read or command. Never expose database credentials or secret keys. Keep raw game tables in an unexposed schema. Require private channels with membership-based Realtime authorization on realtime.messages. Deny browser broadcast writes. Keep admin edits outside room channels.
 - Broadcast only a room version from a database trigger on committed room changes, using a private topic per room. Never broadcast the underlying row, private rolls, commands or story content. Each browser fetches its filtered view from a private, uncached Next.js endpoint. Coalesce duplicate notices. Subscribe first, then read the snapshot. Refresh on reconnect, tab focus, or a low-frequency version check to recover even a lost final notice. Fall back to polling if Realtime is unavailable. Presence is advisory only.
@@ -89,10 +89,10 @@ Store only game state and character aliases for participants. Keep free-form bac
 
 ## Try the local reference
 
-From the repository root, with Node 20+ and no dependencies:
+From the repository root, after bun install --frozen-lockfile with Bun 1.4.5:
 
-    node plans/tuning/preview.mjs
-    node --test plans/tuning/preview.test.mjs
+    bun run preview
+    bun run test
 
 Copy [trial.json](tuning/trial.json), edit the copy, then run the preview with its path as an argument. The example changes the wizard default in a preset and the bridge goal in one practice room. For causal experiments vary just one field per run. This is an offline demonstration of validation, precedence, immutable scalar snapshots and exact bridge odds. It does not authenticate users, store revisions or execute a campaign.
 
