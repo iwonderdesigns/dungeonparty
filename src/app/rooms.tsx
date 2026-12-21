@@ -1,4 +1,5 @@
 "use client";
+import { PlayerSidebar } from "./player-sidebar";
 import { Invitation, Lobby, type Setup } from "./lobby";
 import { changed, follow } from "../client/follow";
 import { useState, useEffect, useEffectEvent } from "react";
@@ -205,6 +206,24 @@ export default function Rooms({
       },
     });
   }
+  const player = view?.role === "guest" && !!(view.lobby || view.scene?.party);
+  const recovery = codes && (
+    <details className="my-3">
+      <summary className="cursor-pointer">Save private return code</summary>
+      <aside>
+        <p>
+          Keep this private. It lets you reclaim your seat on another device.
+          Save it before leaving or reloading.
+        </p>
+        <code className="break-all" data-testid="secret">
+          {codes.secret}
+        </code>
+        <button className="block" onClick={() => setCodes(undefined)}>
+          I saved my code
+        </button>
+      </aside>
+    </details>
+  );
   return (
     <>
       <section aria-busy={busy}>
@@ -215,25 +234,7 @@ export default function Rooms({
             {retry.body ? "Retry" : "Refresh"}
           </button>
         )}
-        {codes && (
-          <details className="my-3">
-            <summary className="cursor-pointer">
-              Save private return code
-            </summary>
-            <aside>
-              <p>
-                Keep this private. It lets you reclaim your seat on another
-                device. Save it before leaving or reloading.
-              </p>
-              <code className="break-all" data-testid="secret">
-                {codes.secret}
-              </code>
-              <button className="block" onClick={() => setCodes(undefined)}>
-                I saved my code
-              </button>
-            </aside>
-          </details>
-        )}
+        {!player && recovery}
         <fieldset disabled={busy || !!retry}>
           {!view ? (
             <>
@@ -424,17 +425,42 @@ export default function Rooms({
             </>
           ) : (
             <>
+              {player && (
+                <PlayerSidebar
+                  offline={status === "Offline"}
+                  view={view}
+                  edit={() => act({ type: "edit" })}
+                >
+                  {recovery}
+                </PlayerSidebar>
+              )}
               <div className="flex flex-wrap justify-between items-center">
                 <small>
                   {view.role === "dm" ? "Game master" : "Guest"} · {view.guests}{" "}
                   {view.guests === 1 ? "guest" : "guests"} · {status}
                 </small>
                 <button
+                  className="room-icon"
+                  type="button"
+                  aria-label="Refresh room"
+                  title="Refresh room"
                   onClick={() =>
                     send({ path: "rooms/" + view.roomId + "/view" })
                   }
                 >
-                  Refresh room
+                  <svg
+                    aria-hidden="true"
+                    width="21"
+                    height="21"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="M20 10a8 8 0 1 0-1 6M20 4v6h-6" />
+                  </svg>
                 </button>
               </div>
               {status === "Offline" && (
@@ -459,7 +485,7 @@ export default function Rooms({
                     )}
                   </>
                 ) : view.scene ? (
-                  <Scene view={view.scene} act={act} />
+                  <Scene view={view.scene} act={act} sidebar={player} />
                 ) : (
                   <>
                     {view.role === "dm" && shared && (

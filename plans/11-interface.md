@@ -6,6 +6,10 @@ The solo chooser labels a campaign separately from the short examples. The pract
 
 Keep the current goal, pack, role, party and eligible actions in reading order. Announce a confirmed check with its dice and result. Show a textual pulse warning, initiative and numbered enemies. Show only the current actor's legal moves. A DM sees private narration, proposals, exit choices and enemy actions. Staff tools use a separate login and never provide room access.
 
+## Player sidebar
+
+On desktop the player’s character, private return code and Field guide share the right margin. Expand the character to see the full sheet. The pencil reopens creation before play. On smaller screens the card stays in the page flow.
+
 ## Shared campaign turns
 
 The turn guide announces the location and current decision. Its button moves keyboard focus to the relevant move, ruling, battle, exit or trail. Live updates do not move focus automatically. Supporting players see the lead’s public options and can take the lead or help. The guide stays in the page flow on narrow or short screens.

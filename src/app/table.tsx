@@ -195,9 +195,11 @@ export default function Table({
 }
 
 export function Scene({
+  sidebar = false,
   view,
   act,
 }: {
+  sidebar?: boolean;
   view: View;
   act: (intent: Intent) => void;
 }) {
@@ -209,7 +211,7 @@ export function Scene({
   return (
     <div data-table>
       {shared && <TurnGuide view={view} />}
-      <FieldGuide view={view} />
+      {!sidebar && <FieldGuide view={view} />}
       <div aria-live={shared ? undefined : "polite"}>
         <h1 tabIndex={-1}>{view.title}</h1>
         {view.illustration && (
@@ -280,13 +282,15 @@ export function Scene({
             )}
             {party.heroes.map((name, index) => (
               <div
-                className="flex gap-2 items-center flex-wrap my-2"
+                className="flex gap-2 items-center flex-wrap my-2 empty:hidden"
                 key={index}
               >
-                <span className="grow">
-                  {name}{" "}
-                  {party.lead === index && !party.combat ? " · Lead" : ""}
-                </span>
+                {sidebar && party.seat === index ? null : (
+                  <span className="grow">
+                    {name}{" "}
+                    {party.lead === index && !party.combat ? " · Lead" : ""}
+                  </span>
+                )}
                 {!dm &&
                   party.ready &&
                   !pending &&

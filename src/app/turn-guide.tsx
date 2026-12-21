@@ -58,7 +58,7 @@ export function TurnGuide({ view }: { view: View }) {
         type="button"
         onClick={(event) => {
           const target = event.currentTarget
-            .closest("[data-table]")
+            .closest("section")
             ?.querySelector<HTMLElement>(selector);
           if (!target) return;
           target.focus({ preventScroll: true });

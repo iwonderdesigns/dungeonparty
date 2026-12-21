@@ -618,3 +618,74 @@ body:has(.hero-wizard[open]) {
     scroll-margin-top: 1rem;
   }
 }
+.room-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  flex: none;
+  color: #ffce7d;
+}
+.player-sidebar {
+  margin: 14px 0;
+}
+.character-card {
+  background: #242239;
+  border: 1px solid #746084;
+  border-top: 3px solid #dd9aff;
+  padding: 16px;
+  box-shadow: 0 5px #090917;
+}
+.character-card summary {
+  padding: 9px 0;
+}
+.character-card summary span {
+  display: block;
+  color: #8ee3cc;
+  font-size: 15px;
+  margin-top: 6px;
+}
+.character-card details + details {
+  border-top: 1px solid #514760;
+  margin-bottom: 0;
+  padding-top: 6px;
+}
+.character-card .sheet {
+  padding: 12px;
+  margin: 6px 0;
+}
+.character-card .sheet dl {
+  grid-template-columns: repeat(3, 1fr);
+}
+.character-card .sheet h3 {
+  font-size: 1.4rem;
+}
+main:has(.player-sidebar) {
+  max-width: none;
+  margin-inline: 0;
+}
+@media (min-width: 960px) {
+  main:has(.player-sidebar) {
+    --rail: clamp(290px, 25vw, 380px);
+    margin-right: calc(var(--rail) + 20px);
+  }
+  .player-sidebar {
+    position: fixed;
+    right: 20px;
+    top: 20px;
+    width: var(--rail);
+    max-height: calc(100dvh - 40px);
+    overflow: auto;
+    overscroll-behavior: contain;
+    margin: 0;
+    z-index: 5;
+    padding-bottom: 6px;
+  }
+  .player-sidebar .guide nav.reference-tools {
+    position: static;
+    width: auto;
+    max-height: none;
+    margin-top: 20px;
+  }
+}

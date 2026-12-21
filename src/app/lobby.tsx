@@ -128,31 +128,24 @@ export function Lobby({
           ready.
         </p>
       )}
-      {lobby &&
-        party &&
-        seat >= 0 &&
-        (!party.sheets[seat] ? (
-          <HeroWizard lobby={lobby} act={act} error={error} />
-        ) : (
-          <>
-            {!canStart && <p>You’re ready.</p>}
-            <button onClick={() => act({ type: "edit" })}>Change hero</button>
-          </>
-        ))}
-      {guests > 0 && (
+      {lobby && party && seat >= 0 && !party.sheets[seat] && (
+        <HeroWizard lobby={lobby} act={act} error={error} />
+      )}
+      {guests > (seat >= 0 ? 1 : 0) && (
         <small>
           Party · {count} of {guests} ready
         </small>
       )}
 
       {Array.from({ length: guests }, (_, i) => {
+        if (i === seat) return null;
         const hero = party?.sheets[i];
         return (
           <div key={i} className="border-b border-[#514c68] py-3">
             {hero && party ? (
               <details>
                 <summary className="cursor-pointer">
-                  {i + 1}. {hero.name} · Ready {seat === i && "· You"}
+                  {i + 1}. {hero.name} · Ready
                 </summary>
                 <Sheet hero={hero} party={party} index={i} />
               </details>

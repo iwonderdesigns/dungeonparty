@@ -59,7 +59,23 @@ test("shared practice joins from a link and starts across four profiles", async 
         .map((page) => page.getByRole("button", { name: /Ready up/ }).click()),
     );
     await expect(start).toBeEnabled({ timeout: 12000 });
-    await guests[0].getByText("Change hero").click();
+    const character = guests[0].getByRole("complementary", {
+      name: "Your character",
+    });
+    await expect(character.getByText("Save private return code")).toBeVisible();
+    await expect(guests[0].locator(".player-sidebar")).toHaveCSS(
+      "position",
+      "fixed",
+    );
+    const refresh = guests[0].getByRole("button", { name: "Refresh room" });
+    await expect(refresh.locator("svg")).toBeVisible();
+    await refresh.click();
+    const scene = await guests[0].locator("main > section").boundingBox();
+    const rail = await character.boundingBox();
+    expect(scene!.x).toBeLessThan(30);
+    expect(scene!.width).toBeGreaterThan(780);
+    expect(rail!.x - scene!.x - scene!.width).toBeCloseTo(20, 0);
+    await character.getByRole("button", { name: "Change hero" }).click();
     await expect(guests[0].getByLabel("Hero name")).not.toHaveValue("");
     await guests[0].getByRole("button", { name: "Randomize" }).click();
     await expect(start).toBeDisabled();
@@ -73,6 +89,14 @@ test("shared practice joins from a link and starts across four profiles", async 
       await expect(page.getByText(/Switch to/)).toHaveCount(0);
     }
     const [leader, support] = guests;
+    await expect(
+      support
+        .locator(".player-sidebar")
+        .getByRole("button", { name: "Characters" }),
+    ).toBeVisible();
+    await expect(
+      support.getByRole("button", { name: "Change hero" }),
+    ).toHaveCount(0);
     await support.getByRole("button", { name: /See options/ }).click();
     await expect(support.locator("[data-options]")).toBeFocused();
     await expect(support.locator("[data-options]")).toContainText(
@@ -153,6 +177,15 @@ test("one ready player and the DM can play the opening turn", async ({
       .filter({ hasText: "Ash · Elf Ranger" })
       .click();
     await expect(guest.locator(".sheet dd")).toHaveText(after);
+    await expect(guest.locator(".player-sidebar")).toHaveCSS(
+      "position",
+      "static",
+    );
+    expect(
+      await guest.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    ).toBe(true);
     await start.click();
     await guest
       .getByRole("button", { name: /Propose · Promise to find/ })
