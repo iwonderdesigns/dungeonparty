@@ -333,9 +333,10 @@ export function Scene({
                 ))}
               </div>
             )}
-            {party.challenge && (
-              <small className="mt-4">{party.challenge}</small>
-            )}
+            {party.challenge &&
+              !(party.log && latest?.result.endsWith(party.challenge)) && (
+                <small className="mt-4">{party.challenge}</small>
+              )}
             {party.combat && (
               <>
                 <small tabIndex={-1} data-round>
