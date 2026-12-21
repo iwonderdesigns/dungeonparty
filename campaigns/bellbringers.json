@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "bellbringers",
-  "version": "1.3.0",
+  "version": "1.3.1",
   "title": "Copperbell · The Missing Festival Bell",
   "heroes": [
     {
@@ -184,9 +184,9 @@
     {
       "id": "inn",
       "illustration": {
-        "asset": "inn-noon-v1",
+        "asset": "inn-noon-v2",
         "alt": "A fiddler raises her bow as the dancers pause. Beside the innkeeper’s broom, two grooves in spilled flour curve toward a spiral staircase and a hanging bell rope.",
-        "width": 1942,
+        "width": 1944,
         "height": 809
       },
       "read": "The Copperbell Inn · Noon\nThe dancers stamp their feet. The fiddler lifts her bow. High in the tower, the bell rope twitches. Nothing rings.\nThe innkeeper stops sweeping. Two long tracks cut through the spilled flour at the foot of the tower stairs.",

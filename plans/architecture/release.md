@@ -22,3 +22,5 @@ On an unexpected access grant or hidden-data disclosure, stop invitations and di
 ## Opening illustration
 
 `public/scenes/inn-noon-v1.webp` is an AI-generated preview created with OpenAI image generation from the opening scene description, encoded as WebP at 1942 × 809. It depicts only the public opening cues. The package supplies alternative text. Keep private discoveries out of public art. Review the preview for the final visual style and release permissions before distribution.
+
+Copperbell 1.3.1 uses `public/scenes/inn-noon-v2.webp` (1944 × 809). The revised illustration removes the extra arm on the fiddler. Retain v1 for previously pinned rooms.
