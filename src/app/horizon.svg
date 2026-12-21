@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 72" shape-rendering="crispEdges">
+<defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#493a86"/><stop offset=".58" stop-color="#ec8085"/><stop offset="1" stop-color="#ffd781"/></linearGradient>
+<path id="pine" d="M0 0l-4 9h2l-5 8h4l-6 9h18l-6-9h4l-5-8h2z"/>
+<g id="tower"><path d="M0 0h8v23H0zM-2 0l6-14L10 0z"/><path fill="#ffcb72" d="M3 3h2v4H3zM3 10h2v3H3z"/></g></defs>
+<path fill="url(#sky)" d="M0 0h240v72H0z"/>
+<circle fill="#ffe7a1" cx="91" cy="38" r="18"/>
+<path fill="#f6a18e" d="M10 28h50v-2h19v4H10zM98 38h32v2H98z"/>
+<path fill="#fff0bf" d="M51 8h1v5h-1zM49 10h5v1h-5zM113 13h1v1h-1zM77 6h1v1h-1zM199 11h1v1h-1z"/>
+<path fill="#865182" d="M0 20l34 24 18-13 31 24 16-8 14 7 37-25 40 13 30-22 20 12v40H0z"/>
+<g fill="#362c5b"><use href="#tower" x="147" y="33"/><use href="#tower" x="159" y="21"/><use href="#tower" x="170" y="36"/>
+<path d="M0 40l40 8 55 20 44-20 10-7h30l12 9 49-19v41H0zM152 36h20v12h-20z"/></g>
+<g fill="#1b192f"><use href="#pine" x="26" y="34"/><use href="#pine" x="43" y="43"/><use href="#pine" x="193" y="46"/><use href="#pine" x="206" y="33"/><use href="#pine" x="221" y="24"/><path d="M0 33l20 22 71 14h40l70-15 39-19v37H0z"/></g></svg>

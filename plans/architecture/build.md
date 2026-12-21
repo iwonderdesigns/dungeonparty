@@ -1,8 +1,16 @@
 # Implementation handoff · start here
 
+## Milestone 1 handoff
+
+Base commit `b25cad2`. See [root instructions](../../README.md) for setup and checks. Node 24.x, Next 16.5.3, React 19.3.1, Tailwind 4.3.5 and TypeScript 5.9.3 are locked with npm. Native buttons and original placeholder landscape SVG are sufficient for the two text scenes. Revisit accessible primitives during interface design.
+
+- The server-only registry in `src/server/local.ts` loads the two existing JSON examples. Add another trusted fixture there without changing the engine, routes or renderer. No uploads or published revisions yet. The v1 interpreter supports boolean conditions, unique party items and one open proposal. Static graph checks cannot prove conditional solvability.
+- `POST /api/rehearsal` is a local solo harness with a session cookie, explicit role switch and exact sequence checks. The latest rehearsal shares a cookie across tabs. The adapter retains up to 64 sessions per process. Never reuse its role switch or memory storage for live rooms. Reset advances visit and sequence to invalidate stale requests.
+- Checkpoint verification includes 15 original Node checks, 8 Vitest cases, two Chromium journeys and a production isolation smoke test. No Supabase migrations, hosted tests, Vercel deployment or human playtests. The sample actions have no numerical rules or dice. The offline tuning model remains separate.
+
 ## Next-session prompt
 
-> Read AGENTS.md, README.md, plans/12-architecture.md and plans/architecture/build.md in iwonderdesigns/dungeonparty. Inspect the branch first. Build milestone 1 in the existing repository, starting with a minimal Next.js shell and a deterministic campaign interpreter for both example packages. Preserve all plans. Run the existing Node checks and add type, engine and browser tests. If credentials are unavailable, finish the offline slice and report exactly what remains. Record commands and current status for the next session.
+> Read AGENTS.md, the root README and architecture documents. Start Milestone 2 with an isolated Supabase development target and the first reviewed migrations from [data](data.md). Establish verified anonymous identity, immutable revision pins at room creation and membership-scoped reads. Then implement transactional commands, joining and recovery. Prove two guests plus one DM can resume after restart. Keep local rehearsals working and defer Realtime until persistence passes.
 
 ## Product contract
 

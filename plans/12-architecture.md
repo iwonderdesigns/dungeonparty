@@ -12,7 +12,7 @@ Design started ahead of steps 9–11. Assume the tabletop flow works for plannin
 | [API and client](architecture/api.md) | Role-scoped routes, command examples, concurrency, UI and reconnect protocol |
 | [Operations](architecture/operations.md) | Environments, Vercel releases, migrations, failure drills and test plan |
 
-Start with milestone 1 offline, then add Supabase durability before realtime. The roadmap numbers below refer to earlier design work. Follow the build guide for the current implementation order. All web endpoints, database objects and deployment instructions are specifications. The offline tuning example and miniature content checks are runnable now.
+Milestone 1 is runnable locally. Next add Supabase durability before realtime. The roadmap numbers below refer to earlier design work. Follow the build guide for the current implementation order. The local rehearsal endpoint is implemented. Hosted endpoints, database objects and deployment instructions remain specifications. The offline tuning example and miniature content checks are runnable now.
 
 ## What the game designer does
 
@@ -31,7 +31,7 @@ Keep tuning controls out of normal player and DM navigation. Hidden means restri
 
 ## Recommended first deployment
 
-**Selected direction: one Next.js App Router project on Vercel and one Supabase project per persistent environment.** The user selected Vercel. Supabase is recommended over Neon for integrated private realtime, storage and anonymous identity. Neon with short polling is a reasonable fallback if we remove live push. No custom Node server, separate Socket.IO deployment, Redis or always-running game process.
+**Selected direction: one Next.js App Router project on Vercel and one Supabase project per persistent environment.** The user selected Vercel and Supabase. Supabase provides support over Neon for integrated private realtime, storage and anonymous identity. Neon with short polling is a reasonable fallback if we remove live push. No custom Node server, separate Socket.IO deployment, Redis or always-running game process.
 
     Player / DM browser  ── HTTPS ──> Next.js Route Handlers on Vercel
              ↑                          │ validate intent, run TypeScript rules

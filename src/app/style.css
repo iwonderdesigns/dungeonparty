@@ -1,0 +1,84 @@
+@import "tailwindcss";
+body {
+  background: #141323;
+  color: #fff1d2;
+  font:
+    17px/1.55 system-ui,
+    sans-serif;
+}
+header {
+  margin-bottom: 24px;
+  font: bold 24px Georgia;
+  color: #ffcf79;
+}
+small {
+  display: block;
+  font: bold 13px monospace;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+  color: #8ee3cc;
+}
+.landscape {
+  height: clamp(125px, 23vw, 216px);
+  background: center bottom/cover url("./horizon.svg");
+}
+section {
+  background: #242239;
+  padding: clamp(18px, 5vw, 40px);
+  border: 1px solid #46415e;
+  box-shadow: 0 6px #090917;
+}
+h1 {
+  font: bold clamp(30px, 5vw, 43px)/1.1 Georgia;
+  margin: 16px 0;
+}
+p {
+  color: #cfcadd;
+  margin: 12px 0 20px;
+}
+.story {
+  font: 24px/1.4 Georgia;
+  color: #fff1d2;
+}
+aside {
+  padding: 12px;
+  border-left: 4px solid #dd9aff;
+  background: #392d50;
+}
+button {
+  cursor: pointer;
+  border: 1px solid #736b91;
+  padding: 10px 15px;
+  color: #fff1d2;
+  margin: 6px 0;
+  font-weight: 600;
+}
+.choice {
+  display: flex;
+  width: 100%;
+  justify-content: space-between;
+  text-align: left;
+  background: #ffce7d;
+  box-shadow: 0 4px #ad6350;
+  color: #251833;
+  border: none;
+  margin: 16px 0;
+  padding: 15px 18px;
+}
+button:hover {
+  background: #93ebd4;
+  color: #151328;
+}
+button:focus-visible {
+  outline: 3px solid white;
+  outline-offset: 4px;
+}
+button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+footer {
+  border-top: 1px solid #46415e;
+  margin-top: 25px;
+  padding-top: 14px;
+}

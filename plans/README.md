@@ -1,6 +1,6 @@
 # Remote team RPG · Start here
 
-**Next coding session: [start milestone 1](architecture/build.md).** Read the [architecture index](12-architecture.md). Build the small offline Next.js flow for both example packages, then durable rooms. Parts 09–11 remain open in parallel. For adventure writing use the [worksheet](campaign-template.md), [branch walkthroughs](08-authoring.md), [market card](08-market.md) and [DM pacing sheet](07-facilitation.md). Human tests are pending.
+**Next coding session: [Milestone 2 · durable rooms](architecture/build.md).** Read the [architecture index](12-architecture.md) and [run the local slice](../README.md). Both packages now share a tested solo rehearsal flow. Parts 09–11 remain open in parallel. For adventure writing use the [worksheet](campaign-template.md), [branch walkthroughs](08-authoring.md), [market card](08-market.md) and [DM pacing sheet](07-facilitation.md). Human tests are pending.
 
 ## Working brief
 Browser adventure for 3–6 remote coworkers and one human DM on an existing call. Target 45 minutes, five-minute onboarding, original 16-bit fantasy art and guided DM narration. Allow optional roleplay. Players see the scene, cast, stats, valid actions and turn prompts. Campaigns include maps, encounters and branching consequences. No login. Keep personal data to character name and private return code, separate from lobby access and DM recovery. Resume progress with a recap. Keep balance settings adjustable and pin them per adventure.
