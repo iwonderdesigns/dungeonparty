@@ -531,3 +531,40 @@ body:has(.hero-wizard[open]) {
     padding: 8px 3px;
   }
 }
+.turn-guide {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  background: #19182c;
+  border-left: 3px solid #8ee3cc;
+  padding: 10px 14px;
+  font-size: 16px;
+  line-height: 1.35;
+}
+.turn-guide button {
+  flex: none;
+  color: #ffce7d;
+  margin: 0;
+}
+.turn-guide button:hover {
+  color: #19182c;
+}
+.turn-guide small {
+  margin-bottom: 4px;
+}
+[data-table]:has(.turn-guide) :is(button, [tabindex]) {
+  scroll-margin-top: 9rem;
+}
+@media (max-width: 32rem), (max-height: 32rem) {
+  .turn-guide {
+    position: static;
+    flex-wrap: wrap;
+  }
+  [data-table]:has(.turn-guide) :is(button, [tabindex]) {
+    scroll-margin-top: 1rem;
+  }
+}

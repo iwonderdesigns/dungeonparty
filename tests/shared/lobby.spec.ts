@@ -72,6 +72,29 @@ test("shared practice joins from a link and starts across four profiles", async 
       });
       await expect(page.getByText(/Switch to/)).toHaveCount(0);
     }
+    const [leader, support] = guests;
+    await support.getByRole("button", { name: /See options/ }).click();
+    await expect(support.locator("[data-options]")).toBeFocused();
+    await expect(support.locator("[data-options]")).toContainText(
+      "Promise to find",
+    );
+    await expect(
+      support.getByRole("button", { name: /Propose ·/ }),
+    ).toHaveCount(0);
+    await leader.getByRole("button", { name: /See moves/ }).click();
+    await expect(leader.locator("[data-propose]").first()).toBeFocused();
+    await leader
+      .getByRole("button", { name: /Propose · Promise to find/ })
+      .click();
+    await dm.getByRole("button", { name: /Review move/ }).click();
+    await expect(dm.locator(".dm-ruling")).toBeFocused();
+    await expect(
+      support.getByRole("button", { name: /See proposal/ }),
+    ).toBeVisible();
+    await expect(support.locator("[data-options]")).toHaveCount(0);
+    await dm.getByRole("button", { name: "Confirm proposal" }).click();
+    await dm.getByRole("button", { name: /See exits/ }).click();
+    await expect(dm.locator("[data-exit]")).toBeFocused();
     await dm.reload();
     await dm.getByRole("tab", { name: "Resume" }).click();
     await dm.getByText("Resume last room").click();

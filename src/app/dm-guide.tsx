@@ -13,10 +13,10 @@ export function DmGuide({
     (a, b) => Number(b.related) - Number(a.related),
   );
   return (
-    <aside className="dm-guide" aria-label="Private scene guide">
+    <aside tabIndex={-1} className="dm-guide" aria-label="Private scene guide">
       <small>DM only · Scene guide</small>
       {pending && (
-        <div className="dm-ruling">
+        <div tabIndex={-1} className="dm-ruling">
           <small>Awaiting confirmation</small>
           <h2>{pending.label}</h2>
           {pending.check && <strong>{pending.check}</strong>}

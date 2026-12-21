@@ -402,6 +402,7 @@ export function project(
     const full = ready(p, size);
     const info: NonNullable<View["party"]> = {
       lead: p.lead,
+      leadName: p.heroes[p.lead]?.profile?.name ?? "Hero " + (p.lead + 1),
       seat,
       ready: full,
       log: p.log,
@@ -431,8 +432,11 @@ export function project(
       view.actions = [];
       view.exits = [];
     }
-    if (seat !== undefined && seat !== p.lead) view.actions = [];
     view.actions = view.actions.filter((a) => !p.used.includes(a.id));
+    if (role === "guest" && seat !== undefined && seat !== p.lead) {
+      if (view.actions.length) view.leadMoves = view.actions;
+      view.actions = [];
+    }
     if (scene.challenge)
       info.challenge = `Progress ${p.progress}/${scene.challenge.target} · Setbacks ${p.setbacks}/${scene.challenge.limit}`;
     if (c && b) {
@@ -441,7 +445,7 @@ export function project(
         round: c.round,
         turn:
           turn < p.heroes.length
-            ? "Hero " + (turn + 1)
+            ? (p.heroes[turn]?.profile?.name ?? "Hero " + (turn + 1))
             : b.enemies[turn - p.heroes.length].name + " (DM)",
         pulse: c.locked
           ? "Pulses disabled"

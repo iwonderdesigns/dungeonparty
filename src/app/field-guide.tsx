@@ -263,7 +263,12 @@ export function FieldGuide({ view }: { view: View }) {
     <div className="guide">
       <nav aria-label="Adventure tools">
         {tabs.map((name) => (
-          <button key={name} aria-haspopup="dialog" onClick={() => open(name)}>
+          <button
+            data-trail={name === "Action trail" ? true : undefined}
+            key={name}
+            aria-haspopup="dialog"
+            onClick={() => open(name)}
+          >
             {name}
             {name === "Action trail" && view.history.length > 0 && (
               <span> {view.history.length}</span>

@@ -2,6 +2,7 @@
 import { useState, useRef, useEffect } from "react";
 import Image from "next/image";
 import { DmGuide } from "./dm-guide";
+import { TurnGuide } from "./turn-guide";
 import { FieldGuide } from "./field-guide";
 import type { View, Command } from "../contracts/game";
 export type Intent<T = Exclude<Command, { type: "reset" }>> = T extends Command
@@ -203,10 +204,12 @@ export function Scene({
   const dm = view.role === "dm";
   const pending = view.pending;
   const party = view.party;
+  const shared = party?.seat !== undefined;
   return (
-    <div>
+    <div data-table>
+      {shared && <TurnGuide view={view} />}
       <FieldGuide view={view} />
-      <div aria-live="polite">
+      <div aria-live={shared ? undefined : "polite"}>
         <h1 tabIndex={-1}>{view.title}</h1>
         {view.illustration && (
           <Image
@@ -238,7 +241,11 @@ export function Scene({
         )}
         <p>Party pack · {view.pack.join(", ") || "Empty"}</p>
         {party && !view.terminal && (
-          <div className="mb-6 border-y border-[#524e69] py-4">
+          <div
+            data-party
+            tabIndex={-1}
+            className="mb-6 border-y border-[#524e69] py-4"
+          >
             <small>
               Party · {party.heroes.length}{" "}
               {party.heroes.length === 1 ? "seat" : "seats"}{" "}
@@ -318,7 +325,7 @@ export function Scene({
             )}
             {party.combat && (
               <>
-                <small>
+                <small tabIndex={-1} data-round>
                   Round {party.combat.round} · {party.combat.turn}
                 </small>
                 {party.combat.zones.map((text, i) => (
@@ -349,6 +356,7 @@ export function Scene({
             {party.ready &&
               !party.combat &&
               !pending &&
+              !view.leadMoves?.length &&
               !view.actions.length &&
               !view.exits.length && (
                 <p>
@@ -360,11 +368,13 @@ export function Scene({
           </div>
         )}
         {view.terminal ? (
-          <strong>Rehearsal complete</strong>
+          <strong>
+            {shared ? "Adventure complete" : "Rehearsal complete"}
+          </strong>
         ) : (
           <>
             {pending && !dm && (
-              <div className="move-notes">
+              <div tabIndex={-1} data-pending className="move-notes">
                 <b>Awaiting confirmation · {pending.label}</b>
                 {pending.hint && <p>{pending.hint}</p>}
                 {party && (
@@ -375,6 +385,22 @@ export function Scene({
                   </p>
                 )}
                 {pending.check && <small>{pending.check}</small>}
+              </div>
+            )}
+            {!!view.leadMoves?.length && (
+              <div data-options tabIndex={-1}>
+                <small>Moves available to {party?.leadName}</small>
+                <p>
+                  Discuss these options or take the lead to propose one
+                  yourself.
+                </p>
+                {view.leadMoves.map((a) => (
+                  <div key={a.id} className="move-notes">
+                    <strong>{a.label}</strong>
+                    {a.hint && <p>{a.hint}</p>}
+                    {a.check && <small>{a.check}</small>}
+                  </div>
+                ))}
               </div>
             )}
             {view.actions.map((a) => (
@@ -392,7 +418,7 @@ export function Scene({
               </button>
             ))}
             {view.exits.length > 0 && (
-              <small>
+              <small data-exit tabIndex={-1}>
                 {dm
                   ? pending
                     ? "Leave and cancel proposal"

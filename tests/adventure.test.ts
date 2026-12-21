@@ -312,3 +312,21 @@ it("keeps class strengths and applies rerolls to the preview and actual check", 
   t.act("track", false);
   expect(t.state.party!.log).toContain("3 vs DC 12");
 });
+
+it("lets supporting players read public lead options without proposal authority", () => {
+  const t = table(3);
+  const guest = (seat: number) =>
+    project(pkg, t.state, "guest", 5, { size: 3, seat });
+  expect(guest(1).leadMoves).toEqual(guest(0).actions);
+  expect(guest(1).actions).toEqual([]);
+  expect(guest(1).guide).toBeUndefined();
+  expect(guest(1).discoveries).toBeUndefined();
+  expect(() =>
+    t.move("guest", { type: "propose", action: "track" }, true, 1),
+  ).toThrow();
+  t.move("guest", { type: "lead", index: 1 }, true, 1);
+  expect(guest(1).leadMoves).toBeUndefined();
+  expect(guest(0).leadMoves).toEqual(guest(1).actions);
+  t.move("guest", { type: "propose", action: "track" }, true, 1);
+  expect(guest(0).leadMoves).toBeUndefined();
+});

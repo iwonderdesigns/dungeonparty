@@ -90,6 +90,7 @@ export type View = {
   illustration?: { asset: string; alt: string; width: number; height: number };
   terminal: boolean;
   actions: ActionSummary[];
+  leadMoves?: ActionSummary[];
   exits: { index: number; label: string }[];
   pack: string[];
   pending?: {
@@ -104,6 +105,7 @@ export type View = {
     heroes: string[];
     sheets: (HeroSheet | null)[];
     lead: number;
+    leadName?: string;
     seat?: number;
     ready: boolean;
     canAdd: boolean;
