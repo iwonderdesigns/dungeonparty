@@ -101,7 +101,7 @@ try {
       return command.requestId;
     };
     async function host() {
-      const invite = code(16);
+      const invite = code(4).toUpperCase();
       const { roomId } = await admit(subject(4), uuid(), {
         type: "rooms",
         campaign: fixture.id,
@@ -185,7 +185,7 @@ try {
     expected: null,
     requestId: uuid(),
   });
-  const invite = code(16);
+  const invite = "K7QM";
   const room = String(
     (
       await admit(subject(4), uuid(), {
@@ -195,6 +195,15 @@ try {
         secret: code(48),
       })
     ).roomId,
+  );
+  await assert.rejects(
+    admit(subject(5), uuid(), {
+      type: "rooms",
+      campaign: train.id,
+      invite,
+      secret: code(48),
+    }),
+    { status: 422 },
   );
   for (const n of [5, 6, 1])
     await admit(subject(n), uuid(), { type: "join", invite, secret: code(48) });

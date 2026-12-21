@@ -12,14 +12,12 @@ test("shared practice joins from a link and starts across four profiles", async 
   try {
     await dm.goto("/");
     await dm.getByRole("button", { name: /Host ·/ }).click();
-    await dm.getByText("I saved my code").click();
     const invite = await dm.getByTestId("invite").innerText();
     for (const [index, guest] of guests.entries()) {
       await guest.goto(baseURL + "/#join=" + invite);
       await expect(guest.getByText("You’re invited")).toBeVisible();
       expect(new URL(guest.url()).hash).toBe("");
-      await guest.getByText("Join or reclaim seat").click();
-      await guest.getByText("I saved my code").click();
+      await guest.getByText("Join campaign").click();
       await guest.getByLabel("Hero name").fill("Robin " + index);
       await expect(guest.getByText(/Prepare the opening/)).toHaveCount(0);
     }
@@ -59,15 +57,13 @@ test("one ready player and the DM can play the opening turn", async ({
   try {
     await dm.goto("/");
     await dm.getByRole("button", { name: /Host ·/ }).click();
-    await dm.getByText("I saved my code").click();
     const start = dm.getByRole("button", { name: /Start adventure/ });
     await expect(start).toBeDisabled();
-    await guest.goto(
-      baseURL + "/#join=" + (await dm.getByTestId("invite").innerText()),
-    );
-    await expect(guest.getByText("You’re invited")).toBeVisible();
-    await guest.getByText("Join or reclaim seat").click();
-    await guest.getByText("I saved my code").click();
+    const invite = await dm.getByTestId("invite").innerText();
+    expect(invite).toMatch(/^[A-Z0-9]{4}$/);
+    await guest.goto(baseURL!);
+    await guest.getByLabel("Campaign code").fill(invite.toLowerCase());
+    await guest.getByText("Join campaign").click();
     await guest.getByLabel("Hero name").fill("Ash");
     await expect(dm.getByText(/0 of 1 ready/)).toBeVisible();
     await expect(start).toBeDisabled();

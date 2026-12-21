@@ -116,12 +116,13 @@ for (const pkg of [tower, train])
       for (const p of pages) await p.goto("/");
       const created = dm.waitForRequest("**/api/v1/rooms");
       await click(dm, "Host · " + pkg.title);
-      await click(dm, "I saved");
+
       const invite = await dm.getByTestId("invite").innerText();
       expect((await post(await created)).status()).toBe(200);
       async function enter(page: Page, code: string) {
-        await page.getByLabel("Invitation or private").fill(code);
-        await click(page, "Join or reclaim");
+        await page.getByLabel("Campaign code").fill(code);
+        await click(page, "Join campaign");
+        await page.getByText("Save private return code").click();
         const saved = await page.getByTestId("secret").innerText();
         await click(page, "I saved");
         return saved;
@@ -208,13 +209,15 @@ for (const pkg of [tower, train])
       async function claim(page: Page) {
         await page.goto("/");
         const response = page.waitForResponse("**/recover");
-        await page.getByLabel("Invitation or private").fill(secret);
-        await click(page, "Join or reclaim");
+        await page.getByText("Use a private return code").click();
+        await page.getByLabel("Private return code").fill(secret);
+        await click(page, "Reclaim seat");
         return { page, result: await response };
       }
       const claims = await Promise.all([claim(first), claim(second)]);
       expect(claims.map((c) => c.result.status()).sort()).toEqual([200, 404]);
       const { page: replacement, result } = claims.find((c) => c.result.ok())!;
+      await replacement.getByText("Save private return code").click();
       const rotated = await replacement.getByTestId("secret").innerText();
       expect(rotated !== secret).toBeTruthy();
       await click(replacement, "I saved");
@@ -343,7 +346,7 @@ test("workshop publishes once, restores and revokes staff access", async ({
     async function host(page: Page, title: string) {
       await page.goto("/");
       await click(page, "Host · " + title);
-      await click(page, "I saved");
+      await expect(page.getByTestId("invite")).toBeVisible();
     }
     await host(old, tower.title);
     await editor.goto("/admin");
@@ -447,12 +450,12 @@ test("party members recover a pending crossing job after restart", async ({
       await page.goto("/");
     }
     await click(dm, "Host · " + story.title);
-    await click(dm, "I saved");
+
     const invite = await dm.getByTestId("invite").innerText();
     for (const guest of guests) {
-      await guest.getByLabel("Invitation or private").fill(invite);
-      await click(guest, "Join or reclaim");
-      await click(guest, "I saved");
+      await guest.getByLabel("Campaign code").fill(invite);
+      await click(guest, "Join campaign");
+      await expect(guest.getByLabel("Hero name")).toBeVisible();
     }
     await expect(
       dm.getByRole("button", { name: "Start adventure" }),

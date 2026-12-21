@@ -15,8 +15,11 @@ export function Invitation({ invite }: { invite: string }) {
   const [message, set] = useState("");
   return (
     <aside>
-      <small>Party invitation · valid for one hour or until start</small>
-      <code className="block text-xl tracking-widest" data-testid="invite">
+      <small>Campaign code · valid for one hour or until start</small>
+      <code
+        className="block text-3xl font-bold tracking-widest"
+        data-testid="invite"
+      >
         {invite}
       </code>
       <button

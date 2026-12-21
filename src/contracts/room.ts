@@ -2,11 +2,15 @@ import { z } from "zod";
 import { command, id, profile, type HeroSheet, type View } from "./game";
 
 const secret = z.string().regex(/^[a-f0-9]{48}$/);
-const invite = z.string().regex(/^[a-f0-9]{16}$/);
+const invite = z
+  .string()
+  .regex(/^[a-z0-9]{4}$/i)
+  .toUpperCase();
+const existingInvite = z.union([invite, z.string().regex(/^[a-f0-9]{16}$/)]);
 export const admission = z
   .discriminatedUnion("type", [
     z.strictObject({ type: z.literal("rooms"), campaign: id, invite, secret }),
-    z.strictObject({ type: z.literal("join"), invite, secret }),
+    z.strictObject({ type: z.literal("join"), invite: existingInvite, secret }),
     z.strictObject({ type: z.literal("recover"), previous: secret, secret }),
   ])
   .refine((x) => x.type !== "recover" || x.previous !== x.secret);

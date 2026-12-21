@@ -7,7 +7,15 @@ it("separates invitations, recovery credentials and authority", () => {
   const invite = "b".repeat(16);
   const join = { type: "join", secret, invite };
   expect(admission.safeParse(join).success).toBe(true);
+  expect(admission.parse({ ...join, invite: "k7qm" })).toEqual({
+    ...join,
+    invite: "K7QM",
+  });
   for (const invalid of [
+    { ...join, invite: "AB9" },
+    { ...join, invite: "ABCDE" },
+    { ...join, invite: "AB-9" },
+    { type: "rooms", campaign: "test", secret, invite },
     { ...join, role: "dm" },
     { ...join, owner: crypto.randomUUID() },
     { ...join, secret: invite },

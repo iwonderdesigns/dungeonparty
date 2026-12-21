@@ -109,9 +109,11 @@ async function createLobby(
     await tx.execute(sql`insert into dungeon.rooms(campaign_revision,rule_revision,effective_rules,rule_sources,snapshot)
     select ${revision.id},id,effective_rules,rule_sources,${JSON.stringify(state)}::jsonb from dungeon.rule_revisions
     where id=coalesce(${revision.rules}::uuid,(select id from dungeon.rule_revisions where version='practice-v1')) returning id`);
-  await tx.execute(
-    sql`insert into dungeon.invites(room_id,verifier) values(${room.id},${digest("invite", input.invite)})`,
+  const [reserved] = await tx.execute(
+    sql`insert into dungeon.invites(room_id,verifier) values(${room.id},${digest("invite", input.invite)}) on conflict(verifier) do nothing returning room_id`,
   );
+  // Roll the room back. Only a confirmed collision permits a new code on retry.
+  if (!reserved) throw new Denied(422);
   return room.id as string;
 }
 
