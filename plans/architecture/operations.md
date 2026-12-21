@@ -1,6 +1,6 @@
 # Delivery, testing and operations
 
-This is a runbook for the implementation session. No projects have been provisioned by this handoff. Start offline using the [build guide](build.md). Do not run future npm scripts until they exist.
+This is a runbook for the implementation session. The hosted Supabase Dungeon Party project is reserved for production by owner decision. Keep practice, testing and seeding local. No hosted migration or deployment has run. Start offline using the [build guide](build.md). Do not run future npm scripts until they exist.
 
 ## Environment topology
 

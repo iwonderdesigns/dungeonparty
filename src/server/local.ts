@@ -1,4 +1,5 @@
 import "server-only";
+import { roomsEnabled } from "./rooms";
 import tower from "../../plans/architecture/examples/copperbell.json";
 import train from "../../plans/architecture/examples/midnight-express.json";
 import { parseCampaign, type Campaign } from "../engine/content";
@@ -14,7 +15,8 @@ export function enabled() {
     !process.env.VERCEL_ENV
   );
 }
-const packages = enabled() ? [tower, train].map(parseCampaign) : [];
+const packages =
+  enabled() || roomsEnabled() ? [tower, train].map(parseCampaign) : [];
 export const catalog = packages.map(({ id, title }) => ({ id, title }));
 
 class Rehearsal {

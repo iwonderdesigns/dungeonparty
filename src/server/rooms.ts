@@ -1,0 +1,322 @@
+import "server-only";
+import { createHmac } from "node:crypto";
+import { drizzle } from "drizzle-orm/postgres-js";
+import { z } from "zod";
+import { id, type Role } from "../contracts/game";
+import { sql } from "drizzle-orm";
+import postgres from "postgres";
+import type { Admission, Move, RoomView, RoomVersion } from "../contracts/room";
+import { parseCampaign } from "../engine/content";
+import { initial, project, resolve } from "../engine/game";
+
+export function roomsEnabled() {
+  if (
+    process.env.NODE_ENV !== "development" ||
+    process.env.VERCEL ||
+    process.env.VERCEL_ENV ||
+    process.env.ENABLE_LOCAL_ROOMS !== "1"
+  )
+    return false;
+  return (
+    /^http:\/\/127\.0\.0\.1:\d+$/.test(process.env.APP_ORIGIN ?? "") &&
+    /^http:\/\/127\.0\.0\.1:\d+$/.test(
+      process.env.NEXT_PUBLIC_SUPABASE_URL ?? "",
+    ) &&
+    !!process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY &&
+    /^postgres(ql)?:\/\/dungeon_runtime:[\w%-]+@127\.0\.0\.1:\d+\/postgres$/.test(
+      process.env.DATABASE_URL ?? "",
+    ) &&
+    (process.env.RECOVERY_VERIFIER_KEY?.length ?? 0) >= 32
+  );
+}
+
+function connect() {
+  return drizzle(
+    postgres(process.env.DATABASE_URL!, {
+      prepare: false,
+      max: 3,
+      idle_timeout: 10,
+    }),
+  );
+}
+let pool: ReturnType<typeof connect> | undefined;
+function db() {
+  return (pool ??= connect());
+}
+type Tx = Parameters<
+  Parameters<ReturnType<typeof connect>["transaction"]>[0]
+>[0];
+export class Denied extends Error {
+  constructor(readonly status: number) {
+    super();
+  }
+}
+function digest(kind: string, value: unknown) {
+  return createHmac("sha256", process.env.RECOVERY_VERIFIER_KEY!)
+    .update(JSON.stringify([kind, value]))
+    .digest("hex");
+}
+
+// All requests originate on loopback. Count failed attempts outside the game transaction.
+async function throttle(subject: string) {
+  for (const [key, limit] of [
+    ["loopback", 120],
+    [subject, 20],
+  ] as const) {
+    const [counter] = await db()
+      .execute(sql`insert into dungeon.attempts as a(bucket,hits)
+      values (${digest("limit", key)},1)
+      on conflict(bucket) do update set
+        hits=case when a.created_at < now()-interval '1 minute' then 1 else a.hits+1 end,
+        created_at=case when a.created_at < now()-interval '1 minute' then now() else a.created_at end
+      returning hits`);
+    if (Number(counter.hits) > limit) throw new Denied(429);
+  }
+}
+
+async function createLobby(
+  tx: Tx,
+  input: Extract<Admission, { type: "rooms" }>,
+) {
+  const [revision] =
+    await tx.execute(sql`select r.id,r.manifest from dungeon.campaigns c
+    join dungeon.campaign_revisions r on r.id=c.current_revision where c.slug=${input.campaign}`);
+  if (!revision) throw new Denied(404);
+  const state = initial(parseCampaign(revision.manifest));
+  const [room] =
+    await tx.execute(sql`insert into dungeon.rooms(campaign_revision,rule_revision,effective_rules,rule_sources,snapshot)
+    select ${revision.id},id,effective_rules,rule_sources,${JSON.stringify(state)}::jsonb from dungeon.rule_revisions
+    where version='practice-v1' returning id`);
+  await tx.execute(
+    sql`insert into dungeon.invites(room_id,verifier) values(${room.id},${digest("invite", input.invite)})`,
+  );
+  return room.id as string;
+}
+
+async function findRoom(tx: Tx, input: Admission) {
+  if (input.type === "rooms") return createLobby(tx, input);
+  const [room] = await tx.execute(
+    input.type === "join"
+      ? sql`select r.id from dungeon.rooms r join dungeon.invites i on i.room_id=r.id
+      where i.verifier=${digest("invite", input.invite)} and r.phase='lobby' and i.expires_at>clock_timestamp() for update of r`
+      : sql`select r.id from dungeon.rooms r join dungeon.seats s on s.room_id=r.id
+      join dungeon.recovery k on k.seat_id=s.id where k.verifier=${digest("seat", input.previous)} for update of r`,
+  );
+  if (!room) throw new Denied(404);
+  return room.id as string;
+}
+
+export async function admit(subject: string, key: string, input: Admission) {
+  await throttle(subject);
+  const fingerprint = digest("admit", input);
+  const verifier = digest("seat", input.secret);
+  return db().transaction(async (tx) => {
+    // Serialize identical requests even when the lobby doesn't exist yet.
+    await tx.execute(
+      sql`select pg_advisory_xact_lock(hashtextextended(${subject + key},0))`,
+    );
+    const [prior] =
+      await tx.execute(sql`select s.room_id,s.owner_id,s.binding=p.binding as current_binding,p.fingerprint
+      from dungeon.receipts p join dungeon.seats s on p.seat_id=s.id
+      where p.subject=${subject} and p.request_id=${key} for share of s`);
+    if (prior) {
+      if (
+        !prior.current_binding ||
+        prior.owner_id !== subject ||
+        prior.fingerprint !== fingerprint
+      )
+        throw new Denied(409);
+      return { roomId: prior.room_id };
+    }
+    const roomId = await findRoom(tx, input);
+    const seats = await tx.execute(
+      sql`select owner_id from dungeon.seats where room_id=${roomId}`,
+    );
+    if (seats.some((s) => s.owner_id === subject)) throw new Denied(409);
+    let seat;
+    if (input.type === "recover") {
+      // Recheck after acquiring the room lock. A competing claim may have rotated the verifier.
+      const [old] =
+        await tx.execute(sql`select s.id from dungeon.seats s join dungeon.recovery k on k.seat_id=s.id
+        where s.room_id=${roomId} and k.verifier=${digest("seat", input.previous)} for update of s,k`);
+      if (!old) throw new Denied(404);
+      [seat] = await tx.execute(
+        sql`update dungeon.seats set owner_id=${subject},binding=binding+1 where id=${old.id} returning id,binding`,
+      );
+      await tx.execute(
+        sql`update dungeon.recovery set verifier=${verifier} where seat_id=${seat.id}`,
+      );
+      await tx.execute(
+        sql`update dungeon.rooms set channel_epoch=channel_epoch+1 where id=${roomId}`,
+      );
+    } else {
+      if (seats.length >= 7) throw new Denied(404);
+      [seat] = await tx.execute(
+        sql`insert into dungeon.seats(room_id,slot,owner_id) values(${roomId},${seats.length},${subject}) returning id,binding`,
+      );
+      await tx.execute(
+        sql`insert into dungeon.recovery(seat_id,verifier) values(${seat.id},${verifier})`,
+      );
+      if (input.type === "join")
+        await tx.execute(
+          sql`update dungeon.rooms set seq=seq+1 where id=${roomId}`,
+        );
+    }
+    await tx.execute(sql`insert into dungeon.receipts(subject,request_id,seat_id,binding,fingerprint)
+      values(${subject},${key},${seat.id},${seat.binding},${fingerprint})`);
+    return { roomId };
+  });
+}
+
+const snapshotV1 = z.strictObject({
+  scene: id,
+  visit: z.int().positive(),
+  pack: z.array(id),
+  facts: z.record(id, z.boolean()),
+  pending: z.strictObject({ action: id, proposalId: z.uuid() }).nullable(),
+});
+
+async function member(tx: Tx, roomId: string, subject: string, write: boolean) {
+  if (write)
+    await tx.execute(
+      sql`select id from dungeon.rooms where id=${roomId} for update`,
+    );
+  const [row] =
+    await tx.execute(sql`select r.seq::text,r.channel_epoch::text, r.dm_deadline<=clock_timestamp() as expired,r.snapshot,r.phase,c.manifest,s.id,s.slot,s.binding,
+    (select count(*)::int-1 from dungeon.seats where room_id=r.id) as guests
+    from dungeon.rooms r join dungeon.seats s on s.room_id=r.id
+    join dungeon.campaign_revisions c on c.id=r.campaign_revision
+    where r.id=${roomId} and s.owner_id=${subject} and r.engine_version=1 and r.state_version=1`);
+  if (!row) throw new Denied(404);
+  const role: Role = row.slot === 0 ? "dm" : "guest";
+  return {
+    pkg: parseCampaign(row.manifest),
+    state: snapshotV1.parse(row.snapshot),
+    role,
+    seq: String(row.seq),
+    guests: Number(row.guests),
+    phase: row.phase as RoomVersion["phase"],
+    epoch: String(row.channel_epoch),
+    expired: row.expired === true,
+    seat: row.id,
+    binding: row.binding,
+  };
+}
+
+export function readRoom(subject: string, roomId: string): Promise<RoomView> {
+  return db().transaction(async (tx) => {
+    const { pkg, state, role, seq, phase, guests, epoch, expired } =
+      await member(tx, roomId, subject, false);
+    return {
+      roomId,
+      title: pkg.title,
+      epoch,
+      phase: expired ? "paused" : phase,
+      role,
+      observedSeq: seq,
+      guests,
+      scene:
+        phase === "lobby" ? undefined : project(pkg, state, role, Number(seq)),
+    };
+  });
+}
+
+export async function version(
+  subject: string,
+  roomId: string,
+): Promise<RoomVersion> {
+  const [row] = await db()
+    .execute(sql`select r.seq::text, r.channel_epoch::text,
+    case when r.dm_deadline<=clock_timestamp() then 'paused' else r.phase end as phase
+    from dungeon.rooms r join dungeon.seats s on s.room_id=r.id
+    where r.id=${roomId} and s.owner_id=${subject} and r.engine_version=1 and r.state_version=1`);
+  if (!row) throw new Denied(404);
+  return {
+    observedSeq: String(row.seq),
+    epoch: String(row.channel_epoch),
+    phase: row.phase as RoomVersion["phase"],
+  };
+}
+
+// Call only after the room lock. Returning a conflict outside the transaction
+// ensures the system pause survives the rejected move.
+async function expire(tx: Tx, roomId: string) {
+  const [paused] =
+    await tx.execute(sql`update dungeon.rooms set seq=seq+1,phase='paused',dm_deadline=null
+    where id=${roomId} and phase='active' and dm_deadline<=clock_timestamp() returning seq`);
+  if (!paused) return false;
+  await tx.execute(sql`insert into dungeon.actions(room_id,seq,command_id,kind,fingerprint)
+    values (${roomId},${paused.seq},gen_random_uuid(),'lease_expired','system')`);
+  return true;
+}
+
+export async function heartbeat(subject: string, roomId: string) {
+  return db().transaction(async (tx) => {
+    const { role, phase } = await member(tx, roomId, subject, true);
+    if (role !== "dm") throw new Denied(403);
+    if (phase !== "active" || (await expire(tx, roomId)))
+      return { active: false };
+    await tx.execute(
+      sql`update dungeon.rooms set dm_deadline=clock_timestamp()+interval '90 seconds' where id=${roomId}`,
+    );
+    return { active: true };
+  });
+}
+
+export async function play(subject: string, roomId: string, c: Move) {
+  const receipt = await db().transaction(async (tx) => {
+    const { pkg, state, role, seq, phase, guests, seat, binding } =
+      await member(tx, roomId, subject, true);
+    const fingerprint = digest("play", c);
+    const [prior] =
+      await tx.execute(sql`select seq::text,seat_id,binding,fingerprint from dungeon.actions
+      where room_id=${roomId} and command_id=${c.commandId}`);
+    if (prior) {
+      if (
+        prior.seat_id !== seat ||
+        prior.binding !== binding ||
+        prior.fingerprint !== fingerprint
+      )
+        throw new Denied(409);
+      return { commandId: c.commandId, acceptedSeq: prior.seq, replayed: true };
+    }
+    const expired = await expire(tx, roomId);
+    if (
+      seq !== c.observedSeq ||
+      (expired && (role !== "dm" || c.type !== "resume"))
+    )
+      return null;
+    let next = state;
+    if (c.type === "pause" || c.type === "resume") {
+      if (
+        role !== "dm" ||
+        (c.type === "pause"
+          ? phase !== "active"
+          : phase !== "paused" && !expired)
+      )
+        throw new Denied(409);
+    } else if (c.type === "start") {
+      if (phase !== "lobby" || role !== "dm" || guests < 2)
+        throw new Denied(409);
+    } else {
+      if (phase !== "active" || !("sceneVisit" in c)) throw new Denied(409);
+      const result = resolve(pkg, state, role, c);
+      if (!result) throw new Denied(409);
+      next = result;
+    }
+    const ended = pkg.scenes.find((s) => s.id === next.scene)?.terminal;
+    const [updated] =
+      await tx.execute(sql`update dungeon.rooms set seq=seq+1,phase=${ended ? "ended" : c.type === "pause" ? "paused" : "active"},
+      dm_deadline=${ended || c.type === "pause" ? sql`null` : c.type === "resume" || c.type === "start" ? sql`clock_timestamp()+interval '90 seconds'` : sql`dm_deadline`},
+      snapshot=${JSON.stringify(next)}::jsonb where id=${roomId} returning seq::text`);
+    await tx.execute(sql`insert into dungeon.actions(room_id,seq,command_id,seat_id,binding,fingerprint,kind)
+      values(${roomId},${updated.seq},${c.commandId},${seat},${binding},${fingerprint},${c.type})`);
+    return {
+      commandId: c.commandId,
+      acceptedSeq: updated.seq,
+      replayed: false,
+    };
+  });
+  if (!receipt) throw new Denied(409);
+  return receipt;
+}

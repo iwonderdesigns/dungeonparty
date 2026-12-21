@@ -12,10 +12,14 @@
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run tests/*.test.ts && node --test plans/tuning/preview.test.mjs plans/architecture/examples/contract.test.mjs",
     "test:e2e": "playwright test",
-    "test:production": "TEST_PRODUCTION=1 playwright test"
+    "test:production": "TEST_PRODUCTION=1 playwright test",
+    "test:rooms": "TEST_ROOMS=1 playwright test --workers=1"
   },
   "dependencies": {
+    "@supabase/supabase-js": "^2.120.1",
+    "drizzle-orm": "^0.45.4",
     "next": "16.5.3",
+    "postgres": "^3.4.11",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "server-only": "0.0.1",

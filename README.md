@@ -2,7 +2,7 @@
 
 A cooperative pixel-art RPG for 3–6 remote coworkers and one human game master. Join from a browser, pick a hero and play over an existing call. Aim for five-minute onboarding and a 45-minute adventure. No acting, RPG background or player signup required.
 
-**[Implementation roadmap](plans/architecture/build.md) · Milestone 1** runs two local, two-scene rehearsals. No campaign is published, no infrastructure is provisioned and no human playtest has taken place.
+**[Implementation roadmap](plans/architecture/build.md) · Milestone 3** adds private live updates, reconnect and DM pause to durable local practice rooms. The hosted Supabase project is reserved for production. No campaign is published and no human playtest has taken place.
 
 | Need | Read |
 |---|---|
@@ -24,7 +24,19 @@ ENABLE_LOCAL_FIXTURES=1 npm run dev
 
 Open http://127.0.0.1:3000 in one tab. Choose either example, propose an action as the guest and switch to DM. Confirm to change the pack and available exit, or leave immediately to cancel the proposal. Advance and reset as DM. Both roles belong to the same local tester. Use only sample data. Reloading returns to the chooser and restarting the server discards all sessions.
 
-The flag can also go in ignored .env.local. Keep the server on loopback. Production serves a landing page and rejects rehearsal requests even with the flag. Online rooms and anonymous seat recovery are planned for Milestone 2.
+The flag can also go in ignored .env.local. Keep the server on loopback. Production serves a landing page and rejects rehearsal requests even with the flag.
+
+## Run a durable practice room
+
+Use a fresh **local** Supabase project with PostgreSQL 17 and anonymous sign-in. Keep this disposable and on loopback. The app refuses hosted targets and production. Use the Supabase CLI with Docker or a compatible engine. The [handoff](plans/architecture/build.md) lists the tested services. Keep local Supabase ports isolated from untrusted networks. Never link practice to the hosted production project.
+
+1. Run `supabase start` at the repository root with the checked-in config. Confirm the project is `dungeonparty-dev` and both migrations in `supabase/migrations` ran. On an existing disposable stack use `supabase migration up --local`. Keep the local credentials private.
+2. In a trusted psql session on that local database, run `ALTER ROLE dungeon_runtime LOGIN;` then `\password dungeon_runtime` and set a fresh hex password. Supply the local owner connection in `MIGRATION_DATABASE_URL` only for `node scripts/seed.mjs`. The seed expects a numeric loopback host, explicit port, database `postgres` and no query string. It leaves existing revisions intact. Never give the app the owner connection.
+3. In ignored `.env.local`, set `ENABLE_LOCAL_ROOMS=1`, `APP_ORIGIN=http://127.0.0.1:3000`, `NEXT_PUBLIC_SUPABASE_URL` to the local API origin (normally `http://127.0.0.1:54321`), and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` to its publishable key. Set `DATABASE_URL` to `postgresql://dungeon_runtime:<password>@127.0.0.1:<db-port>/postgres`. Generate `RECOVERY_VERIFIER_KEY` once with `openssl rand -hex 32`. Keep it stable across restarts. Leave the solo flag off for multiplayer only.
+4. Run `npm run dev`. Open http://127.0.0.1:3000 in three separate browser profiles. Host a room and save the invitation and private DM return code before dismissing them. Share only the invitation with the two guests. Every guest saves a different private return code. Joining counts as ready. Start as DM. A guest proposes and the DM confirms or leaves. **Live** means the private channel is subscribed. **Polling** checks for changes about every five seconds. **Refresh room** forces a read. The DM can pause and resume with a proposal pending. If the DM stops sending heartbeats for 90 seconds the game pauses until explicitly resumed.
+5. Restart Next.js and use **Resume last room** in the same profiles. To transfer a seat, enter its private code in a fresh profile and save the replacement. The old profile loses access on its next request. Each profile remembers only the latest room ID. Use synthetic data only. Rooms and anonymous accounts remain until the disposable database is removed.
+
+Run `REQUIRE_REALTIME=1 npm run test:rooms` with the same local setup and Chromium installed. It starts and restarts Next.js on port 3197, overriding the app origin. Stop other Next dev processes first. It creates disposable practice data and expires a test room’s DM lease. Run `psql -v ON_ERROR_STOP=1 -f tests/rooms/policies.sql` as the local migration owner on that same database after both journeys. The policy check rolls back its test messages. Omit `REQUIRE_REALTIME` to exercise polling with Realtime disabled. Keep browser tracing and screenshots disabled for code handoff.
 
 ## Verify
 

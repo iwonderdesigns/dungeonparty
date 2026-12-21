@@ -10,3 +10,7 @@ test("production refuses the local flag", async ({ request, baseURL }) => {
   });
   expect(response.status()).toBe(404);
 });
+
+test("production refuses local practice rooms", async ({ request }) => {
+  expect((await request.post("/api/v1/rooms")).status()).toBe(404);
+});

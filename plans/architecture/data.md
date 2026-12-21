@@ -1,6 +1,6 @@
 # Storage, identity and authority
 
-Proposed schema, not applied SQL. Store the current snapshot as the one gameplay authority for a small group. Normalize access, revisions, commands and media. Do not maintain independent HP columns that could drift from the snapshot. Tables live in an unexposed application schema. Use UUIDs for IDs, timestamptz in UTC, explicit foreign keys, check constraints, and created_at on each record. Text aliases are display values, never identifiers.
+Target schema. The [local migrations](../../supabase/migrations/) implement practice rooms, private notices and DM leases. See the [handoff](build.md) for differences. Store the current snapshot as the one gameplay authority for a small group. Normalize access, revisions, commands and media. Do not maintain independent HP columns that could drift from the snapshot. Tables live in an unexposed application schema. Use UUIDs for IDs, timestamptz in UTC, explicit foreign keys, check constraints, and created_at on each record. Text aliases are display values, never identifiers.
 
 ## Migration order
 

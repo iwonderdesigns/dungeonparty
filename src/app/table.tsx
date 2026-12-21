@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import type { View, Command } from "../contracts/game";
-type Intent<T = Command> = T extends Command
+export type Intent<T = Exclude<Command, { type: "reset" }>> = T extends Command
   ? Omit<T, "sceneVisit" | "observedSeq" | "commandId">
   : never;
 export default function Table({
@@ -42,7 +42,7 @@ export default function Table({
       setBusy(false);
     }
   }
-  function act(intent: Intent) {
+  function act(intent: Intent | { type: "reset" }) {
     if (view)
       void send({
         role: view.role,
@@ -55,7 +55,7 @@ export default function Table({
       });
   }
   const dm = view?.role === "dm";
-  const pending = view?.pending;
+
   return (
     <section aria-busy={busy}>
       {error && <p role="alert">{error}</p>}
@@ -94,58 +94,7 @@ export default function Table({
                 {dm ? "Switch to guest" : "Switch to DM"}
               </button>
             </div>
-            <div aria-live="polite">
-              <h1>{view.title}</h1>
-              <p className="story">{view.read}</p>
-              {view.note && <aside>DM only · {view.note}</aside>}
-              <p>Party pack · {view.pack.join(", ") || "Empty"}</p>
-              {view.terminal ? (
-                <strong>Rehearsal complete</strong>
-              ) : (
-                <>
-                  {pending && <p>Awaiting confirmation · {pending.label}</p>}
-                  {pending && dm && (
-                    <button
-                      className="choice"
-                      onClick={() =>
-                        act({ type: "confirm", proposalId: pending.proposalId })
-                      }
-                    >
-                      Confirm proposal
-                    </button>
-                  )}
-                  {view.actions.map((a) => (
-                    <button
-                      key={a.id}
-                      className="choice"
-                      onClick={() => act({ type: "propose", action: a.id })}
-                    >
-                      Propose · {a.label}
-                    </button>
-                  ))}
-                  <small>
-                    {dm
-                      ? pending
-                        ? "Leave and cancel proposal"
-                        : "Next scene"
-                      : "DM can advance"}
-                  </small>
-                  {view.exits.map((e) =>
-                    dm ? (
-                      <button
-                        className="block"
-                        key={e.index}
-                        onClick={() => act({ type: "advance", exit: e.index })}
-                      >
-                        {e.label} →
-                      </button>
-                    ) : (
-                      <p key={e.index}>{e.label}</p>
-                    ),
-                  )}
-                </>
-              )}
-            </div>
+            <Scene view={view} act={act} />
             <footer>
               {dm && (
                 <button onClick={() => act({ type: "reset" })}>
@@ -160,5 +109,70 @@ export default function Table({
         )}
       </fieldset>
     </section>
+  );
+}
+
+export function Scene({
+  view,
+  act,
+}: {
+  view: View;
+  act: (intent: Intent) => void;
+}) {
+  const dm = view.role === "dm";
+  const pending = view.pending;
+  return (
+    <div aria-live="polite">
+      <h1>{view.title}</h1>
+      <p className="story">{view.read}</p>
+      {view.note && <aside>DM only · {view.note}</aside>}
+      <p>Party pack · {view.pack.join(", ") || "Empty"}</p>
+      {view.terminal ? (
+        <strong>Rehearsal complete</strong>
+      ) : (
+        <>
+          {pending && <p>Awaiting confirmation · {pending.label}</p>}
+          {pending && dm && (
+            <button
+              className="choice"
+              onClick={() =>
+                act({ type: "confirm", proposalId: pending.proposalId })
+              }
+            >
+              Confirm proposal
+            </button>
+          )}
+          {view.actions.map((a) => (
+            <button
+              key={a.id}
+              className="choice"
+              onClick={() => act({ type: "propose", action: a.id })}
+            >
+              Propose · {a.label}
+            </button>
+          ))}
+          <small>
+            {dm
+              ? pending
+                ? "Leave and cancel proposal"
+                : "Next scene"
+              : "DM can advance"}
+          </small>
+          {view.exits.map((e) =>
+            dm ? (
+              <button
+                className="block"
+                key={e.index}
+                onClick={() => act({ type: "advance", exit: e.index })}
+              >
+                {e.label} →
+              </button>
+            ) : (
+              <p key={e.index}>{e.label}</p>
+            ),
+          )}
+        </>
+      )}
+    </div>
   );
 }

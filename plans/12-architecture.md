@@ -1,4 +1,4 @@
-# 12 · Multiplayer architecture and adjustable rules | implementation handoff 0.3
+# 12 · Multiplayer architecture and adjustable rules | implementation handoff 0.5
 
 Design started ahead of steps 9–11. Assume the tabletop flow works for planning purposes. No human playtest has occurred. Preserve that uncertainty by making balance experiments cheap, reversible and isolated. No production service or admin panel exists yet.
 
@@ -12,7 +12,7 @@ Design started ahead of steps 9–11. Assume the tabletop flow works for plannin
 | [API and client](architecture/api.md) | Role-scoped routes, command examples, concurrency, UI and reconnect protocol |
 | [Operations](architecture/operations.md) | Environments, Vercel releases, migrations, failure drills and test plan |
 
-Milestone 1 is runnable locally. Next add Supabase durability before realtime. The roadmap numbers below refer to earlier design work. Follow the build guide for the current implementation order. The local rehearsal endpoint is implemented. Hosted endpoints, database objects and deployment instructions remain specifications. The offline tuning example and miniature content checks are runnable now.
+Milestones 1–3 run locally. Both fixtures support solo rehearsal and durable HTTP practice with Supabase Auth and PostgreSQL. See the build guide for implemented routes, migration scope, test environment and remaining gaps. Private Realtime and the HTTP fallback run on the local stack. Keep all practice data local. Hosted deployment, admin and advanced rules remain specifications.
 
 ## What the game designer does
 

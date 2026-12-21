@@ -1,5 +1,22 @@
 # Implementation handoff · start here
 
+## Milestone 3 handoff
+
+Base commit `ae5ddfd` on `codex/milestone-1` with the M2 and M3 working tree changes. Use the [root setup](../../README.md). **Keep practice data local.** The owner reserved the hosted Dungeon Party project for production. MCP inspection found a healthy empty project with anonymous sign-in disabled. No hosted migrations, data, settings changes or deployment.
+
+- `20261221000200_live_rooms.sql` adds a private receive policy for the exact current room and channel epoch. The transaction trigger sends an updated sequence, plus a refresh on the previous topic at takeover. Supabase adds a message ID. Nothing in a notification authorizes access. Recheck membership for every GET view, GET version, POST heartbeat and command. Server reads determine effective pause. Expired leases commit one system pause before further play. Only the DM can resume.
+- `src/client/follow.ts` subscribes, checks version after subscription and reconnect, coalesces signals and checks on focus. Visible clients check about every 30 seconds when subscribed or 5 seconds in fallback. Visible active DMs renew every 20 seconds with a 90-second deadline. Offline controls stay disabled until an authorized read. The verification suite expires only a synthetic room's deadline using the local runtime role.
+- Verified with Node 24, local Supabase CLI under rootless Podman, PostgreSQL, Auth, Kong, PostgREST and Realtime. Used `supabase start -x storage-api,imgproxy,mailpit,postgres-meta,studio,edge-runtime,logflare,vector,supavisor`. The two migrations applied from scratch. `REQUIRE_REALTIME=1 npm run test:rooms` runs two Chromium journeys using five profiles each. SQL policy checks use `tests/rooms/policies.sql`. The local Data API rejected the private schema. Both journeys also passed with the Realtime container stopped. Lint, typecheck, 11 Vitest cases, both legacy Node suites, production build, two production isolation checks and two solo journeys passed. No human playtests. Deployment, real staff enrollment and hosted recovery drills remain open.
+
+## Milestone 2 handoff
+
+Base commit `ae5ddfd` on `codex/milestone-1`. [Setup and verification](../../README.md) include the new `npm run test:rooms` suite. The durable practice gate passed locally on both examples. Production still serves only the landing page and rejects both practice routes.
+
+- The local project config and one reviewed SQL migration are in `supabase/`. Seed trusted example revisions with `scripts/seed.mjs`. Drizzle runs parameterized SQL over postgres.js with prepared statements disabled. The runtime role can read revisions and update only the mutable room fields. Rooms pin both revisions at creation. The practice rule map and sources are empty because these actions use no numerical tuning. No staff, publishing, storage or Realtime objects are installed.
+- The browser creates an anonymous Supabase session on first use. The server verifies every token with Auth. POST to `/api/v1/rooms`, `/join` or `/recover` under the v1 prefix with Idempotency-Key and the matching type in the body. GET the current seat's view from `/api/v1/rooms/:id/view` and POST moves to `/api/v1/rooms/:id/commands`. See `src/contracts/room.ts`. Slot zero is the DM. Joining counts as ready. Two guests can start practice with DM approval. A one-hour invite closes at start. Refresh manually after others act.
+- Admission receipts bind the subject and seat generation. Recovery rotates the verifier and increments the binding and channel epoch under a room lock. Commands require the current binding for replay. The client generates random codes locally, displays them once and retains only the room ID alongside the Supabase session after handoff. Losing a code and browser profile can strand a seat. Local counters throttle admissions per subject and across loopback. Receipts live with the room. No automated retention, deletion, invite reissue or DM rescue flow yet.
+- Verified on Node 24.24.0 with lint, typecheck, 10 Vitest cases, both legacy Node suites, production build, two production isolation checks, two Chromium solo journeys and two multiplayer journeys. The latter each run a DM and two guests, restart the Next process, then race two more anonymous profiles to recover a seat. Tested against isolated PostgreSQL 17.12 and Supabase Auth v2.200.0 with a temporary loopback adapter for the Auth URL prefix. Docker access was unavailable. The Supabase CLI stack, hosted gateway, managed policies and deployment remain unverified. No human trials.
+
 ## Milestone 1 handoff
 
 Base commit `b25cad2`. See [root instructions](../../README.md) for setup and checks. Node 24.x, Next 16.5.3, React 19.3.1, Tailwind 4.3.5 and TypeScript 5.9.3 are locked with npm. Native buttons and original placeholder landscape SVG are sufficient for the two text scenes. Revisit accessible primitives during interface design.
@@ -10,7 +27,7 @@ Base commit `b25cad2`. See [root instructions](../../README.md) for setup and ch
 
 ## Next-session prompt
 
-> Read AGENTS.md, the root README and architecture documents. Start Milestone 2 with an isolated Supabase development target and the first reviewed migrations from [data](data.md). Establish verified anonymous identity, immutable revision pins at room creation and membership-scoped reads. Then implement transactional commands, joining and recovery. Prove two guests plus one DM can resume after restart. Keep local rehearsals working and defer Realtime until persistence passes.
+> Start Milestone 4 locally. Read the repository instructions and architecture docs. Build identified staff authorization and separate draft and publication permissions. Validate campaign and preset revisions, prove rollback and pinning across concurrent rooms, then add practice cloning and bots. Keep the hosted production project untouched and preserve the solo and live local checks.
 
 ## Product contract
 
