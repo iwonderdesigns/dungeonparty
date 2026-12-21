@@ -275,11 +275,12 @@ function apply(
     next.party = party;
     if (action.check) {
       if (!roll) return null;
-      const card = pkg.heroes[party.heroes[party.lead]!.kind];
+      const leader = party.heroes[party.lead]!;
+      const card = pkg.heroes[leader.kind];
       const bonus = action.check.advantage;
       const outcome = rollCheck(
         action.check,
-        card,
+        leader.stats ? { ...card, stats: leader.stats } : card,
         party.helper !== null || !!(bonus && state.facts[bonus]),
         roll,
       );
@@ -343,7 +344,7 @@ export function project(
       const rule = a.check;
       const bonus =
         rule && hero
-          ? hero.stats[rule.ability] +
+          ? (card.stats ?? hero.stats)[rule.ability] +
             (hero.trained.includes(rule.skill) ? 2 : 0)
           : 0;
       const advantage =
@@ -529,7 +530,7 @@ function sheet(
     ac: card.ac,
     potion: h.potion,
     guard: h.guard,
-    stats: { ...card.stats },
+    stats: { ...(h.stats ?? card.stats) },
     trained: [...card.trained],
     attack: card.attack,
     range:

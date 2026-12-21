@@ -446,3 +446,88 @@ main:has(.scene-art) > .landscape {
     z-index: 5;
   }
 }
+body:has(.hero-wizard[open]) {
+  overflow: hidden;
+}
+.hero-wizard {
+  margin: auto;
+  width: min(580px, 95vw);
+  max-height: 94dvh;
+  padding: 0 clamp(14px, 4vw, 28px);
+  background: #242239;
+  color: #fff1d2;
+  border: 1px solid #9283ad;
+  box-shadow: 0 14px 70px #080718;
+  overscroll-behavior: contain;
+}
+.hero-wizard::backdrop {
+  background: #090717df;
+}
+.hero-wizard h2 {
+  font: bold clamp(26px, 4vw, 34px) Georgia;
+  margin: 22px 0 12px;
+  outline: none;
+}
+.hero-wizard button {
+  padding: 10px 12px;
+}
+.wizard-steps {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 5px;
+  margin-top: 12px;
+  text-align: center;
+  color: #cfcadd;
+  font: bold 14px monospace;
+}
+.wizard-steps li {
+  border-top: 3px solid #595572;
+  padding-top: 8px;
+}
+.wizard-steps li[aria-current] {
+  color: #ffce7d;
+  border-color: currentColor;
+}
+.wizard-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(128px, 1fr));
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.wizard-stats div {
+  background: #19182c;
+  padding: 10px;
+  text-align: center;
+}
+.wizard-stats dd {
+  font: bold 26px Georgia;
+  color: #ffce7d;
+}
+.wizard-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  position: sticky;
+  bottom: 0;
+  background: #242239;
+  border-top: 1px solid #595572;
+  padding: 10px 0;
+}
+.wizard-actions button:last-child {
+  margin-left: auto;
+  background: #ffce7d;
+  color: #251833;
+  border-color: #ffce7d;
+}
+@media (max-width: 440px) {
+  .wizard-actions button {
+    font-size: 14px;
+    padding: 10px 7px;
+  }
+  .wizard-steps {
+    font-size: 12px;
+  }
+  .hero-wizard select {
+    padding: 8px 3px;
+  }
+}

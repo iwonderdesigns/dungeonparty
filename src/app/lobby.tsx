@@ -1,16 +1,13 @@
 "use client";
 import { useState } from "react";
-import { ancestry, appearance, type Profile } from "../contracts/game";
+import { HeroWizard } from "./hero-wizard";
+import type { Profile } from "../contracts/game";
 import type { RoomView } from "../contracts/room";
 import { Sheet } from "./field-guide";
 
 export type Setup =
-  | { type: "ready"; kind: number; profile: Profile }
+  | { type: "ready" | "reroll"; kind: number; profile: Profile }
   | { type: "edit" | "start" };
-function pick<T>(list: readonly T[]) {
-  return list[Math.floor(Math.random() * list.length)];
-}
-
 export function Invitation({ invite }: { invite: string }) {
   const [message, set] = useState("");
   return (
@@ -73,17 +70,13 @@ export function Invitation({ invite }: { invite: string }) {
 export function Lobby({
   view,
   act,
+  error,
 }: {
   view: RoomView;
+  error: string;
   act: (c: Setup) => void;
 }) {
   const { lobby, guests, minimumGuests, role } = view;
-  const [kind, choose] = useState(0);
-  const [profile, change] = useState<Profile>({
-    name: "",
-    ancestry: ancestry[0],
-    appearance: appearance[0],
-  });
   const party = lobby?.party;
   const seat = party?.seat ?? -1;
   const count = party ? party.sheets.filter(Boolean).length : guests;
@@ -139,77 +132,7 @@ export function Lobby({
         party &&
         seat >= 0 &&
         (!party.sheets[seat] ? (
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              act({ type: "ready", kind, profile });
-            }}
-          >
-            <small>Seat {seat + 1} · Create your hero</small>
-            <label>
-              Hero name
-              <input
-                required
-                maxLength={28}
-                pattern="[\p{L}\p{N}][\p{L}\p{M}\p{N} ’'\-]*"
-                title="Start with a letter or number. Spaces, apostrophes and hyphens are welcome."
-                value={profile.name}
-                onChange={(e) => change({ ...profile, name: e.target.value })}
-              />
-            </label>
-            <div className="grid grid-cols-2 gap-3">
-              {(["ancestry", "appearance"] as const).map((key) => (
-                <label key={key} className="capitalize">
-                  {key}
-                  <select
-                    value={profile[key]}
-                    onChange={(e) =>
-                      change({ ...profile, [key]: e.target.value })
-                    }
-                  >
-                    {(key === "ancestry" ? ancestry : appearance).map(
-                      (item) => (
-                        <option key={item}>{item}</option>
-                      ),
-                    )}
-                  </select>
-                </label>
-              ))}
-            </div>
-            <p>
-              Ancestry and appearance are cosmetic. Your class sets your
-              abilities.
-            </p>
-            <div className="grid grid-cols-2 gap-x-3">
-              {lobby.options.map((o, i) => (
-                <button
-                  type="button"
-                  key={i}
-                  aria-pressed={kind === i}
-                  onClick={() => choose(i)}
-                >
-                  {o.name} · {o.hp} HP
-                </button>
-              ))}
-            </div>
-            <Sheet party={party} index={seat} hero={lobby.options[kind]} />
-            <button
-              type="button"
-              onClick={() => {
-                choose(Math.floor(Math.random() * lobby.options.length));
-                change({
-                  name: pick(["Ash", "Pip", "River", "Moss", "Rue", "Finch"]),
-                  ancestry: pick(ancestry),
-                  appearance: pick(appearance),
-                });
-              }}
-            >
-              Randomize hero
-            </button>
-            <button className="choice">
-              Ready up as {lobby.options[kind].name} →
-            </button>
-          </form>
+          <HeroWizard lobby={lobby} act={act} error={error} />
         ) : (
           <>
             {!canStart && <p>You’re ready.</p>}

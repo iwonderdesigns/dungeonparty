@@ -66,7 +66,13 @@ export const check = z.strictObject({
   consumeWithHelp: z.boolean().optional(),
   job: z.boolean().optional(),
 });
+const draft = z.strictObject({
+  kind: z.int().nonnegative(),
+  stats: archetype.shape.stats,
+  profile,
+});
 export const hero = z.strictObject({
+  stats: archetype.shape.stats.optional(),
   profile: profile.optional(),
   kind: z.int().min(0),
   hp: z.int().nonnegative(),
@@ -75,6 +81,7 @@ export const hero = z.strictObject({
   guard: z.boolean(),
 });
 export const partyState = z.strictObject({
+  drafts: z.array(draft.nullable()).max(6).optional(),
   lead: z.int(),
   helper: z.int().nullable(),
   heroes: z.array(hero.nullable()).max(6),
@@ -101,6 +108,24 @@ export type Party = z.infer<typeof partyState>;
 export type Die = (sides: number) => number;
 export type Hero = z.infer<typeof hero>;
 export type Card = z.infer<typeof archetype>;
+// Keep the class specialty and total, then shuffle the other modifiers.
+export function rerollStats(base: Card["stats"], roll: Die) {
+  const stats = { ...base };
+  const keys = ability.options.filter(
+    (key) => base[key] !== Math.max(...Object.values(base)),
+  );
+  for (let i = keys.length - 1; i > 0; i--) {
+    const a = keys[i],
+      b = keys[roll(i + 1) - 1];
+    [stats[a], stats[b]] = [stats[b], stats[a]];
+  }
+  if (keys.length && keys.every((k) => stats[k] === base[k])) {
+    const a = keys[0],
+      b = keys.find((k) => stats[k] !== stats[a]);
+    if (b) [stats[a], stats[b]] = [stats[b], stats[a]];
+  }
+  return stats;
+}
 type Battle = z.infer<typeof encounter>;
 export function rollCheck(
   rule: z.infer<typeof check>,
@@ -123,7 +148,7 @@ export function startBattle(p: Party, b: Battle, cards: Card[], roll: Die) {
   const heroes = p.heroes as Hero[];
   const foes = b.enemies.slice(0, heroes.length);
   const initiative = [
-    ...heroes.map((h) => roll(20) + cards[h.kind].stats.dex),
+    ...heroes.map((h) => roll(20) + (h.stats ?? cards[h.kind].stats).dex),
     ...foes.map(() => roll(20)),
   ];
   p.combat = {

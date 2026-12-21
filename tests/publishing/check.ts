@@ -213,6 +213,20 @@ try {
   assert.equal((await readRoom(subject(1), room)).lobby?.prep, undefined);
   const start = { type: "start", observedSeq: "3", commandId: uuid() } as const;
   await assert.rejects(play(subject(4), room, start), { status: 409 });
+  const roll = {
+    type: "reroll",
+    profile: { name: "River", ancestry: "Elf", appearance: "Blue robes" },
+    kind: 2,
+    commandId: uuid(),
+    observedSeq: "3",
+  } as const;
+  await assert.rejects(play(subject(4), room, roll), { status: 409 });
+  await play(subject(5), room, roll);
+  const draft = (await readRoom(subject(5), room)).lobby!.draft!;
+  assert.notDeepEqual(draft.stats, story.heroes[2].stats);
+  assert.equal((await readRoom(subject(4), room)).lobby?.draft, undefined);
+  assert.equal((await readRoom(subject(6), room)).lobby?.draft, undefined);
+  assert.equal((await play(subject(5), room, roll)).replayed, true);
   for (const [i, n] of [1, 6, 5].entries()) {
     const ready = {
       type: "ready",
@@ -222,16 +236,16 @@ try {
         ancestry: "Elf",
         appearance: "Blue robes",
       },
-      observedSeq: "3",
+      observedSeq: "4",
       commandId: uuid(),
     } as const;
     await play(subject(n), room, ready);
     assert.equal((await play(subject(n), room, ready)).replayed, true);
   }
-  await assert.rejects(play(subject(5), room, { ...start, observedSeq: "6" }), {
+  await assert.rejects(play(subject(5), room, { ...start, observedSeq: "7" }), {
     status: 409,
   });
-  await play(subject(4), room, { ...start, observedSeq: "6" });
+  await play(subject(4), room, { ...start, observedSeq: "7" });
   assert.match(
     (await readRoom(subject(5), room)).scene!.party!.sheets[0]!.name,
     /River 2/,
@@ -240,16 +254,17 @@ try {
     type: "propose",
     action: "volunteer",
     sceneVisit: 1,
-    observedSeq: "7",
+    observedSeq: "8",
     commandId: uuid(),
   } as const;
   await assert.rejects(play(subject(6), room, proposal), { status: 409 });
   const first = await play(subject(5), room, proposal);
-  assert.equal(first.acceptedSeq, "8");
+  assert.equal(first.acceptedSeq, "9");
   assert.equal((await play(subject(5), room, proposal)).replayed, true);
   const dm = await readRoom(subject(4), room);
   assert.equal(dm.scene?.pending?.proposalId, proposal.commandId);
   assert.equal(dm.scene?.party?.heroes.length, 3);
+  assert.deepEqual(dm.scene?.party?.sheets[0]?.stats, draft.stats);
   console.log("Published party, seats and idempotent commands passed");
 } finally {
   await pool().$client.end();

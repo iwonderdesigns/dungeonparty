@@ -3,6 +3,7 @@ Keep entries tied to a step. Label each as proposal, walkthrough, playtest obser
 
 | Step | Evidence | Finding | Next check |
 |---|---|---|---|
+| Lobby | Proposal | Let players reroll secondary modifiers without changing the strongest modifier or total. Randomize opens the summary for review. | Check how often players reroll and whether class strengths still feel distinct. |
 | Lobby | Walkthrough | Hosts lost the invitation while scrolling. Keep the share code in view on desktop and show remaining joins and readiness beside Start. | Check a host can invite a late arrival while reviewing character sheets. |
 | Lobby | Walkthrough | Stacked room controls looked like a single form. Separate Host, Join and Resume tabs now show one task at a time. | Check first-time players can find Join on mobile. |
 | Lobby | Decision | Give each hosted campaign a four-character invitation, independent of seat recovery. | Check spoken codes with a remote group. |

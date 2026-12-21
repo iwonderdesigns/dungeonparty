@@ -36,12 +36,15 @@ test("shared practice joins from a link and starts across four profiles", async 
       ),
     ).toBe(true);
     await dm.setViewportSize({ width: 1280, height: 720 });
-    for (const [index, guest] of guests.entries()) {
+    for (const guest of guests) {
       await guest.goto(baseURL + "/#join=" + invite);
       await expect(guest.getByText("You’re invited")).toBeVisible();
       expect(new URL(guest.url()).hash).toBe("");
       await guest.getByText("Join campaign").click();
-      await guest.getByLabel("Hero name").fill("Robin " + index);
+      await guest.getByRole("button", { name: "Randomize" }).click();
+      await expect(
+        guest.getByRole("dialog", { name: "Meet your hero" }),
+      ).toBeVisible();
       await expect(guest.getByText(/Prepare the opening/)).toHaveCount(0);
     }
     const start = dm.getByRole("button", { name: /Start adventure/ });
@@ -57,6 +60,8 @@ test("shared practice joins from a link and starts across four profiles", async 
     );
     await expect(start).toBeEnabled({ timeout: 12000 });
     await guests[0].getByText("Change hero").click();
+    await expect(guests[0].getByLabel("Hero name")).not.toHaveValue("");
+    await guests[0].getByRole("button", { name: "Randomize" }).click();
     await expect(start).toBeDisabled();
     await guests[0].getByRole("button", { name: /Ready up/ }).click();
     await start.click();
@@ -94,10 +99,37 @@ test("one ready player and the DM can play the opening turn", async ({
     await guest.getByRole("tab", { name: "Join" }).click();
     await guest.getByLabel("Campaign code").fill(invite.toLowerCase());
     await guest.getByText("Join campaign").click();
-    await guest.getByLabel("Hero name").fill("Ash");
+    await guest.setViewportSize({ width: 375, height: 740 });
+    const wizard = guest.getByRole("dialog");
+    const next = wizard.getByRole("button", { name: /Next/ });
+    await next.click();
+    await wizard.getByLabel("Hero name").fill("Ash");
+    await wizard.getByLabel("ancestry").selectOption("Elf");
+    await wizard.getByLabel("appearance").selectOption("Blue robes");
+    await next.click();
+    await wizard.getByRole("button", { name: /Ranger ·/ }).click();
+    await next.click();
+    const stats = wizard.locator("dd");
+    const before = await stats.allTextContents();
+    expect(before).toHaveLength(6);
+    await wizard.getByRole("button", { name: "Reroll stats" }).click();
+    await expect.poll(() => stats.allTextContents()).not.toEqual(before);
+    const after = await stats.allTextContents();
+    await next.click();
+    await expect(wizard.getByText("Ash · Elf · Blue robes")).toBeVisible();
+    await expect(stats).toHaveText(after);
+    await wizard.getByRole("button", { name: "Back" }).click();
+    await expect(stats).toHaveText(after);
+    await next.click();
     await expect(dm.getByText(/0 of 1 ready/)).toBeVisible();
     await expect(start).toBeDisabled();
     await guest.getByRole("button", { name: /Ready up/ }).click();
+    await expect(wizard).toHaveCount(0);
+    await guest
+      .locator("summary")
+      .filter({ hasText: "Ash · Elf Ranger" })
+      .click();
+    await expect(guest.locator(".sheet dd")).toHaveText(after);
     await start.click();
     await guest
       .getByRole("button", { name: /Propose · Promise to find/ })

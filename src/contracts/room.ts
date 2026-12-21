@@ -1,5 +1,12 @@
 import { z } from "zod";
-import { command, id, profile, type HeroSheet, type View } from "./game";
+import {
+  command,
+  id,
+  profile,
+  type Profile,
+  type HeroSheet,
+  type View,
+} from "./game";
 
 const secret = z.string().regex(/^[a-f0-9]{48}$/);
 const invite = z
@@ -22,7 +29,7 @@ const lobbyEnvelope = {
 export const move = z.union([
   z.strictObject({
     ...lobbyEnvelope,
-    type: z.literal("ready"),
+    type: z.enum(["ready", "reroll"]),
     kind: z.int().nonnegative(),
     profile,
   }),
@@ -50,6 +57,7 @@ export type RoomView = RoomVersion & {
   lobby?: {
     party: NonNullable<View["party"]>;
     options: HeroSheet[];
+    draft?: { kind: number; profile: Profile; stats: HeroSheet["stats"] };
     prep?: { read: string; note?: string; discoveries?: View["discoveries"] };
   };
 };

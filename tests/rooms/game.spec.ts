@@ -467,7 +467,10 @@ test("party members recover a pending crossing job after restart", async ({
     ).toBeDisabled();
     for (const [i, guest] of guests.entries()) {
       await guest.getByLabel("Hero name").fill("River " + i);
+      await click(guest, "Next");
       await click(guest, story.heroes[i].name + " ·");
+      await click(guest, "Next");
+      await click(guest, "Next");
       await click(guest, "Ready up");
       await expect(
         guest.getByRole("button", { name: "Change hero" }),

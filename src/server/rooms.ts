@@ -1,6 +1,6 @@
 import { embedded, embeddedEnabled, type Executor } from "./embedded";
 import { randomInt } from "node:crypto";
-import { partyState } from "../engine/party";
+import { partyState, rerollStats } from "../engine/party";
 import "server-only";
 import { practiceRules } from "./publishing/practice";
 import { createHmac } from "node:crypto";
@@ -289,6 +289,10 @@ export function readRoom(subject: string, roomId: string): Promise<RoomView> {
           ? {
               party: projection.party,
               options: pkg.heroes.map(startingSheet),
+              draft:
+                role === "guest"
+                  ? (state.party?.drafts?.[slot] ?? undefined)
+                  : undefined,
               prep:
                 role === "dm"
                   ? {
@@ -378,7 +382,7 @@ export async function play(subject: string, roomId: string, c: Move) {
       // Other seats can finish concurrently. Never replay a stale draft after this seat changed.
       if (
         phase !== "lobby" ||
-        c.type !== "ready" ||
+        (c.type !== "ready" && c.type !== "reroll") ||
         BigInt(c.observedSeq) > BigInt(seq)
       )
         return null;
@@ -388,13 +392,33 @@ export async function play(subject: string, roomId: string, c: Move) {
       if (changed) return null;
     }
     let next = state;
-    const setup = c.type === "ready" || c.type === "edit";
+    const setup =
+      c.type === "ready" || c.type === "edit" || c.type === "reroll";
     if (setup) {
       if (phase !== "lobby" || role !== "guest" || !state.party)
         throw new Denied(409);
+      const drafts = (state.party.drafts ??= []);
+      const priorDraft = drafts[slot];
+      const current = state.party.heroes[slot];
       if (c.type === "edit") {
-        if (!state.party.heroes[slot]) throw new Denied(409);
+        if (!current) throw new Denied(409);
+        if (current.profile)
+          drafts[slot] = {
+            kind: current.kind,
+            profile: current.profile,
+            stats: current.stats ?? pkg.heroes![current.kind].stats,
+          };
         state.party.heroes[slot] = null;
+      } else if (c.type === "reroll") {
+        const card = pkg.heroes?.[c.kind];
+        if (!card || current) throw new Denied(409);
+        const base =
+          priorDraft?.kind === c.kind ? priorDraft.stats : card.stats;
+        drafts[slot] = {
+          kind: c.kind,
+          profile: c.profile,
+          stats: rerollStats(base, (n) => randomInt(1, n + 1)),
+        };
       } else {
         const result = resolve(
           pkg,
@@ -412,6 +436,8 @@ export async function play(subject: string, roomId: string, c: Move) {
         const hero = result?.party?.heroes[slot];
         if (!hero || !result) throw new Denied(409);
         hero.profile = c.profile;
+        if (priorDraft?.kind === c.kind) hero.stats = priorDraft.stats;
+        result.party!.drafts![slot] = null;
         next = {
           ...result,
           history: state.history,
@@ -446,6 +472,7 @@ export async function play(subject: string, roomId: string, c: Move) {
       if (!result) throw new Denied(409);
       next = result;
     }
+    if (c.type === "start" && next.party) delete next.party.drafts;
     const ended = pkg.scenes.find((s) => s.id === next.scene)?.terminal;
     const [updated] =
       await tx.execute(sql`update dungeon.rooms set seq=seq+1,phase=${setup ? "lobby" : ended ? "ended" : c.type === "pause" ? "paused" : "active"},

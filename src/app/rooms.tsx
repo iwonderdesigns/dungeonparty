@@ -465,7 +465,7 @@ export default function Rooms({
                     {view.role === "dm" && shared && (
                       <Invitation invite={shared} />
                     )}
-                    <Lobby view={view} act={act} />
+                    <Lobby view={view} act={act} error={error} />
                   </>
                 )}
               </fieldset>

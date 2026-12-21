@@ -3,7 +3,7 @@ import story from "../campaigns/bellbringers.json";
 import type { Command, Role } from "../src/contracts/game";
 import { parseCampaign } from "../src/engine/content";
 import { initial, project, resolve } from "../src/engine/game";
-import { partyState } from "../src/engine/party";
+import { partyState, rerollStats } from "../src/engine/party";
 import { simulate } from "../src/server/publishing/practice";
 
 const pkg = parseCampaign(story);
@@ -294,4 +294,21 @@ it("rejects dangling discovery actions and state conditions", () => {
     fact: "undeclared",
   });
   expect(() => parseCampaign(other)).toThrow(/declared fact/);
+});
+
+it("keeps class strengths and applies rerolls to the preview and actual check", () => {
+  const t = table(1);
+  const base = pkg.heroes![0].stats;
+  const stats = rerollStats(base, () => 1);
+  expect(stats.str).toBe(3);
+  expect(stats.wis).toBe(0);
+  expect(Object.values(stats).sort()).toEqual(Object.values(base).sort());
+  expect(rerollStats(base, (n) => n)).not.toEqual(base);
+  t.state.party!.heroes[0]!.stats = stats;
+  t.resume();
+  expect(t.view.actions.find((a) => a.id === "track")?.check).toContain(
+    "d20 + 2",
+  );
+  t.act("track", false);
+  expect(t.state.party!.log).toContain("3 vs DC 12");
 });
