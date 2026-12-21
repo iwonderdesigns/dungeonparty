@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { command, id, type View } from "./game";
+import { command, id, profile, type HeroSheet, type View } from "./game";
 
 const secret = z.string().regex(/^[a-f0-9]{48}$/);
 const invite = z.string().regex(/^[a-f0-9]{16}$/);
@@ -11,7 +11,18 @@ export const admission = z
   ])
   .refine((x) => x.type !== "recover" || x.previous !== x.secret);
 export type Admission = z.infer<typeof admission>;
+const lobbyEnvelope = {
+  commandId: z.uuid(),
+  observedSeq: z.string().regex(/^(0|[1-9]\d{0,15})$/),
+};
 export const move = z.union([
+  z.strictObject({
+    ...lobbyEnvelope,
+    type: z.literal("ready"),
+    kind: z.int().nonnegative(),
+    profile,
+  }),
+  z.strictObject({ ...lobbyEnvelope, type: z.literal("edit") }),
   command.refine((c) => c.type !== "reset"),
   z.strictObject({
     type: z.enum(["start", "pause", "resume"]),
@@ -32,4 +43,9 @@ export type RoomView = RoomVersion & {
   guests: number;
   minimumGuests: number;
   scene?: View;
+  lobby?: {
+    party: NonNullable<View["party"]>;
+    options: HeroSheet[];
+    prep?: { read: string; note?: string; discoveries?: View["discoveries"] };
+  };
 };

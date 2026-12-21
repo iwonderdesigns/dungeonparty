@@ -2,13 +2,15 @@
 
 ## Milestone 6 · local release QA in progress
 
+See [shared rehearsal](../../README.md#host-a-shared-rehearsal) for the opt-in, single-process development lobby. Both multiplayer modes use the same locked room commands and guest projections. The DM can review private opening notes and inspect ready heroes. Existing active rooms keep their original recruitment flow.
+
 Copperbell 1.3.0 adds the opening illustration to the solo and newly seeded campaign. Copperbell 1.2.0 added a private DM guide with conditional clue status, proposal-linked prompts and outcome previews. Only current-scene guidance is projected to the DM. The previous revision added authored scene locations, goals, action hints and private DM guidance. Solo uses the new file directly. New databases seed it by default. In an existing local catalog, import and publish the revised JSON through the workshop for new rooms. Seeding deliberately leaves an existing default and old room pins alone. Legacy saves start recording from their current location. The snapshot keeps the latest 100 visits and 256 resolved events, shared between guest and DM. Reset clears both. No database migration is needed.
 
 See the [release matrix](release.md). The solo UI now directs focus to the next decision and the lobby lists minimum guest counts from the published rules. Run the keyboard test at a narrow viewport as part of `bun run test:e2e`. The CI runner owns its local Supabase instance. No hosted database or deployment is needed to run the suite. Human play, assistive technology, rights approval, operations drills and a protected deployment remain open.
 
 ## Milestone 5 · starter campaign
 
-[Part 09](../09-starter-campaign.md) describes the playable route and current scope. Run the solo harness or seed the local stack again to add the new package without changing existing pins. The package extends the v1 interpreter with opt-in party state, checks, challenges, inventory costs, encounter turns and conditional narration. Existing small examples keep their original vocabulary and save format. The browser supplies intents. Seats and dice come from the server. Hero selection follows start in practice. Synthetic rehearsal paths do not constitute human playtests.
+[Part 09](../09-starter-campaign.md) describes the playable route and current scope. Run the solo harness or seed the local stack again to add the new package without changing existing pins. The package extends the v1 interpreter with opt-in party state, checks, challenges, inventory costs, encounter turns and conditional narration. Existing small examples keep their original vocabulary and save format. The browser supplies intents. Seats and dice come from the server. Shared campaigns now require hero selection before start. Synthetic rehearsal paths do not constitute human playtests.
 
 Run the [root checks](../../README.md#verify). The campaign journey includes three- and six-hero branches, pause serialization, a solo Chromium route and a four-profile restart during a pending job. Production remains disabled. Check the latest CI before marking the browser journeys verified.
 

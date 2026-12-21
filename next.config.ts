@@ -4,7 +4,7 @@ const config: NextConfig = {
   // Turbopack can reuse a chunk URL across development edits. Change the
   // query string once to bypass previously cached pre-party clients.
   ...(process.env.NODE_ENV === "development" && {
-    deploymentId: "dev-party-v1",
+    deploymentId: "dev-party-v2",
     async headers() {
       return [
         {
@@ -17,6 +17,7 @@ const config: NextConfig = {
       ];
     },
   }),
+  serverExternalPackages: ["@electric-sql/pglite"],
   agentRules: false,
   experimental: { agentUpgrade: false },
   devIndicators: false,

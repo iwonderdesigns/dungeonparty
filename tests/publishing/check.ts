@@ -200,19 +200,33 @@ try {
     await admit(subject(n), uuid(), { type: "join", invite, secret: code(48) });
   const lobby = await readRoom(subject(4), room);
   assert.equal(lobby.minimumGuests, 3);
-  await play(subject(4), room, {
-    type: "start",
-    observedSeq: "3",
-    commandId: uuid(),
-  });
-  for (const [i, n] of [1, 6, 5].entries())
-    await play(subject(n), room, {
-      type: "recruit",
+  assert.ok(lobby.lobby?.prep);
+  assert.equal((await readRoom(subject(1), room)).lobby?.prep, undefined);
+  const start = { type: "start", observedSeq: "3", commandId: uuid() } as const;
+  await assert.rejects(play(subject(4), room, start), { status: 409 });
+  for (const [i, n] of [1, 6, 5].entries()) {
+    const ready = {
+      type: "ready",
       kind: i,
-      sceneVisit: 1,
-      observedSeq: String(i + 4),
+      profile: {
+        name: "River " + i,
+        ancestry: "Elf",
+        appearance: "Blue robes",
+      },
+      observedSeq: "3",
       commandId: uuid(),
-    });
+    } as const;
+    await play(subject(n), room, ready);
+    assert.equal((await play(subject(n), room, ready)).replayed, true);
+  }
+  await assert.rejects(play(subject(5), room, { ...start, observedSeq: "6" }), {
+    status: 409,
+  });
+  await play(subject(4), room, { ...start, observedSeq: "6" });
+  assert.match(
+    (await readRoom(subject(5), room)).scene!.party!.sheets[0]!.name,
+    /River 2/,
+  );
   const proposal = {
     type: "propose",
     action: "volunteer",

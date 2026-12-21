@@ -130,7 +130,7 @@ function Journey({ route }: Pick<View, "route">) {
     </>
   );
 }
-function Sheet({
+export function Sheet({
   hero,
   index,
   party,

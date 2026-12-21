@@ -22,6 +22,7 @@ jobs:
       - run: bun run test:production
       - run: bunx playwright install --with-deps chromium
       - run: bun run test:e2e
+      - run: TEST_SHARED=1 bunx playwright test
   local-practice:
     runs-on: ubuntu-latest
     timeout-minutes: 20

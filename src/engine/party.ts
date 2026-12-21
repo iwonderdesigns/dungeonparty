@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { id } from "../contracts/game";
+import { id, profile } from "../contracts/game";
 
 const label = z.string().trim().min(1).max(100);
 const score = z.int().min(-5).max(10);
@@ -67,6 +67,7 @@ export const check = z.strictObject({
   job: z.boolean().optional(),
 });
 export const hero = z.strictObject({
+  profile: profile.optional(),
   kind: z.int().min(0),
   hp: z.int().nonnegative(),
   potion: z.boolean(),

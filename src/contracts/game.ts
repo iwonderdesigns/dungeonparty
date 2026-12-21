@@ -119,3 +119,31 @@ export type View = {
   };
   updates?: string[];
 };
+
+export const ancestry = [
+  "Human",
+  "Elf",
+  "Dwarf",
+  "Halfling",
+  "Gnome",
+  "Orc",
+] as const;
+export const appearance = [
+  "Amber cloak",
+  "Silver crown",
+  "Violet hood",
+  "Jade armor",
+  "Crimson scarf",
+  "Blue robes",
+] as const;
+export const profile = z.strictObject({
+  name: z
+    .string()
+    .trim()
+    .min(1)
+    .max(28)
+    .regex(/^[\p{L}\p{N}][\p{L}\p{M}\p{N} ’'\-]*$/u),
+  ancestry: z.enum(ancestry),
+  appearance: z.enum(appearance),
+});
+export type Profile = z.infer<typeof profile>;

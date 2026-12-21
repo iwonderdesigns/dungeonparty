@@ -1,3 +1,4 @@
+import { embeddedEnabled } from "../server/embedded";
 import { catalog, enabled } from "../server/local";
 import { roomsEnabled, publishedCatalog } from "../server/rooms";
 import Rooms from "./rooms";
@@ -15,12 +16,31 @@ export default async function Home() {
             </a>
           </small>
         ) : (
-          enabled() && <small>Solo rehearsal</small>
+          enabled() && (
+            <small>
+              {embeddedEnabled() ? "Practice rooms" : "Solo rehearsal"}
+            </small>
+          )
         )}
       </header>
       <div className="landscape" aria-hidden="true" />
       {roomsEnabled() && <Rooms catalog={await publishedCatalog()} />}
-      {enabled() ? (
+      {embeddedEnabled() ? (
+        <Rooms
+          practice
+          catalog={catalog
+            .filter((c) => c.party)
+            .map(({ id, title }) => ({ id, title, minimum: 3 }))}
+          solo={
+            <details className="mt-6">
+              <summary className="cursor-pointer">
+                Solo rehearsal · Play both roles
+              </summary>
+              <Table catalog={catalog} />
+            </details>
+          }
+        />
+      ) : enabled() ? (
         <Table catalog={catalog} />
       ) : roomsEnabled() ? null : (
         <section>

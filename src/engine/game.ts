@@ -48,7 +48,9 @@ function place(pkg: Campaign, id: string) {
 function actorName(pkg: Campaign, state: State, index: number) {
   const hero = state.party?.heroes[index];
   return hero && pkg.heroes
-    ? "Hero " + (index + 1) + " · " + pkg.heroes[hero.kind].name
+    ? (hero.profile?.name ?? "Hero " + (index + 1)) +
+        " · " +
+        pkg.heroes[hero.kind].name
     : "Guest";
 }
 
@@ -415,34 +417,11 @@ export function project(
       })),
       sheets: p.heroes.map((h) => {
         if (!h) return null;
-        const card = cards[h.kind];
-        return {
-          name: card.name,
-          hp: h.hp,
-          maximum: card.hp,
-          ac: card.ac,
-          potion: h.potion,
-          guard: h.guard,
-          stats: { ...card.stats },
-          trained: [...card.trained],
-          attack: card.attack,
-          range:
-            (card.ranged ? "Ranged" : "Melee") +
-            " · " +
-            (card.save ? card.save.toUpperCase() + " save DC 13" : "+5 to hit"),
-          damage:
-            "1d" +
-            card.damage +
-            (card.bonus
-              ? " " + (card.bonus > 0 ? "+" : "−") + " " + Math.abs(card.bonus)
-              : "") +
-            (card.weaken ? " · Weakens next attack" : ""),
-          position: c && b ? b.zones[h.zone] : undefined,
-        };
+        return sheet(cards[h.kind], h, c && b ? b.zones[h.zone] : undefined);
       }),
       heroes: p.heroes.map((h, i) =>
         h
-          ? `${i + 1}. ${cards[h.kind].name} · ${h.hp}/${cards[h.kind].hp} HP${h.potion ? " · Potion" : ""}${p.helper === i ? " · Helping" : ""}${c && b ? " · " + b.zones[h.zone] : ""}`
+          ? `${i + 1}. ${heroLabel(cards[h.kind].name, h.profile)} · ${h.hp}/${cards[h.kind].hp} HP${h.potion ? " · Potion" : ""}${p.helper === i ? " · Helping" : ""}${c && b ? " · " + b.zones[h.zone] : ""}`
           : "Waiting for hero",
       ),
     };
@@ -521,4 +500,58 @@ export function project(
     }
   }
   return view;
+}
+
+function heroLabel(
+  name: string,
+  profile?: import("../contracts/game").Profile,
+) {
+  return profile
+    ? profile.name +
+        " · " +
+        profile.ancestry +
+        " " +
+        name +
+        " · " +
+        profile.appearance
+    : name;
+}
+type Card = NonNullable<Campaign["heroes"]>[number];
+function sheet(
+  card: Card,
+  h: NonNullable<Party["heroes"][number]>,
+  position?: string,
+) {
+  return {
+    name: heroLabel(card.name, h.profile),
+    hp: h.hp,
+    maximum: card.hp,
+    ac: card.ac,
+    potion: h.potion,
+    guard: h.guard,
+    stats: { ...card.stats },
+    trained: [...card.trained],
+    attack: card.attack,
+    range:
+      (card.ranged ? "Ranged" : "Melee") +
+      " · " +
+      (card.save ? card.save.toUpperCase() + " save DC 13" : "+5 to hit"),
+    damage:
+      "1d" +
+      card.damage +
+      (card.bonus
+        ? " " + (card.bonus > 0 ? "+" : "−") + " " + Math.abs(card.bonus)
+        : "") +
+      (card.weaken ? " · Weakens next attack" : ""),
+    position,
+  };
+}
+export function startingSheet(card: Card) {
+  return sheet(card, {
+    hp: card.hp,
+    kind: 0,
+    potion: true,
+    zone: 0,
+    guard: false,
+  });
 }

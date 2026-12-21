@@ -360,3 +360,25 @@ main:has(.scene-art) > .landscape {
   border: 1px solid #746084;
   box-shadow: 0 4px #141323;
 }
+.lobby label,
+.lobby small {
+  display: block;
+  margin-top: 16px;
+}
+.lobby input,
+.lobby select {
+  display: block;
+  width: 100%;
+  background: #19182c;
+  border: 1px solid #9389ac;
+  padding: 10px;
+  margin-top: 6px;
+}
+.lobby button[aria-pressed="true"] {
+  color: #8ee3cc;
+  border-color: currentColor;
+  background: #19182c;
+}
+.lobby .choice:disabled {
+  cursor: not-allowed;
+}

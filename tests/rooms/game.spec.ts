@@ -116,8 +116,8 @@ for (const pkg of [tower, train])
       for (const p of pages) await p.goto("/");
       const created = dm.waitForRequest("**/api/v1/rooms");
       await click(dm, "Host · " + pkg.title);
-      const invite = await dm.getByTestId("invite").innerText();
       await click(dm, "I saved");
+      const invite = await dm.getByTestId("invite").innerText();
       expect((await post(await created)).status()).toBe(200);
       async function enter(page: Page, code: string) {
         await page.getByLabel("Invitation or private").fill(code);
@@ -447,23 +447,24 @@ test("party members recover a pending crossing job after restart", async ({
       await page.goto("/");
     }
     await click(dm, "Host · " + story.title);
-    const invite = await dm.getByTestId("invite").innerText();
     await click(dm, "I saved");
+    const invite = await dm.getByTestId("invite").innerText();
     for (const guest of guests) {
       await guest.getByLabel("Invitation or private").fill(invite);
       await click(guest, "Join or reclaim");
       await click(guest, "I saved");
     }
-    await click(dm, "Start adventure");
+    await expect(
+      dm.getByRole("button", { name: "Start adventure" }),
+    ).toBeDisabled();
     for (const [i, guest] of guests.entries()) {
-      if (i)
-        await expect(
-          guest.getByText(
-            new RegExp("^" + i + "\\. " + story.heroes[i - 1].name),
-          ),
-        ).toBeVisible();
+      await guest.getByLabel("Hero name").fill("River " + i);
       await click(guest, story.heroes[i].name + " ·");
+      await click(guest, "Ready up");
+      await expect(guest.getByText(/You’re ready/)).toBeVisible();
     }
+    await expect(dm.getByText(/3 of 3 ready/)).toBeVisible();
+    await click(dm, "Start adventure");
     const confirm = async (name: string) => {
       await click(leader, "Propose · " + name);
       await click(dm, "Confirm proposal");
