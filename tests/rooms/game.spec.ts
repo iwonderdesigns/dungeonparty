@@ -3,6 +3,7 @@ import { existsSync } from "node:fs";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
 import { test, expect, type Page, type Request } from "@playwright/test";
+import story from "../../campaigns/bellbringers.json";
 import tower from "../../plans/architecture/examples/copperbell.json";
 import train from "../../plans/architecture/examples/midnight-express.json";
 
@@ -434,7 +435,6 @@ test("party members recover a pending crossing job after restart", async ({
   baseURL,
 }) => {
   test.setTimeout(150000);
-  const { default: story } = await import("../../campaigns/bellbringers.json");
   const pages = await Promise.all(
     Array.from({ length: 4 }, () => browser.newPage()),
   );
