@@ -1,9 +1,11 @@
+import { simulate } from "../../../server/publishing/practice";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { enabled, start, lookup } from "../../../server/local";
 import { command, id } from "../../../contracts/game";
 
 const request = z.union([
+  z.strictObject({ simulate: z.string().regex(/^[0-9]{1,16}$/) }),
   z.strictObject({ start: id }),
   z.strictObject({ switchTo: z.enum(["guest", "dm"]) }),
   z.strictObject({ role: z.enum(["guest", "dm"]), command }),
@@ -18,12 +20,14 @@ function reply(data: unknown, status = 200) {
 export async function POST(req: NextRequest) {
   if (!enabled()) return reply(null, 404);
   const host = req.headers.get("host");
-  if (
-    !host ||
-    !/^(localhost|127\.0\.0\.1)(:\d+)?$/.test(host) ||
-    req.headers.get("origin") !== "http://" + host
-  )
-    return reply(null, 403);
+  const origin = req.headers.get("origin");
+  const local =
+    host &&
+    /^(localhost|127\.0\.0\.1)(:\d+)?$/.test(host) &&
+    origin === `http://${host}`;
+  const tunnel =
+    host === "macmini.karim.cloud" && origin === "https://macmini.karim.cloud";
+  if (!local && !tunnel) return reply(null, 403);
   if (
     req.headers.get("content-type") !== "application/json" ||
     !req.headers.has("content-length") ||
@@ -39,6 +43,7 @@ export async function POST(req: NextRequest) {
     const res = reply({ view: session.room.view() });
     res.cookies.set("rehearsal", session.key, {
       httpOnly: true,
+      secure: tunnel,
       sameSite: "strict",
       path: "/api/rehearsal",
     });
@@ -46,6 +51,14 @@ export async function POST(req: NextRequest) {
   }
   const room = lookup(req.cookies.get("rehearsal")?.value ?? "");
   if (!room) return reply(null, 404);
+  if ("simulate" in body) {
+    if (room.role !== "dm") return reply(null, 403);
+    if (body.simulate !== String(room.seq)) return reply(null, 409);
+    return reply({
+      view: room.view(),
+      simulation: simulate(room.pkg, room.state),
+    });
+  }
   if ("switchTo" in body) room.role = body.switchTo;
   if ("view" in body && body.view !== room.role) return reply(null, 403);
   if ("command" in body) {

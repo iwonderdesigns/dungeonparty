@@ -15,6 +15,7 @@
     "test": "vitest run tests/*.test.ts && bun test plans/tuning/preview.test.mjs plans/architecture/examples/contract.test.mjs",
     "test:e2e": "playwright test",
     "test:production": "TEST_PRODUCTION=1 playwright test",
+    "test:publishing": "bun --conditions=react-server tests/publishing/check.ts",
     "test:rooms": "TEST_ROOMS=1 playwright test --workers=1"
   },
   "dependencies": {
@@ -28,6 +29,8 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "0.6.3",
+    "@electric-sql/pglite-socket": "0.3.4",
     "@playwright/test": "1.66.1",
     "@tailwindcss/postcss": "4.3.5",
     "@types/node": "24.19.5",

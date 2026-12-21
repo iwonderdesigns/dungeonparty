@@ -2,7 +2,7 @@
 
 A cooperative pixel-art RPG for 3–6 remote coworkers and one human game master. Join from a browser, pick a hero and play over an existing call. Aim for five-minute onboarding and a 45-minute adventure. No acting, RPG background or player signup required.
 
-**[Implementation roadmap](plans/architecture/build.md) · Milestone 3** adds private live updates, reconnect and DM pause to durable local practice rooms. The hosted Supabase project is reserved for production. No campaign is published and no human playtest has taken place.
+**[Implementation roadmap](plans/architecture/build.md) · Milestone 4 in progress** adds a local adventure workshop, versioned practice rules and solo practice bots. The hosted Supabase project is reserved for production. No campaign is published and no human playtest has taken place.
 
 | Need | Read |
 |---|---|
@@ -22,7 +22,9 @@ bun install --frozen-lockfile
 ENABLE_LOCAL_FIXTURES=1 bun run dev
 ```
 
-Open http://127.0.0.1:3000 in one tab. Choose either example, propose an action as the guest and switch to DM. Confirm to change the pack and available exit, or leave immediately to cancel the proposal. Advance and reset as DM. Both roles belong to the same local tester. Use only sample data. Reloading returns to the chooser and restarting the server discards all sessions.
+Open http://127.0.0.1:3000 in one tab. Choose either example, propose an action as the guest and switch to DM. Confirm to change the pack and available exit, or leave immediately to cancel the proposal. Advance and reset as DM. In DM mode select **Test both paths** to compare confirming actions with leaving immediately. The bots use independent copies of the current turn and return only step counts and outcomes. Both roles belong to the same local tester. Use only sample data. Reloading returns to the chooser and restarting the server discards all sessions.
+
+Solo rehearsal also accepts https://macmini.karim.cloud through a tunnel that preserves the Host header. Restrict tunnel access to trusted testers. Anyone who can reach this development site can start a sample session and switch to DM.
 
 The flag can also go in ignored .env.local. Keep the server on loopback. Production serves a landing page and rejects rehearsal requests even with the flag.
 
@@ -30,7 +32,7 @@ The flag can also go in ignored .env.local. Keep the server on loopback. Product
 
 Use a fresh **local** Supabase project with PostgreSQL 17 and anonymous sign-in. Keep this disposable and on loopback. The app refuses hosted targets and production. Use the Supabase CLI with Docker or a compatible engine. The [handoff](plans/architecture/build.md) lists the tested services. Keep local Supabase ports isolated from untrusted networks. Never link practice to the hosted production project.
 
-1. Run `supabase start` at the repository root with the checked-in config. Confirm the project is `dungeonparty-dev` and both migrations in `supabase/migrations` ran. On an existing disposable stack use `supabase migration up --local`. Keep the local credentials private.
+1. Run `supabase start` at the repository root with the checked-in config. Confirm the project is `dungeonparty-dev` and all three migrations in `supabase/migrations` ran. On an existing disposable stack use `supabase migration up --local`. Keep the local credentials private.
 2. In a trusted psql session on that local database, run `ALTER ROLE dungeon_runtime LOGIN;` then `\password dungeon_runtime` and set a fresh hex password. Supply the local owner connection in `MIGRATION_DATABASE_URL` only for `bun scripts/seed.mjs`. The seed expects a numeric loopback host, explicit port, database `postgres` and no query string. It leaves existing revisions intact. Never give the app the owner connection.
 3. In ignored `.env.local`, set `ENABLE_LOCAL_ROOMS=1`, `APP_ORIGIN=http://127.0.0.1:3000`, `NEXT_PUBLIC_SUPABASE_URL` to the local API origin (normally `http://127.0.0.1:54321`), and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` to its publishable key. Set `DATABASE_URL` to `postgresql://dungeon_runtime:<password>@127.0.0.1:<db-port>/postgres`. Generate `RECOVERY_VERIFIER_KEY` once with `openssl rand -hex 32`. Keep it stable across restarts. Leave the solo flag off for multiplayer only.
 4. Run `bun run dev`. Open http://127.0.0.1:3000 in three separate browser profiles. Host a room and save the invitation and private DM return code before dismissing them. Share only the invitation with the two guests. Every guest saves a different private return code. Joining counts as ready. Start as DM. A guest proposes and the DM confirms or leaves. **Live** means the private channel is subscribed. **Polling** checks for changes about every five seconds. **Refresh room** forces a read. The DM can pause and resume with a proposal pending. If the DM stops sending heartbeats for 90 seconds the game pauses until explicitly resumed.
@@ -38,12 +40,29 @@ Use a fresh **local** Supabase project with PostgreSQL 17 and anonymous sign-in.
 
 Run `REQUIRE_REALTIME=1 bun run test:rooms` with the same local setup and Chromium installed. It starts and restarts Next.js on port 3197, overriding the app origin. Stop other Next dev processes first. It creates disposable practice data and expires a test room’s DM lease. Run `psql -v ON_ERROR_STOP=1 -f tests/rooms/policies.sql` as the local migration owner on that same database after both journeys. The policy check rolls back its test messages. Omit `REQUIRE_REALTIME` to exercise polling with Realtime disabled. Keep browser tracing and screenshots disabled for code handoff.
 
+## Adventure workshop
+
+The workshop requires the local room setup above. Keep it on http://127.0.0.1:3000/admin. The Cloudflare rehearsal hostname has no staff access. Use disposable, confirmed email/password accounts created in local Supabase Studio. In a local database owner session, substitute a confirmed local account UUID and grant only the intended role. Repeat for each assignment.
+
+```sql
+insert into dungeon.staff_roles(user_id, role)
+select id, 'author' from auth.users
+where id = '<local-account-uuid>' and not is_anonymous and email_confirmed_at is not null;
+```
+
+- An **author** imports a JSON file from `plans/architecture/examples/`. The workshop validates references and simulates two sample routes. A successful run does not establish that every branch is solvable.
+- A **designer** saves a versioned minimum of 2–6 guests. This practice setting defaults to two for seeded rooms. The live party requirement remains 3–6.
+- A **publisher** selects both drafts. Use a fresh version when changing a document. Publish, reload the practice lobby and host a new room. Restore a previous release to change the default for future rooms. Existing rooms retain their original adventure and rules. Solo examples remain fixed.
+
+Run `bun run test:publishing` without external services. It creates an in-memory PGlite instance, applies the migrations with stub Auth and Realtime schema dependencies, then tests publication and room pins with the app database role. It does not exercise Supabase sign-in or concurrent connections.
+
 ## Verify
 
 ```sh
 bun run lint
 bun run typecheck
 bun run test
+bun run test:publishing
 bun run build
 bun run test:production
 bunx playwright install chromium

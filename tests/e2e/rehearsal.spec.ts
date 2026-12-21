@@ -60,3 +60,18 @@ for (const pkg of [tower, train])
     await click("Continue without it");
     await expect(page.getByText("Rehearsal complete")).toBeVisible();
   });
+
+test("solo rehearsal accepts only the matching HTTPS tunnel origin off loopback", async ({ request }) => {
+  const host = "macmini.karim.cloud";
+  const start = (origin: string, target = host) =>
+    request.post(api, {
+      headers: { host: target, origin },
+      data: { start: tower.id },
+    });
+  const response = await start(`https://${host}`);
+  expect(response.status()).toBe(200);
+  expect(response.headers()["set-cookie"]).toContain("Secure");
+  expect((await start(`http://${host}`)).status()).toBe(403);
+  expect((await start("https://example.org")).status()).toBe(403);
+  expect((await start(`https://${host}`, "localhost:3197")).status()).toBe(403);
+});

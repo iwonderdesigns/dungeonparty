@@ -280,12 +280,12 @@ export default function Rooms({
                   <>
                     <h1>{view.title}</h1>
                     <p>
-                      Waiting for the game master to start. Joining means you’re
-                      ready.
+                      At least {view.minimumGuests} guests are needed to start.
+                      Joining means you’re ready.
                     </p>
                     {view.role === "dm" && (
                       <button
-                        disabled={view.guests < 2}
+                        disabled={view.guests < view.minimumGuests}
                         onClick={() => act({ type: "start" })}
                       >
                         Start adventure

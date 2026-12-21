@@ -1,5 +1,13 @@
 # Implementation handoff · start here
 
+## Milestone 4 · local workshop checkpoint
+
+See [workshop setup](../../README.md#adventure-workshop). Apply the third migration before running local rooms. The loopback-only workshop uses confirmed Supabase identities and checks active staff roles on each request. Import immutable draft snapshots, publish campaign and preset pairs and restore a release without redeploying. The first practice knob is minimum guest count. Lobby creation reads the pair together. Existing rooms read their saved values. Solo DM simulations clone the current turn in memory and never write to room storage.
+
+Verified both packages with `bun run test:publishing` against PGlite using synthetic users. Covered paused room resume, stale publication, immutable version conflicts, restore, separate staff roles and guest thresholds. The route tests mock the Auth response. The solo tunnel returned unchanged turns after both simulations. Production smoke tests deny the workshop. No hosted changes or human playtests.
+
+Remaining checks require local Supabase and a browser. Verify staff sign-in and revocation, race two publishers against the same default using separate connections, restart and recover both room versions, and rerun Realtime and policy checks. The bots follow the first available option in each strategy. They do not exhaustively explore branches.
+
 ## Milestone 3 handoff
 
 Base commit `ae5ddfd` on `codex/milestone-1` with the M2 and M3 working tree changes. Use the [root setup](../../README.md). **Keep practice data local.** The owner reserved the hosted Dungeon Party project for production. MCP inspection found a healthy empty project with anonymous sign-in disabled. No hosted migrations, data, settings changes or deployment.
@@ -27,7 +35,7 @@ Base commit `b25cad2`. See [root instructions](../../README.md) for setup and ch
 
 ## Next-session prompt
 
-> Start Milestone 4 locally using Bun. Read the repository instructions and architecture docs. Build identified staff authorization and separate draft and publication permissions. Validate campaign and preset revisions, prove rollback and pinning across concurrent rooms, then add practice cloning and bots. Keep the hosted production project untouched and preserve the solo and live local checks.
+> Continue Milestone 4 with the local Supabase and browser checks above. Keep hosted production untouched. Preserve solo rehearsal, room recovery and publishing checks before starting Milestone 5.
 
 ## Product contract
 

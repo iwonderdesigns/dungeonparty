@@ -10,10 +10,13 @@ export default function Table({
   catalog: { id: string; title: string }[];
 }) {
   const [view, setView] = useState<View>();
+  const [report, setReport] =
+    useState<Record<"accept" | "skip", { steps: number; result: string }>>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [retry, setRetry] = useState<unknown>();
   async function send(body: unknown) {
+    setReport(undefined);
     setBusy(true);
     setError("");
     setRetry(undefined);
@@ -34,7 +37,9 @@ export default function Table({
         }
         return;
       }
-      setView((await res.json()).view);
+      const data = await res.json();
+      setView(data.view);
+      setReport(data.simulation);
     } catch {
       setRetry(body);
       setError("Connection interrupted. Retry to check the result.");
@@ -95,6 +100,31 @@ export default function Table({
               </button>
             </div>
             <Scene view={view} act={act} />
+            {dm && !view.terminal && (
+              <aside className="mt-6">
+                <small>Practice bots</small>
+                <p>
+                  Compare two paths from this turn. Your adventure stays where
+                  it is.
+                </p>
+                <button onClick={() => send({ simulate: view.observedSeq })}>
+                  Test both paths
+                </button>
+                {report && (
+                  <div role="status" className="mt-3">
+                    {(["accept", "skip"] as const).map((key) => (
+                      <div key={key}>
+                        {key === "accept"
+                          ? "Confirm actions"
+                          : "Take the first exit"}{" "}
+                        · {report[key].result} after {report[key].steps}{" "}
+                        {report[key].steps === 1 ? "move" : "moves"}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </aside>
+            )}
             <footer>
               {dm && (
                 <button onClick={() => act({ type: "reset" })}>

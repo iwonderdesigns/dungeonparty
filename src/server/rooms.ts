@@ -1,4 +1,5 @@
 import "server-only";
+import { practiceRules } from "./publishing/practice";
 import { createHmac } from "node:crypto";
 import { drizzle } from "drizzle-orm/postgres-js";
 import { z } from "zod";
@@ -40,7 +41,7 @@ function connect() {
   );
 }
 let pool: ReturnType<typeof connect> | undefined;
-function db() {
+export function db() {
   return (pool ??= connect());
 }
 type Tx = Parameters<
@@ -74,19 +75,30 @@ async function throttle(subject: string) {
   }
 }
 
+export async function publishedCatalog() {
+  const rows = await db().execute(
+    sql`select c.slug,r.manifest->>'title' as title from dungeon.campaigns c join dungeon.campaign_revisions r on r.id=c.current_revision order by c.slug`,
+  );
+  return rows.map((row) => ({
+    id: String(row.slug),
+    title: String(row.title),
+  }));
+}
+
 async function createLobby(
   tx: Tx,
   input: Extract<Admission, { type: "rooms" }>,
 ) {
   const [revision] =
-    await tx.execute(sql`select r.id,r.manifest from dungeon.campaigns c
+    await tx.execute(sql`select r.id,r.manifest,l.rules from dungeon.campaigns c
+    left join dungeon.releases l on l.id=c.current_release
     join dungeon.campaign_revisions r on r.id=c.current_revision where c.slug=${input.campaign}`);
   if (!revision) throw new Denied(404);
   const state = initial(parseCampaign(revision.manifest));
   const [room] =
     await tx.execute(sql`insert into dungeon.rooms(campaign_revision,rule_revision,effective_rules,rule_sources,snapshot)
     select ${revision.id},id,effective_rules,rule_sources,${JSON.stringify(state)}::jsonb from dungeon.rule_revisions
-    where version='practice-v1' returning id`);
+    where id=coalesce(${revision.rules}::uuid,(select id from dungeon.rule_revisions where version='practice-v1')) returning id`);
   await tx.execute(
     sql`insert into dungeon.invites(room_id,verifier) values(${room.id},${digest("invite", input.invite)})`,
   );
@@ -182,7 +194,7 @@ async function member(tx: Tx, roomId: string, subject: string, write: boolean) {
       sql`select id from dungeon.rooms where id=${roomId} for update`,
     );
   const [row] =
-    await tx.execute(sql`select r.seq::text,r.channel_epoch::text, r.dm_deadline<=clock_timestamp() as expired,r.snapshot,r.phase,c.manifest,s.id,s.slot,s.binding,
+    await tx.execute(sql`select r.seq::text,r.channel_epoch::text, r.dm_deadline<=clock_timestamp() as expired,r.effective_rules,r.snapshot,r.phase,c.manifest,s.id,s.slot,s.binding,
     (select count(*)::int-1 from dungeon.seats where room_id=r.id) as guests
     from dungeon.rooms r join dungeon.seats s on s.room_id=r.id
     join dungeon.campaign_revisions c on c.id=r.campaign_revision
@@ -195,6 +207,7 @@ async function member(tx: Tx, roomId: string, subject: string, write: boolean) {
     role,
     seq: String(row.seq),
     guests: Number(row.guests),
+    minimumGuests: practiceRules.parse(row.effective_rules).minimumGuests,
     phase: row.phase as RoomVersion["phase"],
     epoch: String(row.channel_epoch),
     expired: row.expired === true,
@@ -205,8 +218,17 @@ async function member(tx: Tx, roomId: string, subject: string, write: boolean) {
 
 export function readRoom(subject: string, roomId: string): Promise<RoomView> {
   return db().transaction(async (tx) => {
-    const { pkg, state, role, seq, phase, guests, epoch, expired } =
-      await member(tx, roomId, subject, false);
+    const {
+      pkg,
+      state,
+      role,
+      seq,
+      phase,
+      guests,
+      minimumGuests,
+      epoch,
+      expired,
+    } = await member(tx, roomId, subject, false);
     return {
       roomId,
       title: pkg.title,
@@ -215,6 +237,7 @@ export function readRoom(subject: string, roomId: string): Promise<RoomView> {
       role,
       observedSeq: seq,
       guests,
+      minimumGuests,
       scene:
         phase === "lobby" ? undefined : project(pkg, state, role, Number(seq)),
     };
@@ -265,8 +288,17 @@ export async function heartbeat(subject: string, roomId: string) {
 
 export async function play(subject: string, roomId: string, c: Move) {
   const receipt = await db().transaction(async (tx) => {
-    const { pkg, state, role, seq, phase, guests, seat, binding } =
-      await member(tx, roomId, subject, true);
+    const {
+      pkg,
+      state,
+      role,
+      seq,
+      phase,
+      guests,
+      minimumGuests,
+      seat,
+      binding,
+    } = await member(tx, roomId, subject, true);
     const fingerprint = digest("play", c);
     const [prior] =
       await tx.execute(sql`select seq::text,seat_id,binding,fingerprint from dungeon.actions
@@ -296,7 +328,7 @@ export async function play(subject: string, roomId: string, c: Move) {
       )
         throw new Denied(409);
     } else if (c.type === "start") {
-      if (phase !== "lobby" || role !== "dm" || guests < 2)
+      if (phase !== "lobby" || role !== "dm" || guests < minimumGuests)
         throw new Denied(409);
     } else {
       if (phase !== "active" || !("sceneVisit" in c)) throw new Denied(409);

@@ -30,5 +30,6 @@ export type RoomView = RoomVersion & {
   role: View["role"];
   title: string;
   guests: number;
+  minimumGuests: number;
   scene?: View;
 };

@@ -127,7 +127,7 @@ for (const pkg of [tower, train])
       }
       const join = a.waitForRequest("**/api/v1/join");
       const [secret] = await Promise.all([enter(a, invite), enter(b, invite)]);
-      await expect(dm.getByText(/2 guests/)).toBeVisible({ timeout: 12000 });
+      await expect(dm.getByText(/2 guests ·/)).toBeVisible({ timeout: 12000 });
       if (process.env.REQUIRE_REALTIME === "1")
         await expect(dm.getByText(/guests · Live/)).toBeVisible({
           timeout: 10000,
@@ -299,3 +299,128 @@ for (const pkg of [tower, train])
       await stop();
     }
   });
+
+test("workshop publishes once, restores and revokes staff access", async ({
+  browser,
+  baseURL,
+}) => {
+  test.skip(
+    process.env.TEST_WORKSHOP !== "1" || process.env.GITHUB_ACTIONS !== "true",
+    "Disposable CI stack only",
+  );
+  test.setTimeout(150000);
+  const { execFileSync } = await import("node:child_process");
+  const { createClient } = await import("@supabase/supabase-js");
+  const local = JSON.parse(
+    execFileSync("supabase", ["status", "-o", "json"], { encoding: "utf8" }),
+  );
+  if (
+    local.API_URL !== "http://127.0.0.1:54321" ||
+    new URL(local.DB_URL).hostname !== "127.0.0.1"
+  )
+    throw Error("Expected local stack");
+  const owner = postgres(local.DB_URL, { max: 1 });
+  const auth = createClient(
+    local.API_URL,
+    local.SERVICE_ROLE_KEY || local.SECRET_KEY,
+    { auth: { persistSession: false, autoRefreshToken: false } },
+  ).auth;
+  const email = "staff-" + crypto.randomUUID() + "@example.com";
+  const password = crypto.randomUUID();
+  let stop = await boot(baseURL!);
+  const [editor, old, recent] = await Promise.all([
+    browser.newPage(),
+    browser.newPage(),
+    browser.newPage(),
+  ]);
+  try {
+    const {
+      data: { user },
+    } = await auth.admin.createUser({ email, password, email_confirm: true });
+    if (!user) throw Error("Staff enrollment failed");
+    await owner`insert into dungeon.staff_roles(user_id,role) values(${user.id},'author'),(${user.id},'designer'),(${user.id},'publisher')`;
+    async function host(page: Page, title: string) {
+      await page.goto("/");
+      await click(page, "Host · " + title);
+      await click(page, "I saved");
+    }
+    await host(old, tower.title);
+    await editor.goto("/admin");
+    await editor.getByLabel("Staff email").fill(email);
+    await editor.getByLabel("Password").fill(password);
+    await click(editor, "Sign in");
+    const status = editor.getByRole("status");
+    await expect(status).toHaveText("Signed in.");
+    const updated = {
+      ...tower,
+      title: "Workshop revision",
+      version: "workshop-2",
+    };
+    await editor
+      .getByLabel("Adventure JSON")
+      .setInputFiles({
+        name: "revision.json",
+        mimeType: "application/json",
+        buffer: Buffer.from(JSON.stringify(updated)),
+      });
+    await click(editor, "Validate and run");
+    await expect(status).toContainText("Draft saved");
+    await editor.getByLabel("Preset version").fill("workshop-2");
+    await editor.getByLabel("Minimum guests").fill("3");
+    await click(editor, "Save preset");
+    await expect(status).toHaveText("Preset saved.");
+    for (const kind of ["campaign", "preset"])
+      await editor
+        .locator('select[name="' + kind + '"]')
+        .selectOption({ index: 1 });
+    const request = editor.waitForRequest(
+      (r) =>
+        r.url().endsWith("/api/v1/admin") &&
+        r.postDataJSON().type === "publish",
+    );
+    await click(editor, "Publish selection");
+    await expect(status).toContainText("Published");
+    const original = await request;
+    await host(recent, updated.title);
+    const list = await (await post(original, { type: "list" })).json();
+    const expected = list.releases.find(
+      (r: { current: boolean }) => r.current,
+    ).id;
+    const race = await Promise.all(
+      [1, 2].map(() =>
+        post(original, {
+          ...original.postDataJSON(),
+          expected,
+          requestId: crypto.randomUUID(),
+        }),
+      ),
+    );
+    expect(race.map((r) => r.status()).sort()).toEqual([200, 409]);
+    await click(editor, "Refresh");
+    await expect(status).toHaveText("Updated.");
+    await editor.getByRole("button", { name: "Restore" }).last().click();
+    await expect(status).toContainText("Restored");
+    await owner`update dungeon.staff_roles set active=false where user_id=${user.id}`;
+    expect((await post(original, { type: "list" })).status()).toBe(403);
+    await stop();
+    stop = await boot(baseURL!);
+    for (const [page, title, min] of [
+      [old, tower.title, 2],
+      [recent, updated.title, 3],
+    ] as const) {
+      await page.goto("/");
+      await expect(
+        page.getByRole("button", { name: "Host · " + tower.title }),
+      ).toBeVisible();
+      await click(page, "Resume last room");
+      await expect(page.getByRole("heading", { name: title })).toBeVisible();
+      await expect(
+        page.getByText("At least " + min + " guests", { exact: false }),
+      ).toBeVisible();
+    }
+  } finally {
+    await owner.end();
+    await Promise.all([editor, old, recent].map((page) => page.close()));
+    await stop();
+  }
+});
