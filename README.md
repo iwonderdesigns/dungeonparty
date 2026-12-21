@@ -1,6 +1,6 @@
 # Dungeon Party
 
-A cooperative pixel-art RPG for 3–6 remote coworkers and one human game master. Join from a browser, pick a hero and play over an existing call. Aim for five-minute onboarding and a 45-minute adventure. No acting, RPG background or player signup required.
+A cooperative pixel-art RPG for 1–6 remote players and one human game master. Join from a browser, pick a hero and play over an existing call. Aim for five-minute onboarding and a 45-minute adventure. No acting, RPG background or player signup required.
 
 **[Implementation roadmap](plans/architecture/build.md) · Milestone 5** adds [a playable starter campaign](plans/09-starter-campaign.md) alongside the two original one-encounter examples. The hosted Supabase project is reserved for production. No campaign is published and no human playtest has taken place.
 
@@ -17,7 +17,7 @@ A cooperative pixel-art RPG for 3–6 remote coworkers and one human game master
 
 For a single development process without Docker, enable `ENABLE_LOCAL_FIXTURES=1` and `ENABLE_SHARED_PRACTICE=1` in ignored `.env.local`. Set `RECOVERY_VERIFIER_KEY` once with a fresh value from `openssl rand -hex 32`. Leave `ENABLE_LOCAL_ROOMS` off. Run `bun run dev`. Use only sample data and restrict tunnel access to trusted testers.
 
-Open the site at the address players will use. Host Copperbell, save your private return code off screen, then use **Copy invite link**. The invitation lasts one hour or until start. The same tab remembers the invitation through reload. Each player joins from a separate browser profile, saves a private code, names a hero, reviews their class and readies up. The DM starts once all 3–6 players are ready. Use **Resume last room** on the original device or a private code in a new profile. Solo rehearsal is available below the room controls.
+Open the site at the address players will use. Host Copperbell, save your private return code off screen, then use **Copy invite link**. The invitation lasts one hour or until start. The same tab remembers the invitation through reload. Each player joins from a separate browser profile, saves a private code, names a hero, reviews their class and readies up. The DM starts once at least one player joins and everyone is ready. Use **Resume last room** on the original device or a private code in a new profile. Solo rehearsal is available below the room controls.
 
 This mode uses an HttpOnly cookie per browser and checks for updates every 1.5 seconds. Embedded Postgres stores practice rooms in ignored `.practice-db/`, seeded on first use. Keep the key and directory private and stable. Use a separate clean checkout for `TEST_SHARED=1 bunx playwright test`. Production disables both practice modes.
 
@@ -61,8 +61,8 @@ where id = '<local-account-uuid>' and not is_anonymous and email_confirmed_at is
 ```
 
 - An **author** imports a JSON file from `plans/architecture/examples/`. The workshop validates references and simulates two sample routes. A successful run does not establish that every branch is solvable.
-- A **designer** saves a versioned minimum of 2–6 guests. This practice setting defaults to two for seeded rooms. The live party requirement remains 3–6.
-- A **publisher** selects both drafts. Use a fresh version when changing a document. Publish, reload the practice lobby and host a new room. Restore a previous release to change the default for future rooms. Existing rooms retain their original adventure and rules. Solo examples remain fixed. Campaigns with hero selection require at least three guests even on the default preset.
+- A **designer** saves a versioned minimum of 1–6 guests. Seeded campaigns default to one player. Short examples still require at least two.
+- A **publisher** selects both drafts. Use a fresh version when changing a document. Publish, reload the practice lobby and host a new room. Restore a previous release to change the default for future rooms. Existing rooms retain their original adventure and rules. Solo examples remain fixed.
 
 Run `bun run test:publishing` without external services. It creates an in-memory PGlite instance, applies the migrations with stub Auth and Realtime schema dependencies, then tests publication and room pins with the app database role. It does not exercise Supabase sign-in or concurrent connections.
 

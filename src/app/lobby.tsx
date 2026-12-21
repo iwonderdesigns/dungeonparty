@@ -60,7 +60,9 @@ export function Lobby({
     <div className="lobby">
       <h1>{view.title}</h1>
       <p>
-        At least {minimumGuests} guests are needed to start.{" "}
+        {minimumGuests === 1
+          ? "You need one player and a game master to start."
+          : `At least ${minimumGuests} guests are needed to start.`}{" "}
         {party
           ? "Everyone must ready their hero."
           : "This short adventure has no character sheets. Joining means you’re ready."}

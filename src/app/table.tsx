@@ -240,7 +240,8 @@ export function Scene({
         {party && !view.terminal && (
           <div className="mb-6 border-y border-[#524e69] py-4">
             <small>
-              Party · {party.heroes.length} seats{" "}
+              Party · {party.heroes.length}{" "}
+              {party.heroes.length === 1 ? "seat" : "seats"}{" "}
               {party.seat !== undefined && party.seat >= 0
                 ? `· You are hero ${party.seat + 1}`
                 : ""}

@@ -3,14 +3,14 @@ import type { Campaign } from "../../engine/content";
 import { initial, project, resolve } from "../../engine/game";
 
 export const practiceRules = z.strictObject({
-  minimumGuests: z.int().min(2).max(6).default(2),
+  minimumGuests: z.int().min(1).max(6).default(1),
 });
 export const preset = z.strictObject({
   version: z
     .string()
     .regex(/^[a-zA-Z0-9_-][a-zA-Z0-9_.-]{0,63}$/)
     .refine((v) => v !== "practice-v1"),
-  minimumGuests: z.int().min(2).max(6),
+  minimumGuests: z.int().min(1).max(6),
 });
 
 // Both bots see only the choices projected for their roles. Fork the same

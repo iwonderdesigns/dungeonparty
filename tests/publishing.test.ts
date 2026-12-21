@@ -35,7 +35,7 @@ it("rejects privileged fields, reserved presets and invalid guest limits", () =>
   expect(
     staffCommand.safeParse({ type: "list", role: "publisher" }).success,
   ).toBe(false);
-  for (const value of [1, 7, 2.5, "3"])
+  for (const value of [0, 7, 2.5, "3"])
     expect(() =>
       validateDraft("preset", { version: "v2", minimumGuests: value }),
     ).toThrow();

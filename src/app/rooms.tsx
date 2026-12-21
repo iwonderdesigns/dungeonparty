@@ -297,7 +297,8 @@ export default function Rooms({
                 <div className="flex flex-wrap justify-between items-center">
                   <small>
                     {view.role === "dm" ? "Game master" : "Guest"} ·{" "}
-                    {view.guests} guests · {status}
+                    {view.guests} {view.guests === 1 ? "guest" : "guests"} ·{" "}
+                    {status}
                   </small>
                   <button
                     onClick={() =>

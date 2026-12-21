@@ -3,6 +3,7 @@ Keep entries tied to a step. Label each as proposal, walkthrough, playtest obser
 
 | Step | Evidence | Finding | Next check |
 |---|---|---|---|
+| Lobby | Decision | Allow one ready hero plus a DM in campaign rooms. | Check encounter difficulty in a two-person playtest. |
 | Lobby | Walkthrough | Switching roles in solo obscured how separate players join. Shared campaigns now collect heroes and readiness before the DM starts. | Time invitation through first proposal with a real group. |
 | 01 | Scripted bridge | One archer hit left the wizard at 2/7. A maximum normal hit could down them. | Compare 7 HP, 9 HP and a defensive reaction. |
 | 01 | Scripted bridge | One heal erased the full hit. Flame Burst removed one enemy and nearly finished another. | Compare parties with zero, one and two healers and vary enemy spacing. |

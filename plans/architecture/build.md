@@ -2,7 +2,7 @@
 
 ## Milestone 6 · local release QA in progress
 
-See [shared rehearsal](../../README.md#host-a-shared-rehearsal) for the opt-in, single-process development lobby. Both multiplayer modes use the same locked room commands and guest projections. The DM can review private opening notes and inspect ready heroes. Existing active rooms keep their original recruitment flow.
+See [shared rehearsal](../../README.md#host-a-shared-rehearsal) for the opt-in, single-process development lobby. One ready player plus the DM can start a seeded campaign. Higher published minimums still apply. Both multiplayer modes use the same locked room commands and guest projections. The DM can review private opening notes and inspect ready heroes. Existing active rooms keep their original recruitment flow.
 
 Copperbell 1.3.0 adds the opening illustration to the solo and newly seeded campaign. Copperbell 1.2.0 added a private DM guide with conditional clue status, proposal-linked prompts and outcome previews. Only current-scene guidance is projected to the DM. The previous revision added authored scene locations, goals, action hints and private DM guidance. Solo uses the new file directly. New databases seed it by default. In an existing local catalog, import and publish the revised JSON through the workshop for new rooms. Seeding deliberately leaves an existing default and old room pins alone. Legacy saves start recording from their current location. The snapshot keeps the latest 100 visits and 256 resolved events, shared between guest and DM. Reset clears both. No database migration is needed.
 

@@ -40,7 +40,7 @@ function table(size: number) {
     );
   }
   function advance() {
-    const exit = project(pkg, state, "dm", seq).exits[0];
+    const exit = project(pkg, state, "dm", seq, { size }).exits[0];
     move("dm", { type: "advance", exit: exit.index });
   }
   function resume() {
@@ -63,11 +63,11 @@ function table(size: number) {
       return state;
     },
     get view() {
-      return project(pkg, state, "guest", seq);
+      return project(pkg, state, "guest", seq, { size });
     },
   };
 }
-for (const size of [3, 6]) {
+for (const size of [1, 3, 6]) {
   it(size + " heroes resume at 3/1 and keep all promises", () => {
     const t = table(size);
     t.act("trade");
@@ -111,7 +111,7 @@ for (const size of [3, 6]) {
     const t = table(size);
     t.act("lift", false);
     t.advance();
-    t.move("guest", { type: "help", index: 1 }, true, 1);
+    if (size > 1) t.move("guest", { type: "help", index: 1 }, true, 1);
     for (let i = 0; i < 3; i++) t.act("job" + i, false);
     expect(t.state.facts.late).toBe(true);
     t.advance();
@@ -155,7 +155,7 @@ for (const size of [3, 6]) {
                 "guest",
                 { type: "battle", choice: "objective" },
                 true,
-                (actor + 1) % size,
+                size === 1 ? 1 : (actor + 1) % size,
               ),
             ).toThrow();
             t.move("guest", { type: "battle", choice: "move1" }, true, actor);

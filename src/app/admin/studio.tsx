@@ -207,9 +207,9 @@ export default function Studio() {
                       className={input}
                       name="minimum"
                       type="number"
-                      min={2}
+                      min={1}
                       max={6}
-                      defaultValue={2}
+                      defaultValue={1}
                       required
                     />
                   </label>

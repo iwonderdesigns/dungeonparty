@@ -176,7 +176,7 @@ try {
     type: "draft",
     requestId: preset,
     kind: "preset",
-    document: { version: "full", minimumGuests: 2 },
+    document: { version: "full", minimumGuests: 1 },
   });
   await run(3, {
     type: "publish",
@@ -199,7 +199,7 @@ try {
   for (const n of [5, 6, 1])
     await admit(subject(n), uuid(), { type: "join", invite, secret: code(48) });
   const lobby = await readRoom(subject(4), room);
-  assert.equal(lobby.minimumGuests, 3);
+  assert.equal(lobby.minimumGuests, 1);
   assert.ok(lobby.lobby?.prep);
   assert.equal((await readRoom(subject(1), room)).lobby?.prep, undefined);
   const start = { type: "start", observedSeq: "3", commandId: uuid() } as const;

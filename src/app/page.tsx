@@ -30,7 +30,7 @@ export default async function Home() {
           practice
           catalog={catalog
             .filter((c) => c.party)
-            .map(({ id, title }) => ({ id, title, minimum: 3 }))}
+            .map(({ id, title }) => ({ id, title, minimum: 1 }))}
           solo={
             <details className="mt-6">
               <summary className="cursor-pointer">

@@ -82,7 +82,7 @@ async function throttle(subject: string) {
 export async function publishedCatalog() {
   const rows = await store().execute(
     sql`select c.slug,r.manifest->>'title' as title,
-       greatest(case when r.manifest ? 'heroes' then 3 else 2 end,
+       greatest(case when r.manifest ? 'heroes' then 1 else 2 end,
          (p.effective_rules->>'minimumGuests')::int) as minimum
        from dungeon.campaigns c join dungeon.campaign_revisions r on r.id=c.current_revision
        left join dungeon.releases l on l.id=c.current_release
@@ -243,7 +243,7 @@ async function member(tx: Tx, roomId: string, subject: string, write: boolean) {
     seq: String(row.seq),
     guests: Number(row.guests),
     minimumGuests: Math.max(
-      pkg.heroes ? 3 : 2,
+      pkg.heroes ? 1 : 2,
       practiceRules.parse(row.effective_rules).minimumGuests,
     ),
     phase: row.phase as RoomVersion["phase"],
