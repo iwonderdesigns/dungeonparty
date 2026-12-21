@@ -356,13 +356,11 @@ test("workshop publishes once, restores and revokes staff access", async ({
       title: "Workshop revision",
       version: "workshop-2",
     };
-    await editor
-      .getByLabel("Adventure JSON")
-      .setInputFiles({
-        name: "revision.json",
-        mimeType: "application/json",
-        buffer: Buffer.from(JSON.stringify(updated)),
-      });
+    await editor.getByLabel("Adventure JSON").setInputFiles({
+      name: "revision.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(JSON.stringify(updated)),
+    });
     await click(editor, "Validate and run");
     await expect(status).toContainText("Draft saved");
     await editor.getByLabel("Preset version").fill("workshop-2");
@@ -398,7 +396,11 @@ test("workshop publishes once, restores and revokes staff access", async ({
     expect(race.map((r) => r.status()).sort()).toEqual([200, 409]);
     await click(editor, "Refresh");
     await expect(status).toHaveText("Updated.");
-    await editor.getByRole("button", { name: "Restore" }).last().click();
+    await editor
+      .getByRole("button", {
+        name: `Restore ${tower.id} ${tower.version} with practice-v1`,
+      })
+      .click();
     await expect(status).toContainText("Restored");
     await owner`update dungeon.staff_roles set active=false where user_id=${user.id}`;
     expect((await post(original, { type: "list" })).status()).toBe(403);

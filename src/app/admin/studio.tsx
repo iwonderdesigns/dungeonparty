@@ -271,6 +271,7 @@ export default function Studio() {
                       ? " · Current"
                       : has("publisher") && (
                           <button
+                            aria-label={`Restore ${r.slug} ${r.version} with ${r.preset}`}
                             onClick={() =>
                               run(async () => {
                                 await post({
