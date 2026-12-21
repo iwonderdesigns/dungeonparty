@@ -88,6 +88,13 @@ test("shared practice joins from a link and starts across four profiles", async 
       });
       await expect(page.getByText(/Switch to/)).toHaveCount(0);
     }
+    for (const page of pages) {
+      await expect(
+        page
+          .getByRole("navigation", { name: "Adventure tools" })
+          .getByRole("region", { name: "Party inventory" }),
+      ).toContainText("Bread crust");
+    }
     const [leader, support] = guests;
     await expect(
       support

@@ -3,6 +3,7 @@ Keep entries tied to a step. Label each as proposal, walkthrough, playtest obser
 
 | Step | Evidence | Finding | Next check |
 |---|---|---|---|
+| Inventory | Walkthrough | The inline pack label looked unrelated to the scene. Keep shared items in the Field guide and give the starting bread crust a readable name. | Check that players notice when items change. |
 | Player layout | Walkthrough | Hero editing and seat recovery were scattered through the lobby. The player sidebar now keeps both beside the character sheet. | Check sidebar access with a long name and enlarged text. |
 | Outcomes | Walkthrough | The unlabeled last move looked like part of the roster. Show the actor, action and result with the scene narration. | Check a player can identify the most recent decision before moving on. |
 | Scene guide | Walkthrough | A separate list obscured the connection between the fiddler’s question and the promise to investigate. Group moves with their prompts and keep reference tools in the desktop margin. | Check a move linked to multiple clues at the crossing. |

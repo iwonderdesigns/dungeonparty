@@ -4,7 +4,7 @@
 
 The solo chooser labels a campaign separately from the short examples. The practice lobby displays the guest range for the current published preset. The DM starts the room once the required guests join. In a campaign each guest recruits their own hero. A silent participant can lead, help, propose, or leave a decision to someone else. Solo rehearsal uses a role switch, while durable practice gets the viewer's role from the server.
 
-Keep the current goal, pack, role, party and eligible actions in reading order. Announce a confirmed check with its dice and result. Show a textual pulse warning, initiative and numbered enemies. Show only the current actor's legal moves. A DM sees private narration, proposals, exit choices and enemy actions. Staff tools use a separate login and never provide room access.
+Keep the current goal, role, party and eligible actions in reading order. Shared party inventory appears in the Field guide, separate from personal equipment. Announce a confirmed check with its dice and result. Show a textual pulse warning, initiative and numbered enemies. Show only the current actor's legal moves. A DM sees private narration, proposals, exit choices and enemy actions. Staff tools use a separate login and never provide room access.
 
 ## Player sidebar
 

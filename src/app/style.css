@@ -689,3 +689,29 @@ main:has(.player-sidebar) {
     margin-top: 20px;
   }
 }
+.inventory {
+  grid-column: 1/-1;
+  margin-top: 8px;
+  padding-top: 14px;
+  border-top: 1px solid #514760;
+}
+.inventory small {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.inventory ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.inventory li {
+  padding: 4px 10px;
+  background: #19182c;
+  border: 1px solid #514760;
+  color: #ffe1a9;
+}
+.inventory li::first-letter {
+  text-transform: uppercase;
+}

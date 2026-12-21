@@ -205,7 +205,9 @@ for (const pkg of [tower, train])
         await p.getByRole("tab", { name: "Resume" }).click();
         await click(p, "Resume last");
         await expect(
-          p.getByText("Party pack · " + pkg.items[0], { exact: true }),
+          p
+            .getByRole("region", { name: "Party inventory" })
+            .getByText(pkg.items[0], { exact: true }),
         ).toBeVisible();
       }
       async function claim(page: Page) {
@@ -225,7 +227,9 @@ for (const pkg of [tower, train])
       expect(rotated !== secret).toBeTruthy();
       await click(replacement, "I saved");
       await expect(
-        replacement.getByText("Party pack · " + pkg.items[0]),
+        replacement
+          .getByRole("region", { name: "Party inventory" })
+          .getByText(pkg.items[0]),
       ).toBeVisible();
       expect((await post(result.request())).status()).toBe(200);
       expect(
@@ -288,7 +292,11 @@ for (const pkg of [tower, train])
       });
       await click(dm, "Refresh room");
       await click(dm, "Resume game");
-      await expect(dm.getByText("Party pack · " + pkg.items[0])).toBeVisible();
+      await expect(
+        dm
+          .getByRole("region", { name: "Party inventory" })
+          .getByText(pkg.items[0]),
+      ).toBeVisible();
       await b.context().setOffline(true);
       await expect(b.getByText(/Connection interrupted/)).toBeVisible();
       await click(dm, "Continue with the item");

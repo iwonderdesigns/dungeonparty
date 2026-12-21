@@ -1,5 +1,6 @@
 "use client";
 import { useRef, useState } from "react";
+import labels from "./item-labels.json";
 import type { HeroSheet, View } from "../contracts/game";
 
 const tabs = ["Map", "Characters", "Action trail"] as const;
@@ -192,7 +193,46 @@ export function Sheet({
     </article>
   );
 }
-function Roster({ party, pack }: Pick<View, "party" | "pack">) {
+const itemNames = new Map(Object.entries(labels));
+function Inventory({ pack }: Pick<View, "pack">) {
+  return (
+    <div
+      className="inventory"
+      role="region"
+      aria-label="Party inventory"
+      aria-live="polite"
+    >
+      <small>
+        <svg
+          aria-hidden="true"
+          width="18"
+          height="18"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinejoin="round"
+        >
+          <path d="M9 6V3h6v3M4 20V10l4-4h8l4 4v10H4zM8 20v-7h8v7M10 16h4" />
+        </svg>
+        Party inventory
+      </small>
+      {pack.length ? (
+        <ul>
+          {pack.map((item) => (
+            <li key={item}>
+              {itemNames.get(item) ??
+                item.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/[-_]/g, " ")}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <div className="text-sm text-[#cfcadd]">Empty</div>
+      )}
+    </div>
+  );
+}
+function Roster({ party }: Pick<View, "party">) {
   const [selected, select] = useState(party?.seat ?? 0);
   const index = party?.sheets[selected]
     ? selected
@@ -222,11 +262,9 @@ function Roster({ party, pack }: Pick<View, "party" | "pack">) {
         <p>
           {party
             ? "Choose a hero in the guest view to open their sheet here."
-            : "This short example uses a shared party pack."}
+            : "This short adventure has no individual character sheets."}
         </p>
       )}
-      <small>Shared pack</small>
-      <p>{pack.join(" · ") || "Empty"}</p>
     </>
   );
 }
@@ -276,6 +314,7 @@ export function FieldGuide({ view }: { view: View }) {
             )}
           </button>
         ))}
+        <Inventory pack={view.pack} />
       </nav>
       <dialog
         ref={dialog}
@@ -304,7 +343,7 @@ export function FieldGuide({ view }: { view: View }) {
             {tab === "Map" ? (
               <Journey route={view.route} />
             ) : tab === "Characters" ? (
-              <Roster party={view.party} pack={view.pack} />
+              <Roster party={view.party} />
             ) : (
               <Trail view={view} />
             )}

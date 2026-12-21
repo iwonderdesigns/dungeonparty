@@ -259,7 +259,6 @@ export function Scene({
             confirm={(proposalId) => act({ type: "confirm", proposalId })}
           />
         )}
-        <p>Party pack · {view.pack.join(", ") || "Empty"}</p>
         {party && !view.terminal && (
           <div
             data-party
