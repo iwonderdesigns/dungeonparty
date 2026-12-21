@@ -5,9 +5,20 @@ test("a party takes the ford, solves the mill and rings the bell", async ({
   page,
 }) => {
   test.setTimeout(75000);
+  const script = page.waitForResponse(
+    (r) =>
+      r.request().resourceType() === "script" &&
+      r.url().includes("/_next/static/chunks/"),
+  );
   await page.goto("/");
+  expect((await script).headers()["cache-control"]).toContain("no-store");
   const click = (name: string) => page.getByRole("button", { name }).click();
   await click(story.title);
+  for (const card of story.heroes) {
+    await expect(
+      page.getByRole("button", { name: card.name + " ·" }),
+    ).toBeVisible();
+  }
   for (const card of story.heroes.slice(0, 3)) await click(card.name + " ·");
   const propose = async (name: string) => {
     await click("Propose · " + name);
