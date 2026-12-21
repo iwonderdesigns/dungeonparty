@@ -255,3 +255,43 @@ it("projects discovered locations, live character sheets and public outcomes onl
   expect(t.view.history).toEqual([]);
   expect(t.view.party?.sheets).toEqual([]);
 });
+
+it("keeps every inspection and its status private during a pending check and after failure", () => {
+  const t = table(3);
+  t.move("guest", { type: "propose", action: "track" });
+  const dm = project(pkg, t.state, "dm", 5);
+  const points = pkg.scenes[1].dm.discoveries!;
+  expect(dm.discoveries).toHaveLength(points.length);
+  expect(dm.discoveries?.filter((p) => p.related).map((p) => p.title)).toEqual([
+    "Grooves on the sill",
+  ]);
+  expect(dm.ruling?.success).toContain("Dry stepping stones");
+  expect(dm.ruling?.failure).toContain("Rain washes");
+  expect(dm.guide?.length).toBeGreaterThan(1);
+  for (const point of points)
+    for (const text of [point.truth, point.cue, point.trigger])
+      expect(JSON.stringify(t.view)).not.toContain(text);
+  expect(t.view.ruling).toBeUndefined();
+  expect(t.view.discoveries).toBeUndefined();
+  expect(JSON.stringify(t.view)).not.toContain("Dry stepping stones");
+  t.move(
+    "dm",
+    { type: "confirm", proposalId: t.state.pending!.proposalId },
+    false,
+  );
+  expect(project(pkg, t.state, "dm", 6).discoveries?.[0].status).toBe(
+    "Prints washed away",
+  );
+  expect(JSON.stringify(t.view.history)).not.toContain(points[0].truth);
+  expect(t.view.history.at(-1)?.result).toContain("Rain washes");
+});
+it("rejects dangling discovery actions and state conditions", () => {
+  const bad = structuredClone(story);
+  bad.scenes[0].dm.discoveries[0].actions = ["unknown"];
+  expect(() => parseCampaign(bad)).toThrow(/local action/);
+  const other = structuredClone(story);
+  Object.assign(other.scenes[0].dm.discoveries[0].states[0].when, {
+    fact: "undeclared",
+  });
+  expect(() => parseCampaign(other)).toThrow(/declared fact/);
+});

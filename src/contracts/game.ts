@@ -73,6 +73,15 @@ export type View = {
   history: JournalEntry[];
   earlierOmitted: boolean;
   guide?: ActionSummary[];
+  discoveries?: {
+    title: string;
+    cue: string;
+    truth: string;
+    trigger: string;
+    status?: string;
+    related: boolean;
+  }[];
+  ruling?: { success: string; failure?: string };
   title: string;
   role: Role;
   observedSeq: string;

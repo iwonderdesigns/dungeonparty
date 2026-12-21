@@ -55,7 +55,24 @@ const scene = z.strictObject({
     .array(z.strictObject({ requires, text: copy }))
     .max(20)
     .optional(),
-  dm: z.strictObject({ secret: copy.optional() }),
+  dm: z.strictObject({
+    secret: copy.optional(),
+    discoveries: z
+      .array(
+        z.strictObject({
+          title: copy,
+          cue: copy,
+          truth: copy,
+          trigger: copy,
+          actions: z.array(id).max(50),
+          states: z
+            .array(z.strictObject({ when: requires, status: copy }))
+            .max(12),
+        }),
+      )
+      .max(20)
+      .optional(),
+  }),
   terminal: z.boolean().optional(),
   actions: z.array(action).max(50),
   exits: z.array(z.strictObject({ label: copy, to: id, requires })),
@@ -114,6 +131,14 @@ export function parseCampaign(raw: unknown): Campaign {
       if (s.actions.length || s.exits.length)
         throw Error(path + ": clear terminal actions and exits");
       finish.add(s.id);
+    }
+    for (const [index, point] of (s.dm.discoveries ?? []).entries()) {
+      const key = path + ".dm.discoveries." + index;
+      unique(point.actions, key + ".actions");
+      for (const action of point.actions)
+        if (!s.actions.some((a) => a.id === action))
+          throw Error(key + ": reference a local action");
+      for (const status of point.states) check(status.when, key);
     }
     for (const u of s.updates ?? []) check(u.requires, path);
     if (s.challenge) {

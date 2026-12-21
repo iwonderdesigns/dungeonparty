@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "bellbringers",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "title": "Copperbell · The Missing Festival Bell",
   "heroes": [
     {
@@ -183,9 +183,47 @@
   "scenes": [
     {
       "id": "inn",
-      "read": "The Copperbell Inn · Noon\nThe dancers stamp their feet. The fiddler lifts her bow. High in the tower, the bell rope twitches. Nothing rings.",
+      "read": "The Copperbell Inn · Noon\nThe dancers stamp their feet. The fiddler lifts her bow. High in the tower, the bell rope twitches. Nothing rings.\nThe innkeeper stops sweeping. Two long tracks cut through the spilled flour at the foot of the tower stairs.",
       "dm": {
-        "secret": "Let the silence hang for a beat. Ask who looks up and who speaks to the innkeeper. If the group hesitates, have the fiddler point to flour on the stairs. The promise opens the tower. Keep the thief’s identity private."
+        "secret": "Let the silence hang for a beat. Ask who looks up and who speaks to the innkeeper. If the group hesitates, have the fiddler point to flour on the stairs. The promise opens the tower. Keep the thief’s identity private.",
+        "discoveries": [
+          {
+            "title": "Tracks in the flour",
+            "actions": [
+              "ask"
+            ],
+            "cue": "“The broom stops just short of two parallel grooves. Who wants a closer look?”",
+            "truth": "The bell’s rim left the grooves. A young dragon took it for a drinking cup. Let the players wonder what could move something so heavy.",
+            "trigger": "If they ask the innkeeper, confirm to reveal where the trail leads. Keep the dragon for the loft. If they skip this, the tower sill shows the same route.",
+            "states": [
+              {
+                "when": {
+                  "fact": "asked",
+                  "equals": true
+                },
+                "status": "Direction revealed"
+              }
+            ]
+          },
+          {
+            "title": "The silent tower",
+            "actions": [
+              "volunteer"
+            ],
+            "cue": "“The fiddler lowers her bow. Will somebody go up and see what happened?”",
+            "truth": "The rope is intact but the bell is gone. A goose guarding a letter is waiting upstairs.",
+            "trigger": "Once the party promises to investigate, take the stairs. They can still ask the innkeeper before leaving.",
+            "states": [
+              {
+                "when": {
+                  "fact": "promised",
+                  "equals": true
+                },
+                "status": "Stairs open"
+              }
+            ]
+          }
+        ]
       },
       "actions": [
         {
@@ -210,7 +248,7 @@
             "type": "partyConfirmation"
           },
           "successText": "“Two grooves in the flour, all the way to the mill road. Too wide for a cart.”",
-          "hint": "The innkeeper saw marks in the flour. Ask about them before leaving. This costs nothing and is optional."
+          "hint": "The innkeeper has been sweeping around two strange grooves. Ask where they go to get a lead before you commit. No roll or cost."
         },
         {
           "id": "volunteer",
@@ -263,7 +301,102 @@
       "id": "tower",
       "read": "The empty tower\nA goose in a waistcoat guards a folded letter. A coil of rope hangs beside two deep grooves. Below the sill, the mill road winds down to a broken bridge.",
       "dm": {
-        "secret": "Ask what the goose is protecting. The signed letter gets the miller’s help. Only one attempt is possible, so explain the cost of the safe trade first. The bridge remains reachable even if every check fails."
+        "secret": "Ask what the goose is protecting. The signed letter gets the miller’s help. Only one attempt is possible, so explain the cost of the safe trade first. The bridge remains reachable even if every check fails.",
+        "discoveries": [
+          {
+            "title": "Grooves on the sill",
+            "actions": [
+              "track"
+            ],
+            "cue": "“Blue dust clings to the stone. Beyond it the road forks toward the river.”",
+            "truth": "The marks point to the bridge. The finer prints reveal dry stepping stones.",
+            "trigger": "Give the road clue freely. Roll only for the safe path. Failure washes away the prints without closing the route.",
+            "states": [
+              {
+                "when": {
+                  "fact": "tracks",
+                  "equals": true
+                },
+                "status": "Safe path found"
+              },
+              {
+                "when": {
+                  "fact": "inspected",
+                  "equals": true
+                },
+                "status": "Prints washed away"
+              }
+            ]
+          },
+          {
+            "title": "Bent bracket",
+            "actions": [
+              "bracket"
+            ],
+            "cue": "“The iron curls upward. What could lift a bell off its hook?”",
+            "truth": "The upper edge is heat-scarred. The bell was lifted from above. Do not name the dragon yet.",
+            "trigger": "Confirm the inspection. A successful check reveals the heat damage. On failure, point back to the grooves.",
+            "states": [
+              {
+                "when": {
+                  "fact": "heat",
+                  "equals": true
+                },
+                "status": "Heat discovered"
+              },
+              {
+                "when": {
+                  "fact": "studied",
+                  "equals": true
+                },
+                "status": "Soot obscured the mark"
+              }
+            ]
+          },
+          {
+            "title": "Goose and sealed letter",
+            "actions": [
+              "trade",
+              "offer",
+              "lift"
+            ],
+            "cue": "“The goose taps the miller’s seal, then looks pointedly at your crust.”",
+            "truth": "The goose is the transformed apprentice. The signed letter will persuade the miller to explain the winding key. Only ringing the bell breaks the spell.",
+            "trigger": "Let the group choose one approach. Trade safely or risk tearing the paper. Do not reveal the apprentice before the festival.",
+            "states": [
+              {
+                "when": {
+                  "hasItem": "letter"
+                },
+                "status": "Signed letter secured"
+              },
+              {
+                "when": {
+                  "fact": "damaged",
+                  "equals": true
+                },
+                "status": "Only the address survives"
+              }
+            ]
+          },
+          {
+            "title": "The lift rope",
+            "actions": [
+              "borrow"
+            ],
+            "cue": "“Follow the rope past the hook. Where does its other end go?”",
+            "truth": "The rope supports the village lift. It earns a guaranteed crossing point if tied to the center post.",
+            "trigger": "Explain the lift cost before confirming. The rope comes back with the party but the lift stays idle until they return it.",
+            "states": [
+              {
+                "when": {
+                  "hasItem": "rope"
+                },
+                "status": "Lift disabled"
+              }
+            ]
+          }
+        ]
       },
       "actions": [
         {
@@ -382,7 +515,8 @@
           "resolution": {
             "type": "partyConfirmation"
           },
-          "hint": "Give your only crust to the goose. In return you get the signed letter with no roll or risk of tearing it."
+          "hint": "Give your only crust to the goose. In return you get the signed letter with no roll or risk of tearing it.",
+          "successText": "The goose takes the crust and slides the signed letter toward you."
         },
         {
           "id": "offer",
@@ -427,7 +561,8 @@
             }
           ],
           "failureText": "The paper tears. The address still reads Windmill Lane.",
-          "hint": "Persuade the goose to trust you and keep your bread. If you fail, only the address survives."
+          "hint": "Persuade the goose to trust you and keep your bread. If you fail, only the address survives.",
+          "successText": "The goose releases the signed letter. You keep your crust."
         },
         {
           "id": "lift",
@@ -472,7 +607,8 @@
             }
           ],
           "failureText": "The paper tears. The address still reads Windmill Lane.",
-          "hint": "Take the paper while the goose looks away. If it tears you lose the chance to trade or persuade."
+          "hint": "Take the paper while the goose looks away. If it tears you lose the chance to trade or persuade.",
+          "successText": "The goose releases the signed letter. You keep your crust."
         },
         {
           "id": "borrow",
@@ -535,7 +671,104 @@
       "id": "bridge",
       "read": "The broken bridge\nRapids pound the center post. The stall across the river is closing. Win five jobs before three setbacks for a free answer. The ford is always safe.",
       "dm": {
-        "secret": "Point to the basket and ask which handle releases the brake. Sun up and Moon down delivers a kit. Offer the rope before the first roll. Invite a different lead for each job. On the third setback describe the plank breaking and take the ford."
+        "secret": "Point to the basket and ask which handle releases the brake. Sun up and Moon down delivers a kit. Offer the rope before the first roll. Invite a different lead for each job. On the third setback describe the plank breaking and take the ford.",
+        "discoveries": [
+          {
+            "title": "Ferry basket",
+            "actions": [
+              "inspect",
+              "sunUp",
+              "sunDown",
+              "moonUp",
+              "moonDown",
+              "send"
+            ],
+            "cue": "“One handle has a brake symbol. What does the painted diagram tell you?”",
+            "truth": "Sun up and Moon down sends the basket. The kit gives advantage on the gear job unless another hero already helps.",
+            "trigger": "Let them inspect the instructions first. Wrong settings are free to change. The basket is optional.",
+            "states": [
+              {
+                "when": {
+                  "fact": "kit",
+                  "equals": true
+                },
+                "status": "Kit ready"
+              },
+              {
+                "when": {
+                  "fact": "sent",
+                  "equals": true
+                },
+                "status": "Kit used"
+              },
+              {
+                "when": {
+                  "fact": "diagram",
+                  "equals": true
+                },
+                "status": "Instructions read"
+              }
+            ]
+          },
+          {
+            "title": "Crossing advantages",
+            "actions": [
+              "rig",
+              "job0",
+              "job3"
+            ],
+            "cue": "“Who can anchor the line? Who remembers the stones below the sill?”",
+            "truth": "Rigging the rope gives one progress without a roll. Tracks help navigation. Gear repair can consume the kit. Help never stacks with either benefit.",
+            "trigger": "Offer the rope before navigation. Check the move list for the lead’s current dice and rotate leads between jobs.",
+            "states": [
+              {
+                "when": {
+                  "fact": "rigged",
+                  "equals": true
+                },
+                "status": "Rope anchored"
+              },
+              {
+                "when": {
+                  "hasItem": "rope"
+                },
+                "status": "Rope available"
+              }
+            ]
+          },
+          {
+            "title": "The closing stall",
+            "actions": [
+              "job0",
+              "job1",
+              "job2",
+              "job3",
+              "job4",
+              "job5",
+              "job6",
+              "job7"
+            ],
+            "cue": "“Across the water a vendor is folding an awning. Is it worth hurrying?”",
+            "truth": "Five successes earn a free answer. Three setbacks or voluntary retreat take the ford. The vendor loans a tool either way.",
+            "trigger": "At either threshold stop calling for rolls. If they take the ford, mention a chance to help with the awning.",
+            "states": [
+              {
+                "when": {
+                  "fact": "early",
+                  "equals": true
+                },
+                "status": "Free answer earned"
+              },
+              {
+                "when": {
+                  "fact": "late",
+                  "equals": true
+                },
+                "status": "Ford required"
+              }
+            ]
+          }
+        ]
       },
       "actions": [
         {
@@ -1165,7 +1398,63 @@
       "id": "market",
       "read": "The last stall\nA goblin balances a striped awning on one shoulder. “Follow the flour footprints. That mill has been asking for a drink all afternoon.”",
       "dm": {
-        "secret": "Play the vendor in a hurry, counting down from three but never reaching one. Early arrivals get a free answer. Late arrivals can fold the awning instead. Explain all three loans before confirming one. Never charge for directions."
+        "secret": "Play the vendor in a hurry, counting down from three but never reaching one. Early arrivals get a free answer. Late arrivals can fold the awning instead. Explain all three loans before confirming one. Never charge for directions.",
+        "discoveries": [
+          {
+            "title": "The vendor’s tip",
+            "actions": [
+              "fold",
+              "askearly",
+              "askfolded"
+            ],
+            "cue": "“Anything you want to ask before I close up?”",
+            "truth": "A spare copper basin stands by the mill. It will make a perfect replacement cup for the dragon.",
+            "trigger": "Give directions freely. Reveal the basin after a free question or the awning favor. Save its purpose for the loft.",
+            "states": [
+              {
+                "when": {
+                  "fact": "hint",
+                  "equals": true
+                },
+                "status": "Basin mentioned"
+              },
+              {
+                "when": {
+                  "fact": "folded",
+                  "equals": true
+                },
+                "status": "Favor completed"
+              },
+              {
+                "when": {
+                  "fact": "early",
+                  "equals": true
+                },
+                "status": "Free question available"
+              }
+            ]
+          },
+          {
+            "title": "The loan",
+            "actions": [
+              "wedge",
+              "wax",
+              "whistle"
+            ],
+            "cue": "“One tool for the lot of you. What do you expect to find inside?”",
+            "truth": "Wedge disables every pulse, wax bypasses the patrol and whistle draws the brooms. None is required.",
+            "trigger": "Confirm only one loan. Remind the party to bring back the tool or its tin.",
+            "states": [
+              {
+                "when": {
+                  "fact": "loan",
+                  "equals": true
+                },
+                "status": "Loan taken"
+              }
+            ]
+          }
+        ]
       },
       "actions": [
         {
@@ -1221,7 +1510,8 @@
           "resolution": {
             "type": "partyConfirmation"
           },
-          "hint": "Use your free question to learn what the vendor noticed by the mill."
+          "hint": "Use your free question to learn what the vendor noticed by the mill.",
+          "successText": "“Try the spare basin by the mill door. Big enough for a whole bath!”"
         },
         {
           "id": "askfolded",
@@ -1248,7 +1538,8 @@
           "resolution": {
             "type": "partyConfirmation"
           },
-          "hint": "The vendor owes you an answer for helping. Ask about the mill."
+          "hint": "The vendor owes you an answer for helping. Ask about the mill.",
+          "successText": "“Try the spare basin by the mill door. Big enough for a whole bath!”"
         },
         {
           "id": "wedge",
@@ -1381,7 +1672,92 @@
       "id": "mill",
       "read": "The clockwork mill\nA copper basin rattles beside the entrance. A winding key turns on the keeper’s back at the wheel. The belt flashes just before it sweeps the wheel toward the hopper.",
       "dm": {
-        "secret": "Show the entrance, wheel and hopper in that order. Let one hero hold the lever while another reaches the key. In combat, moving to the wheel and pulling the key stops every guard. On defeat the miller rescues the party in exchange for cleanup."
+        "secret": "Show the entrance, wheel and hopper in that order. Let one hero hold the lever while another reaches the key. In combat, moving to the wheel and pulling the key stops every guard. On defeat the miller rescues the party in exchange for cleanup.",
+        "discoveries": [
+          {
+            "title": "Miller and winding key",
+            "actions": [
+              "deliver",
+              "lever",
+              "key",
+              "slip"
+            ],
+            "cue": "“Watch the wheel when the lever moves. What comes within reach?”",
+            "truth": "The miller will explain the key for a signed letter. Holding the lever then pulling the key is safe even without a letter. Wax offers another shortcut.",
+            "trigger": "On delivery give the hint. If no letter is available, describe the key pausing as the belt slows.",
+            "states": [
+              {
+                "when": {
+                  "fact": "clear",
+                  "equals": true
+                },
+                "status": "Machinery stopped"
+              },
+              {
+                "when": {
+                  "fact": "rescued",
+                  "equals": true
+                },
+                "status": "Power cut"
+              },
+              {
+                "when": {
+                  "fact": "held",
+                  "equals": true
+                },
+                "status": "Key within reach"
+              },
+              {
+                "when": {
+                  "fact": "delivered",
+                  "equals": true
+                },
+                "status": "Miller consulted"
+              }
+            ]
+          },
+          {
+            "title": "The patrol",
+            "actions": [
+              "fight"
+            ],
+            "cue": "“A key turns between the keeper’s shoulders. Must you defeat every guard?”",
+            "truth": "One hero can move to the wheel and pull the key. At round end the active belt pushes everyone at the wheel to the hopper.",
+            "trigger": "State the objective before initiative. On a wipe the miller rescues the party at one HP each and asks for cleanup.",
+            "states": [
+              {
+                "when": {
+                  "fact": "rescued",
+                  "equals": true
+                },
+                "status": "Cleanup owed"
+              },
+              {
+                "when": {
+                  "fact": "clear",
+                  "equals": true
+                },
+                "status": "Patrol bypassed or defeated"
+              }
+            ]
+          },
+          {
+            "title": "The copper basin",
+            "actions": [],
+            "cue": "“A dented basin big enough for a bath rattles beside the door.”",
+            "truth": "This is the guaranteed solution to the dragon’s problem. No item collection or vendor tip is required.",
+            "trigger": "Mention the basin before the stairs, especially if the group missed the market hint.",
+            "states": [
+              {
+                "when": {
+                  "fact": "hint",
+                  "equals": true
+                },
+                "status": "Vendor gave a hint"
+              }
+            ]
+          }
+        ]
       },
       "actions": [
         {
@@ -1677,7 +2053,34 @@
       "id": "loft",
       "read": "The loft\nA young dragon cradles the missing bell. “Do you have any idea how hard it is to find a cup my size?”",
       "dm": {
-        "secret": "Give the dragon a very dignified voice and a very small sip. Ask what it could drink from instead. A failed pitch leaves the basin trade available. Pause here if the party wants to think."
+        "secret": "Give the dragon a very dignified voice and a very small sip. Ask what it could drink from instead. A failed pitch leaves the basin trade available. Pause here if the party wants to think.",
+        "discoveries": [
+          {
+            "title": "A thirsty dragon",
+            "actions": [
+              "basin",
+              "bargain"
+            ],
+            "cue": "“How would you feel if someone took away your only cup?”",
+            "truth": "The dragon wants a drink, not the bell. The basin is a guaranteed trade. A promise requires persuasion.",
+            "trigger": "If persuasion fails, suggest carrying the basin up. If they refuse both, leave the goal unresolved.",
+            "states": [
+              {
+                "when": {
+                  "hasItem": "bell"
+                },
+                "status": "Bell recovered"
+              },
+              {
+                "when": {
+                  "fact": "refused",
+                  "equals": true
+                },
+                "status": "Basin requested"
+              }
+            ]
+          }
+        ]
       },
       "actions": [
         {
@@ -1771,7 +2174,32 @@
       "id": "home",
       "read": "Sunset at the inn\nThe fiddler is still waiting. Before the first chime, there is time to keep your promises.",
       "dm": {
-        "secret": "Read the open obligations aloud. Let the party decide whether to spend time on them. Ringing ends the adventure and reveals the apprentice. Keep that surprise until the chime."
+        "secret": "Read the open obligations aloud. Let the party decide whether to spend time on them. Ringing ends the adventure and reveals the apprentice. Keep that surprise until the chime.",
+        "discoveries": [
+          {
+            "title": "The return journey",
+            "actions": [
+              "returnRope",
+              "returnwedge",
+              "returnwax",
+              "returnwhistle",
+              "clean",
+              "post"
+            ],
+            "cue": "“Who is still waiting for something you promised?”",
+            "truth": "The lift, vendor, letter and cleanup are independent. The visible moves show exactly what remains.",
+            "trigger": "Let players settle each promise or go straight to the celebration. Ringing ends play.",
+            "states": []
+          },
+          {
+            "title": "The first chime",
+            "actions": [],
+            "cue": "“A waistcoated goose squeezes through the dancers. Who rings the bell?”",
+            "truth": "The goose is the apprentice. The chime breaks the spell.",
+            "trigger": "Keep the transformation secret until you select the festival exit.",
+            "states": []
+          }
+        ]
       },
       "actions": [
         {
@@ -1948,7 +2376,17 @@
       "id": "festival",
       "read": "The festival\nAt the first chime, the goose spins into a startled apprentice. The dancers cheer. Above the rooftops, a very large cup clinks against a chimney.\nParty title earned · Bellbringers",
       "dm": {
-        "secret": "Invite each player to share a favorite moment or pass. Read the outstanding promises as hooks for another visit."
+        "secret": "Invite each player to share a favorite moment or pass. Read the outstanding promises as hooks for another visit.",
+        "discoveries": [
+          {
+            "title": "The apprentice",
+            "actions": [],
+            "cue": "“The apprentice looks down at two hands where wings used to be. Who do they thank first?”",
+            "truth": "The chime restored the apprentice. The title is earned even with promises outstanding.",
+            "trigger": "Read the actual outstanding obligations and invite each player to name a favorite moment or pass.",
+            "states": []
+          }
+        ]
       },
       "actions": [],
       "exits": [],

@@ -286,3 +286,65 @@ aside summary {
     font-size: 14px;
   }
 }
+.dm-guide {
+  padding: clamp(14px, 3vw, 24px);
+  background: #302842;
+}
+.dm-guide h2 {
+  font: bold 1.4rem/1.25 Georgia;
+  margin: 0.5rem 0 1rem;
+}
+.dm-guide p {
+  color: #eee8fa;
+}
+.dm-guide dt {
+  font: 700 0.78rem/1.4 monospace;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  margin-top: 0.9rem;
+  color: #d9b7ff;
+}
+.dm-guide dd {
+  margin: 0.25rem 0 0.6rem;
+}
+.dm-guide .dm-cue {
+  font: 1.2rem/1.45 Georgia;
+  color: #ffedc7;
+}
+.dm-ruling,
+.discovery {
+  background: #1d1a31;
+  padding: 0 1rem;
+  margin-top: 0.65rem;
+  border: 1px solid #655878;
+}
+.dm-ruling {
+  border-color: #ffcf79;
+  padding-top: 1rem;
+}
+.dm-ruling button {
+  scroll-margin-block-start: min(60vh, 24rem);
+}
+.dm-ruling dt,
+.discovery dt:first-child {
+  color: #8ee3cc;
+}
+.discovery summary {
+  padding: 14px 0;
+  font-weight: 700;
+}
+.discovery summary span {
+  display: inline-block;
+  font: 600 0.8rem system-ui;
+  color: #8ee3cc;
+  margin-left: 0.6rem;
+}
+.discovery[open] {
+  padding-bottom: 0.5rem;
+}
+.discovery[open] summary {
+  border-bottom: 1px solid #514760;
+}
+.dm-moves {
+  margin-top: 1rem;
+}

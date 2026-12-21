@@ -1,5 +1,6 @@
 "use client";
 import { useState, useRef, useEffect } from "react";
+import { DmGuide } from "./dm-guide";
 import { FieldGuide } from "./field-guide";
 import type { View, Command } from "../contracts/game";
 export type Intent<T = Exclude<Command, { type: "reset" }>> = T extends Command
@@ -216,24 +217,12 @@ export function Scene({
         {view.updates?.map((text, i) => (
           <p key={i}>{text}</p>
         ))}
-        {dm && (view.note || !!view.guide?.length) && (
-          <aside>
-            {view.note && <div>DM only · {view.note}</div>}
-            {!!view.guide?.length && (
-              <details>
-                <summary>
-                  Available moves and stakes ({view.guide.length})
-                </summary>
-                {view.guide.map((a) => (
-                  <div className="move-notes" key={a.id}>
-                    <b>{a.label}</b>
-                    {a.hint && <div>{a.hint}</div>}
-                    {a.check && <small>{a.check}</small>}
-                  </div>
-                ))}
-              </details>
-            )}
-          </aside>
+        {dm && (
+          <DmGuide
+            key={view.sceneVisit}
+            view={view}
+            confirm={(proposalId) => act({ type: "confirm", proposalId })}
+          />
         )}
         <p>Party pack · {view.pack.join(", ") || "Empty"}</p>
         {party && !view.terminal && (
@@ -361,23 +350,19 @@ export function Scene({
           <strong>Rehearsal complete</strong>
         ) : (
           <>
-            {pending && (
+            {pending && !dm && (
               <div className="move-notes">
                 <b>Awaiting confirmation · {pending.label}</b>
                 {pending.hint && <p>{pending.hint}</p>}
+                {party && (
+                  <p>
+                    {party.seat === undefined
+                      ? "Switch to DM to review the scene guide and confirm this move."
+                      : "The game master is reviewing this move."}
+                  </p>
+                )}
                 {pending.check && <small>{pending.check}</small>}
               </div>
-            )}
-            {pending && dm && (
-              <button
-                data-confirm
-                className="choice"
-                onClick={() =>
-                  act({ type: "confirm", proposalId: pending.proposalId })
-                }
-              >
-                Confirm proposal
-              </button>
             )}
             {view.actions.map((a) => (
               <button

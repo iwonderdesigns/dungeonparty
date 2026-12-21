@@ -490,8 +490,34 @@ export function project(
     };
   if (role === "dm") {
     view.note = scene.dm.secret;
-    if (!state.pending && !p?.combat && (!p || view.party?.ready))
-      view.guide = available;
+    // Project the current scene's narration only. Conditions and action links
+    // stay on the server, even when the DM is reviewing a pending proposal.
+    view.discoveries = scene.dm.discoveries?.map(
+      ({ title, cue, truth, trigger, actions, states }) => ({
+        title,
+        cue,
+        truth,
+        trigger,
+        status: states.find((s) => allowed(s.when, state))?.status,
+        related: !!state.pending && actions.includes(state.pending.action),
+      }),
+    );
+    if (!p?.combat) view.guide = available;
+    if (state.pending) {
+      const action = scene.actions.find((a) => a.id === state.pending!.action)!;
+      const challenge = scene.challenge;
+      const job = action.check?.job && challenge;
+      const success =
+        action.successText ??
+        (job
+          ? "Add one progress."
+          : (action.hint ?? "Resolve the proposed move."));
+      const failure = action.check
+        ? (action.failureText ??
+          (job ? "Mark one setback." : "The check fails."))
+        : undefined;
+      view.ruling = { success, failure };
+    }
   }
   return view;
 }

@@ -82,3 +82,41 @@ test("guide follows the party and never exposes future locations", async ({
   await expect(modal.getByText(/fiddler gives you/)).toBeVisible();
   await click("Close");
 });
+
+test("the DM can inspect clues while deciding the innkeeper proposal", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const click = (name: string) => page.getByRole("button", { name }).click();
+  await click(story.title);
+  for (const hero of story.heroes.slice(0, 3)) await click(hero.name + " ·");
+  await expect(page.getByText(/Two long tracks/)).toBeVisible();
+  const point = story.scenes[0].dm.discoveries[0];
+  const ask = story.scenes[0].actions[0];
+  if (!("successText" in ask) || !ask.successText)
+    throw Error("Expected innkeeper dialogue");
+  const reply = ask.successText;
+  const response = page.waitForResponse((r) =>
+    r.url().endsWith("/api/rehearsal"),
+  );
+  await click("Propose · Ask");
+  const guest = await (await response).text();
+  expect(guest).not.toContain(point.truth);
+  expect(guest).not.toContain(reply);
+  await click("Switch to DM");
+  const guide = page.getByRole("complementary", {
+    name: "Private scene guide",
+  });
+  await expect(guide.getByText(point.truth)).toBeVisible();
+  await expect(guide.getByText(reply)).toBeVisible();
+  await guide.getByText("The silent tower", { exact: true }).click();
+  await expect(
+    guide.getByText(story.scenes[0].dm.discoveries[1].cue),
+  ).toBeVisible();
+  await click("Confirm proposal");
+  await expect(guide.getByText("Direction revealed")).toBeVisible();
+  await click("Switch to guest");
+  await expect(guide).toHaveCount(0);
+  await expect(page.getByRole("status")).toContainText(reply);
+  expect(await page.content()).not.toContain(point.truth);
+});
