@@ -6,9 +6,9 @@ The solo chooser labels a campaign separately from the short examples. The pract
 
 Keep the current goal, role, party and eligible actions in reading order. Shared party inventory appears in the Field guide, separate from personal equipment. Announce a confirmed check with its dice and result. Show a textual pulse warning, initiative and numbered enemies. Show only the current actor's legal moves. A DM sees private narration, proposals, exit choices and enemy actions. Staff tools use a separate login and never provide room access.
 
-## Player sidebar
+## Room sidebar
 
-On desktop the player’s character, private return code and Field guide share the right margin. Expand the character to see the full sheet. The pencil reopens creation before play. On smaller screens the card stays in the page flow.
+Players and DMs share a full-width desktop layout. The DM sidebar contains invitations in the lobby, private seat recovery and pause or resume controls during play. Both roles use the same Field guide with shared inventory. On desktop the player’s character, private return code and Field guide share the right margin. Expand the character to see the full sheet. The pencil reopens creation before play. On smaller screens the card stays in the page flow.
 
 ## Shared campaign turns
 

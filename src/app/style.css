@@ -439,7 +439,7 @@ main:has(.scene-art) > .landscape {
   border: 1px solid #746084;
   border-top: 3px solid #dd9aff;
   box-shadow: 0 5px #090917;
-  margin-block: 12px 24px;
+  margin: 0 0 20px;
 }
 .campaign-invite button {
   display: grid;
@@ -459,9 +459,6 @@ main:has(.scene-art) > .landscape {
   background: #19182c;
 }
 @media (min-width: 960px) {
-  main:has(.campaign-invite, .reference-tools) {
-    margin-right: max(248px, calc(50% - 24rem));
-  }
   .guide nav.reference-tools {
     grid-template-columns: 1fr;
     gap: 8px;
@@ -484,12 +481,11 @@ main:has(.scene-art) > .landscape {
   .guide .reference-tools button:hover {
     background: #393553;
   }
-  .campaign-invite,
   .guide nav.reference-tools {
     position: fixed;
     top: 20px;
     right: 20px;
-    width: 228px;
+    width: var(--rail);
     max-height: calc(100dvh - 40px);
     overflow: auto;
     margin: 0;
@@ -627,7 +623,7 @@ body:has(.hero-wizard[open]) {
   flex: none;
   color: #ffce7d;
 }
-.player-sidebar {
+.room-sidebar {
   margin: 14px 0;
 }
 .character-card {
@@ -661,16 +657,16 @@ body:has(.hero-wizard[open]) {
 .character-card .sheet h3 {
   font-size: 1.4rem;
 }
-main:has(.player-sidebar) {
+main:has(.room-sidebar, .reference-tools) {
   max-width: none;
   margin-inline: 0;
 }
 @media (min-width: 960px) {
-  main:has(.player-sidebar) {
+  main:has(.room-sidebar, .reference-tools) {
     --rail: clamp(290px, 25vw, 380px);
     margin-right: calc(var(--rail) + 20px);
   }
-  .player-sidebar {
+  .room-sidebar {
     position: fixed;
     right: 20px;
     top: 20px;
@@ -682,7 +678,7 @@ main:has(.player-sidebar) {
     z-index: 5;
     padding-bottom: 6px;
   }
-  .player-sidebar .guide nav.reference-tools {
+  .room-sidebar .guide nav.reference-tools {
     position: static;
     width: auto;
     max-height: none;

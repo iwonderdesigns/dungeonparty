@@ -16,7 +16,7 @@ test("shared practice joins from a link and starts across four profiles", async 
     const panel = dm.getByRole("complementary", {
       name: "Campaign invitation",
     });
-    await expect(panel).toHaveCSS("position", "fixed");
+    await expect(dm.locator(".room-sidebar")).toHaveCSS("position", "fixed");
     await expect(dm.getByText("1 more player needs to join.")).toBeVisible();
     await dm.context().grantPermissions(["clipboard-read", "clipboard-write"]);
     const invite = await dm.getByTestId("invite").innerText();
@@ -29,7 +29,7 @@ test("shared practice joins from a link and starts across four profiles", async 
     await dm.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
     await expect(panel).toBeInViewport({ ratio: 1 });
     await dm.setViewportSize({ width: 375, height: 720 });
-    await expect(panel).toHaveCSS("position", "static");
+    await expect(dm.locator(".room-sidebar")).toHaveCSS("position", "static");
     expect(
       await dm.evaluate(
         () => document.documentElement.scrollWidth <= window.innerWidth,
@@ -63,7 +63,7 @@ test("shared practice joins from a link and starts across four profiles", async 
       name: "Your character",
     });
     await expect(character.getByText("Save private return code")).toBeVisible();
-    await expect(guests[0].locator(".player-sidebar")).toHaveCSS(
+    await expect(guests[0].locator(".room-sidebar")).toHaveCSS(
       "position",
       "fixed",
     );
@@ -82,6 +82,19 @@ test("shared practice joins from a link and starts across four profiles", async 
     await guests[0].getByRole("button", { name: /Ready up/ }).click();
     await start.click();
     await expect(panel).toHaveCount(0);
+    const dmSidebar = dm.locator(".room-sidebar");
+    await expect(
+      dmSidebar.getByRole("button", { name: "Pause game" }),
+    ).toBeVisible();
+    await expect(dmSidebar.getByText("Save private return code")).toBeVisible();
+    await expect(
+      dmSidebar.getByRole("navigation", { name: "Adventure tools" }),
+    ).toBeVisible();
+    await expect
+      .poll(
+        async () => (await dm.locator("main > section").boundingBox())?.width,
+      )
+      .toBe(scene!.width);
     for (const page of pages) {
       await expect(page.getByText(/Current goal/i)).toBeVisible({
         timeout: 12000,
@@ -98,7 +111,7 @@ test("shared practice joins from a link and starts across four profiles", async 
     const [leader, support] = guests;
     await expect(
       support
-        .locator(".player-sidebar")
+        .locator(".room-sidebar")
         .getByRole("button", { name: "Characters" }),
     ).toBeVisible();
     await expect(
@@ -184,7 +197,7 @@ test("one ready player and the DM can play the opening turn", async ({
       .filter({ hasText: "Ash · Elf Ranger" })
       .click();
     await expect(guest.locator(".sheet dd")).toHaveText(after);
-    await expect(guest.locator(".player-sidebar")).toHaveCSS(
+    await expect(guest.locator(".room-sidebar")).toHaveCSS(
       "position",
       "static",
     );

@@ -1,4 +1,5 @@
 "use client";
+import { FieldGuide } from "./field-guide";
 import { PlayerSidebar } from "./player-sidebar";
 import { Invitation, Lobby, type Setup } from "./lobby";
 import { changed, follow } from "../client/follow";
@@ -207,6 +208,7 @@ export default function Rooms({
     });
   }
   const player = view?.role === "guest" && !!(view.lobby || view.scene?.party);
+  const sidebar = player || view?.role === "dm";
   const recovery = codes && (
     <details className="my-3">
       <summary className="cursor-pointer">Save private return code</summary>
@@ -234,7 +236,7 @@ export default function Rooms({
             {retry.body ? "Retry" : "Refresh"}
           </button>
         )}
-        {!player && recovery}
+        {!sidebar && recovery}
         <fieldset disabled={busy || !!retry}>
           {!view ? (
             <>
@@ -425,14 +427,54 @@ export default function Rooms({
             </>
           ) : (
             <>
-              {player && (
-                <PlayerSidebar
-                  offline={status === "Offline"}
-                  view={view}
-                  edit={() => act({ type: "edit" })}
-                >
-                  {recovery}
-                </PlayerSidebar>
+              {sidebar && (
+                <div className="room-sidebar">
+                  {player ? (
+                    <PlayerSidebar
+                      offline={status === "Offline"}
+                      view={view}
+                      edit={() => act({ type: "edit" })}
+                    >
+                      {recovery}
+                    </PlayerSidebar>
+                  ) : (
+                    <>
+                      {view.phase === "lobby" && shared && (
+                        <Invitation invite={shared} />
+                      )}
+                      {(recovery ||
+                        view.phase === "active" ||
+                        view.phase === "paused") && (
+                        <aside
+                          className="character-card"
+                          aria-label="Game master controls"
+                        >
+                          <small>Game master</small>
+                          {view.phase === "active" && (
+                            <button
+                              disabled={status === "Offline"}
+                              onClick={() => act({ type: "pause" })}
+                            >
+                              Pause game
+                            </button>
+                          )}
+                          {view.phase === "paused" && (
+                            <button
+                              disabled={status === "Offline"}
+                              onClick={() => act({ type: "resume" })}
+                            >
+                              Resume game
+                            </button>
+                          )}
+                          {recovery}
+                        </aside>
+                      )}
+                    </>
+                  )}
+                  {view.scene && view.phase !== "paused" && (
+                    <FieldGuide view={view.scene} />
+                  )}
+                </div>
               )}
               <div className="flex flex-wrap justify-between items-center">
                 <small>
@@ -469,30 +511,15 @@ export default function Rooms({
                 </p>
               )}
               <fieldset disabled={status === "Offline"}>
-                {view.role === "dm" && view.phase === "active" && (
-                  <button onClick={() => act({ type: "pause" })}>
-                    Pause game
-                  </button>
-                )}
                 {view.phase === "paused" ? (
                   <>
                     <h1>Game paused</h1>
                     <p>All choices are saved. The game master can resume.</p>
-                    {view.role === "dm" && (
-                      <button onClick={() => act({ type: "resume" })}>
-                        Resume game
-                      </button>
-                    )}
                   </>
                 ) : view.scene ? (
-                  <Scene view={view.scene} act={act} sidebar={player} />
+                  <Scene view={view.scene} act={act} sidebar={sidebar} />
                 ) : (
-                  <>
-                    {view.role === "dm" && shared && (
-                      <Invitation invite={shared} />
-                    )}
-                    <Lobby view={view} act={act} error={error} />
-                  </>
+                  <Lobby view={view} act={act} error={error} />
                 )}
               </fieldset>
               <footer>
