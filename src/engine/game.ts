@@ -1,5 +1,5 @@
 import { allowed, type Campaign } from "./content";
-import type { Command, Role, View } from "../contracts/game";
+import type { Command, Role, View, JournalEntry } from "../contracts/game";
 import {
   rollCheck,
   options,
@@ -16,6 +16,9 @@ function ready(p: Party, size = 3) {
 export function initial(pkg: Campaign, visit = 1) {
   return {
     scene: pkg.entry,
+    route: [pkg.entry],
+    history: [] as JournalEntry[],
+    earlierOmitted: false,
     visit,
     pack: [...(pkg.startingPack ?? [])],
     party: pkg.heroes
@@ -38,7 +41,116 @@ function current(pkg: Campaign, state: State) {
   return pkg.scenes.find((s) => s.id === state.scene)!;
 }
 
+function place(pkg: Campaign, id: string) {
+  const scene = pkg.scenes.find((s) => s.id === id)!;
+  return scene.location?.name ?? id.replace(/[-_]/g, " ");
+}
+function actorName(pkg: Campaign, state: State, index: number) {
+  const hero = state.party?.heroes[index];
+  return hero && pkg.heroes
+    ? "Hero " + (index + 1) + " · " + pkg.heroes[hero.kind].name
+    : "Guest";
+}
+
+// Record only resolved, public events. Proposals stay visible as pending until
+// confirmation or departure. Retries are intercepted by the session adapters.
 export function resolve(
+  pkg: Campaign,
+  state: State,
+  role: Role,
+  c: Command,
+  context: Context = {},
+): State | null {
+  const next = apply(pkg, state, role, c, context);
+  if (!next || c.type === "reset" || c.type === "propose") return next;
+  const scene = current(pkg, state);
+  const p = next.party;
+  let actor = role === "dm" ? "DM" : "Guest",
+    action = "",
+    result = "";
+  switch (c.type) {
+    case "recruit": {
+      const index = context.seat ?? p!.heroes.length - 1;
+      actor = actorName(pkg, next, index);
+      action = "Joined the party";
+      result = p!.heroes[index]!.hp + " HP · 1 potion";
+      break;
+    }
+    case "lead":
+    case "help":
+      actor = actorName(pkg, state, c.index);
+      action = c.type === "lead" ? "Took the lead" : "Offered help";
+      result =
+        c.type === "lead"
+          ? "Ready to propose the next move."
+          : "Advantage on the next check.";
+      break;
+    case "advance":
+      action = scene.exits[c.exit].label;
+      result =
+        (state.pending
+          ? "Cancelled “" +
+            scene.actions.find((a) => a.id === state.pending!.action)!.label +
+            "”. "
+          : "") +
+        "Arrived at " +
+        place(pkg, next.scene) +
+        ".";
+      next.route = [...state.route, next.scene].slice(-100);
+      break;
+    case "confirm": {
+      const chosen = scene.actions.find((a) => a.id === state.pending!.action)!;
+      actor = actorName(pkg, state, state.party?.lead ?? 0);
+      action = chosen.label;
+      const log = p?.log ?? chosen.successText ?? "";
+      const parts = [
+        log === action
+          ? ""
+          : log.startsWith(action + " · ")
+            ? log.slice(action.length + 3)
+            : log,
+      ];
+      for (const item of next.pack)
+        if (!state.pack.includes(item)) parts.push("Gained " + item);
+      for (const item of state.pack)
+        if (!next.pack.includes(item)) parts.push("Spent " + item);
+      if (scene.challenge && (chosen.progress || chosen.check?.job))
+        parts.push(
+          "Progress " +
+            p!.progress +
+            "/" +
+            scene.challenge.target +
+            " · Setbacks " +
+            p!.setbacks +
+            "/" +
+            scene.challenge.limit,
+        );
+      result = parts.filter(Boolean).join(" · ") || "Confirmed by the DM.";
+      break;
+    }
+    case "battle": {
+      const party = state.party!,
+        combat = party.combat!;
+      if (role === "guest")
+        actor = actorName(pkg, state, combat.order[combat.turn]);
+      action = options(
+        party,
+        scene.encounter!,
+        pkg.heroes!,
+        state.pack,
+        context.seat,
+        role === "dm",
+      ).find((o) => o.id === c.choice)!.label;
+      result = p!.log;
+      break;
+    }
+  }
+  const event = { place: place(pkg, state.scene), actor, action, result };
+  next.history = [...state.history.slice(-255), event];
+  next.earlierOmitted = state.earlierOmitted || state.history.length >= 256;
+  return next;
+}
+function apply(
   pkg: Campaign,
   state: State,
   role: Role,
@@ -219,7 +331,48 @@ export function project(
   context: Context = {},
 ): View {
   const scene = current(pkg, state);
+  const available = scene.actions
+    .filter(
+      (a) => allowed(a.requires, state) && !state.party?.used.includes(a.id),
+    )
+    .map((a) => {
+      const card = state.party?.heroes[state.party.lead];
+      const hero = card && pkg.heroes?.[card.kind];
+      const rule = a.check;
+      const bonus =
+        rule && hero
+          ? hero.stats[rule.ability] +
+            (hero.trained.includes(rule.skill) ? 2 : 0)
+          : 0;
+      const advantage =
+        rule &&
+        (state.party?.helper != null ||
+          (rule.advantage && state.facts[rule.advantage]));
+      return {
+        id: a.id,
+        label: a.label,
+        hint: a.hint,
+        check:
+          rule && hero
+            ? `${hero.name} · ${advantage ? "Best of two d20" : "d20"} ${bonus < 0 ? "−" : "+"} ${Math.abs(bonus)} · Need ${rule.dc}`
+            : undefined,
+      };
+    });
   const view: View = {
+    location: place(pkg, state.scene),
+    goal: scene.goal,
+    history: state.history.map((entry) => ({ ...entry })),
+    earlierOmitted: state.earlierOmitted,
+    route: state.route.map((id, i) => {
+      const spot = pkg.scenes.find((s) => s.id === id)!.location;
+      return spot
+        ? { ...spot }
+        : {
+            name: place(pkg, id),
+            x: 12 + (i % 5) * 19,
+            y: 50 + Math.round(20 * Math.sin(i * 2)),
+          };
+    }),
     role,
     title: pkg.title,
     sceneVisit: state.visit,
@@ -227,12 +380,7 @@ export function project(
     read: scene.read,
     terminal: !!scene.terminal,
     pack: [...state.pack],
-    actions:
-      state.pending || role === "dm"
-        ? []
-        : scene.actions
-            .filter((a) => allowed(a.requires, state))
-            .map(({ id, label }) => ({ id, label })),
+    actions: state.pending || role === "dm" ? [] : available,
     exits: scene.exits.flatMap((e, index) =>
       allowed(e.requires, state) ? [{ index, label: e.label }] : [],
     ),
@@ -264,6 +412,33 @@ export function project(
         ac,
         attack,
       })),
+      sheets: p.heroes.map((h) => {
+        if (!h) return null;
+        const card = cards[h.kind];
+        return {
+          name: card.name,
+          hp: h.hp,
+          maximum: card.hp,
+          ac: card.ac,
+          potion: h.potion,
+          guard: h.guard,
+          stats: { ...card.stats },
+          trained: [...card.trained],
+          attack: card.attack,
+          range:
+            (card.ranged ? "Ranged" : "Melee") +
+            " · " +
+            (card.save ? card.save.toUpperCase() + " save DC 13" : "+5 to hit"),
+          damage:
+            "1d" +
+            card.damage +
+            (card.bonus
+              ? " " + (card.bonus > 0 ? "+" : "−") + " " + Math.abs(card.bonus)
+              : "") +
+            (card.weaken ? " · Weakens next attack" : ""),
+          position: c && b ? b.zones[h.zone] : undefined,
+        };
+      }),
       heroes: p.heroes.map((h, i) =>
         h
           ? `${i + 1}. ${cards[h.kind].name} · ${h.hp}/${cards[h.kind].hp} HP${h.potion ? " · Potion" : ""}${p.helper === i ? " · Helping" : ""}${c && b ? " · " + b.zones[h.zone] : ""}`
@@ -311,8 +486,12 @@ export function project(
   if (state.pending)
     view.pending = {
       proposalId: state.pending.proposalId,
-      label: scene.actions.find((a) => a.id === state.pending?.action)!.label,
+      ...available.find((a) => a.id === state.pending?.action)!,
     };
-  if (role === "dm") view.note = scene.dm.secret;
+  if (role === "dm") {
+    view.note = scene.dm.secret;
+    if (!state.pending && !p?.combat && (!p || view.party?.ready))
+      view.guide = available;
+  }
   return view;
 }

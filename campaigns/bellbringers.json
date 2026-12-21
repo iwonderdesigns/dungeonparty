@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "bellbringers",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "title": "Copperbell · The Missing Festival Bell",
   "heroes": [
     {
@@ -185,7 +185,7 @@
       "id": "inn",
       "read": "The Copperbell Inn · Noon\nThe dancers stamp their feet. The fiddler lifts her bow. High in the tower, the bell rope twitches. Nothing rings.",
       "dm": {
-        "secret": "Invite the party to find the missing bell before sunset. Choose three to six heroes. A quiet player may lead by pointing."
+        "secret": "Let the silence hang for a beat. Ask who looks up and who speaks to the innkeeper. If the group hesitates, have the fiddler point to flour on the stairs. The promise opens the tower. Keep the thief’s identity private."
       },
       "actions": [
         {
@@ -209,7 +209,8 @@
           "resolution": {
             "type": "partyConfirmation"
           },
-          "successText": "“Two grooves in the flour, all the way to the mill road. Too wide for a cart.”"
+          "successText": "“Two grooves in the flour, all the way to the mill road. Too wide for a cart.”",
+          "hint": "The innkeeper saw marks in the flour. Ask about them before leaving. This costs nothing and is optional."
         },
         {
           "id": "volunteer",
@@ -232,7 +233,8 @@
           "resolution": {
             "type": "partyConfirmation"
           },
-          "successText": "The fiddler gives you until the sun touches the inn roof."
+          "successText": "The fiddler gives you until the sun touches the inn roof.",
+          "hint": "Agree to bring the bell back by sunset. Once confirmed, the DM can lead everyone upstairs."
         }
       ],
       "exits": [
@@ -249,13 +251,19 @@
           }
         }
       ],
-      "updates": []
+      "updates": [],
+      "goal": "Find out why the festival bell fell silent. Promise to investigate to open the tower stairs.",
+      "location": {
+        "name": "Copperbell Inn",
+        "x": 14,
+        "y": 72
+      }
     },
     {
       "id": "tower",
       "read": "The empty tower\nA goose in a waistcoat guards a folded letter. A coil of rope hangs beside two deep grooves. Below the sill, the mill road winds down to a broken bridge.",
       "dm": {
-        "secret": "Point out the road even on a failed check. Losing the lift is the cost of borrowing the rope."
+        "secret": "Ask what the goose is protecting. The signed letter gets the miller’s help. Only one attempt is possible, so explain the cost of the safe trade first. The bridge remains reachable even if every check fails."
       },
       "actions": [
         {
@@ -297,7 +305,8 @@
             }
           ],
           "successText": "Dry stepping stones stand out below. Advantage on navigation.",
-          "failureText": "Rain washes the prints away. You can still see the road."
+          "failureText": "Rain washes the prints away. You can still see the road.",
+          "hint": "Study the footprints for a safer crossing. Success gives advantage on navigation. Rain erases the tracks after one try."
         },
         {
           "id": "bracket",
@@ -338,7 +347,8 @@
             }
           ],
           "successText": "The metal was heated from above.",
-          "failureText": "Soot hides the bend."
+          "failureText": "Soot hides the bend.",
+          "hint": "Check what bent the metal. A good roll reveals how the bell came loose. You can leave without this clue."
         },
         {
           "id": "trade",
@@ -371,7 +381,8 @@
           ],
           "resolution": {
             "type": "partyConfirmation"
-          }
+          },
+          "hint": "Give your only crust to the goose. In return you get the signed letter with no roll or risk of tearing it."
         },
         {
           "id": "offer",
@@ -415,7 +426,8 @@
               "value": true
             }
           ],
-          "failureText": "The paper tears. The address still reads Windmill Lane."
+          "failureText": "The paper tears. The address still reads Windmill Lane.",
+          "hint": "Persuade the goose to trust you and keep your bread. If you fail, only the address survives."
         },
         {
           "id": "lift",
@@ -459,7 +471,8 @@
               "value": true
             }
           ],
-          "failureText": "The paper tears. The address still reads Windmill Lane."
+          "failureText": "The paper tears. The address still reads Windmill Lane.",
+          "hint": "Take the paper while the goose looks away. If it tears you lose the chance to trade or persuade."
         },
         {
           "id": "borrow",
@@ -481,7 +494,8 @@
           ],
           "resolution": {
             "type": "partyConfirmation"
-          }
+          },
+          "hint": "Use the rope to secure one part of the bridge without rolling. The village lift stays out of service until you bring it back."
         }
       ],
       "exits": [
@@ -509,13 +523,19 @@
           },
           "text": "The lift is out of service until you return the rope."
         }
-      ]
+      ],
+      "goal": "Follow the grooves toward the river. Decide what to take with you before leaving.",
+      "location": {
+        "name": "Bell tower",
+        "x": 23,
+        "y": 36
+      }
     },
     {
       "id": "bridge",
       "read": "The broken bridge\nRapids pound the center post. The stall across the river is closing. Win five jobs before three setbacks for a free answer. The ford is always safe.",
       "dm": {
-        "secret": "Sun up and Moon down sends the kit. Invite different heroes to lead. Advantage never stacks."
+        "secret": "Point to the basket and ask which handle releases the brake. Sun up and Moon down delivers a kit. Offer the rope before the first roll. Invite a different lead for each job. On the third setback describe the plank breaking and take the ford."
       },
       "actions": [
         {
@@ -546,7 +566,8 @@
           ],
           "resolution": {
             "type": "partyConfirmation"
-          }
+          },
+          "hint": "Look for clues to the two handles. Sending the basket brings a repair kit. Lever moves cost no crossing attempts."
         },
         {
           "id": "sunUp",
@@ -580,7 +601,9 @@
           ],
           "resolution": {
             "type": "partyConfirmation"
-          }
+          },
+          "hint": "Set Sun up. You can change either lever until the basket leaves.",
+          "successText": "You can send the basket now if the handles are aligned."
         },
         {
           "id": "sunDown",
@@ -614,7 +637,9 @@
           ],
           "resolution": {
             "type": "partyConfirmation"
-          }
+          },
+          "hint": "Set Sun down. You can change either lever until the basket leaves.",
+          "successText": "You can send the basket now if the handles are aligned."
         },
         {
           "id": "moonUp",
@@ -648,7 +673,9 @@
           ],
           "resolution": {
             "type": "partyConfirmation"
-          }
+          },
+          "hint": "Set Moon up. Listen for the brake and compare the instructions.",
+          "successText": "You can send the basket now if the handles are aligned."
         },
         {
           "id": "moonDown",
@@ -682,7 +709,9 @@
           ],
           "resolution": {
             "type": "partyConfirmation"
-          }
+          },
+          "hint": "Set Moon down. Check whether the ferry is ready to send.",
+          "successText": "You can send the basket now if the handles are aligned."
         },
         {
           "id": "send",
@@ -725,7 +754,8 @@
           ],
           "resolution": {
             "type": "partyConfirmation"
-          }
+          },
+          "hint": "The handles line up. Deliver the kit for advantage on the gear repair."
         },
         {
           "id": "rig",
@@ -759,7 +789,8 @@
           "resolution": {
             "type": "partyConfirmation"
           },
-          "progress": true
+          "progress": true,
+          "hint": "Tie the rope to the center post for one guaranteed success. You can recover it on either route."
         },
         {
           "id": "job0",
@@ -787,7 +818,8 @@
             "job": true,
             "consumeWithHelp": true,
             "advantage": "tracks"
-          }
+          },
+          "hint": "Use the tracks to identify submerged stepping stones. One roll adds either a success or a setback."
         },
         {
           "id": "job1",
@@ -813,7 +845,8 @@
             "skill": "Athletics",
             "dc": 12,
             "job": true
-          }
+          },
+          "hint": "Pull a handrail back into place so the next person can hold on. One roll adds either a success or a setback."
         },
         {
           "id": "job2",
@@ -839,7 +872,8 @@
             "skill": "Sleight",
             "dc": 12,
             "job": true
-          }
+          },
+          "hint": "Feed a loose line through the basket mechanism without tangling it. One roll adds either a success or a setback."
         },
         {
           "id": "job3",
@@ -866,7 +900,8 @@
             "dc": 12,
             "job": true,
             "advantage": "kit"
-          }
+          },
+          "hint": "Align the ferry teeth. The repair kit helps if nobody else is helping. One roll adds either a success or a setback."
         },
         {
           "id": "job4",
@@ -892,7 +927,8 @@
             "skill": "Acrobatics",
             "dc": 10,
             "job": true
-          }
+          },
+          "hint": "Balance on the loose board and pin it with your foot. One roll adds either a success or a setback."
         },
         {
           "id": "job5",
@@ -918,7 +954,8 @@
             "skill": "Performance",
             "dc": 12,
             "job": true
-          }
+          },
+          "hint": "Call a rhythm so the party crosses without swinging the bridge. One roll adds either a success or a setback."
         },
         {
           "id": "job6",
@@ -944,7 +981,8 @@
             "skill": "Perception",
             "dc": 12,
             "job": true
-          }
+          },
+          "hint": "Find the weak timber before anyone steps on it. One roll adds either a success or a setback."
         },
         {
           "id": "job7",
@@ -970,7 +1008,8 @@
             "skill": "Athletics",
             "dc": 12,
             "job": true
-          }
+          },
+          "hint": "Shoulder the supplies so the others can use both hands. One roll adds either a success or a setback."
         }
       ],
       "exits": [
@@ -1114,13 +1153,19 @@
         "limit": 3,
         "won": "early",
         "lost": "late"
+      },
+      "goal": "Score five successes before three setbacks to catch the vendor. The ford is a safe but slower way across.",
+      "location": {
+        "name": "Broken bridge",
+        "x": 42,
+        "y": 54
       }
     },
     {
       "id": "market",
       "read": "The last stall\nA goblin balances a striped awning on one shoulder. “Follow the flour footprints. That mill has been asking for a drink all afternoon.”",
       "dm": {
-        "secret": "Directions are free. Loan one tool even if nobody helps. A loan is a separate obligation."
+        "secret": "Play the vendor in a hurry, counting down from three but never reaching one. Early arrivals get a free answer. Late arrivals can fold the awning instead. Explain all three loans before confirming one. Never charge for directions."
       },
       "actions": [
         {
@@ -1147,7 +1192,9 @@
           ],
           "resolution": {
             "type": "partyConfirmation"
-          }
+          },
+          "hint": "The stall is closing. Help pack it up to earn a question without taking on a debt.",
+          "successText": "The vendor puts the last pole away and offers you one answer."
         },
         {
           "id": "askearly",
@@ -1173,7 +1220,8 @@
           ],
           "resolution": {
             "type": "partyConfirmation"
-          }
+          },
+          "hint": "Use your free question to learn what the vendor noticed by the mill."
         },
         {
           "id": "askfolded",
@@ -1199,7 +1247,8 @@
           ],
           "resolution": {
             "type": "partyConfirmation"
-          }
+          },
+          "hint": "The vendor owes you an answer for helping. Ask about the mill."
         },
         {
           "id": "wedge",
@@ -1225,7 +1274,8 @@
           ],
           "resolution": {
             "type": "partyConfirmation"
-          }
+          },
+          "hint": "Jam the machinery during combat so the belt stops for the whole fight. Return the wedge later."
         },
         {
           "id": "wax",
@@ -1251,7 +1301,8 @@
           ],
           "resolution": {
             "type": "partyConfirmation"
-          }
+          },
+          "hint": "Grease a chute for a quiet shortcut to the winding key. Bring back the empty tin."
         },
         {
           "id": "whistle",
@@ -1277,7 +1328,8 @@
           ],
           "resolution": {
             "type": "partyConfirmation"
-          }
+          },
+          "hint": "Call melee guards to your position in combat to clear a path for another hero. Return the whistle later."
         }
       ],
       "exits": [
@@ -1317,13 +1369,19 @@
           },
           "text": "Bring the borrowed tool or its tin back at the festival."
         }
-      ]
+      ],
+      "goal": "Get directions and decide whether to borrow one tool. You can go straight to the mill.",
+      "location": {
+        "name": "Market stall",
+        "x": 61,
+        "y": 26
+      }
     },
     {
       "id": "mill",
       "read": "The clockwork mill\nA copper basin rattles beside the entrance. A winding key turns on the keeper’s back at the wheel. The belt flashes just before it sweeps the wheel toward the hopper.",
       "dm": {
-        "secret": "For a quiet route have one hero hold the lever and another pull the key. In combat the key ends all hostilities immediately."
+        "secret": "Show the entrance, wheel and hopper in that order. Let one hero hold the lever while another reaches the key. In combat, moving to the wheel and pulling the key stops every guard. On defeat the miller rescues the party in exchange for cleanup."
       },
       "actions": [
         {
@@ -1350,7 +1408,8 @@
           "resolution": {
             "type": "partyConfirmation"
           },
-          "successText": "“Keep the entrance lever down. Then pull the key at the wheel.”"
+          "successText": "“Keep the entrance lever down. Then pull the key at the wheel.”",
+          "hint": "Hand the miller the signed letter. It leaves your pack and earns advice about the controls."
         },
         {
           "id": "lever",
@@ -1380,7 +1439,9 @@
           ],
           "resolution": {
             "type": "partyConfirmation"
-          }
+          },
+          "hint": "Stop the wheel long enough for the party to reach the key. No attack or roll is needed.",
+          "successText": "The wheel stops. The winding key is within reach."
         },
         {
           "id": "key",
@@ -1410,7 +1471,9 @@
           ],
           "resolution": {
             "type": "partyConfirmation"
-          }
+          },
+          "hint": "Remove the key while the wheel is still. This shuts down the guards and opens the stairway.",
+          "successText": "The guards go still. The stairs are clear."
         },
         {
           "id": "slip",
@@ -1439,7 +1502,9 @@
           ],
           "resolution": {
             "type": "partyConfirmation"
-          }
+          },
+          "hint": "Grease the chute to reach the key directly and avoid combat. Keep the tin for the vendor.",
+          "successText": "The guards go still. The stairs are clear."
         },
         {
           "id": "fight",
@@ -1460,7 +1525,8 @@
           "resolution": {
             "type": "partyConfirmation"
           },
-          "fight": true
+          "fight": true,
+          "hint": "Start a turn-based fight. Move to the wheel and pull the key or defeat the patrol. Losing the fight costs a favor."
         }
       ],
       "exits": [
@@ -1599,13 +1665,19 @@
         "shortcut": "wax",
         "stop": "wedge",
         "lure": "whistle"
+      },
+      "goal": "Get past the machinery to the loft. Try the lever and key for a quiet route or fight the patrol.",
+      "location": {
+        "name": "Clockwork mill",
+        "x": 82,
+        "y": 43
       }
     },
     {
       "id": "loft",
       "read": "The loft\nA young dragon cradles the missing bell. “Do you have any idea how hard it is to find a cup my size?”",
       "dm": {
-        "secret": "Accept a trade. If the party declines, pause here without awarding the title."
+        "secret": "Give the dragon a very dignified voice and a very small sip. Ask what it could drink from instead. A failed pitch leaves the basin trade available. Pause here if the party wants to think."
       },
       "actions": [
         {
@@ -1628,7 +1700,9 @@
           ],
           "resolution": {
             "type": "partyConfirmation"
-          }
+          },
+          "hint": "Bring up the basin from the mill door. The dragon can use it immediately, so the trade is certain.",
+          "successText": "The dragon accepts your offer."
         },
         {
           "id": "bargain",
@@ -1667,7 +1741,9 @@
               "value": true
             }
           ],
-          "failureText": "“Show me the basin first, please.”"
+          "failureText": "“Show me the basin first, please.”",
+          "hint": "Try to leave with the bell on a promise alone. If the dragon refuses, you can still bring the basin.",
+          "successText": "The dragon accepts your offer."
         }
       ],
       "exits": [
@@ -1683,13 +1759,19 @@
           }
         }
       ],
-      "updates": []
+      "updates": [],
+      "goal": "Offer the dragon another drinking vessel so the bell can go home.",
+      "location": {
+        "name": "Mill loft",
+        "x": 89,
+        "y": 16
+      }
     },
     {
       "id": "home",
       "read": "Sunset at the inn\nThe fiddler is still waiting. Before the first chime, there is time to keep your promises.",
       "dm": {
-        "secret": "Let the party choose which obligations to settle before ringing."
+        "secret": "Read the open obligations aloud. Let the party decide whether to spend time on them. Ringing ends the adventure and reveals the apprentice. Keep that surprise until the chime."
       },
       "actions": [
         {
@@ -1710,7 +1792,8 @@
           ],
           "resolution": {
             "type": "partyConfirmation"
-          }
+          },
+          "hint": "Reattach the borrowed rope to get the lift working again."
         },
         {
           "id": "returnwedge",
@@ -1735,7 +1818,8 @@
           ],
           "resolution": {
             "type": "partyConfirmation"
-          }
+          },
+          "hint": "Give the wedge back to the vendor to close the loan."
         },
         {
           "id": "returnwax",
@@ -1760,7 +1844,8 @@
           ],
           "resolution": {
             "type": "partyConfirmation"
-          }
+          },
+          "hint": "Bring back the wax tin to close the loan."
         },
         {
           "id": "returnwhistle",
@@ -1785,7 +1870,8 @@
           ],
           "resolution": {
             "type": "partyConfirmation"
-          }
+          },
+          "hint": "Give the whistle back to the vendor to close the loan."
         },
         {
           "id": "clean",
@@ -1807,7 +1893,8 @@
           ],
           "resolution": {
             "type": "partyConfirmation"
-          }
+          },
+          "hint": "Sweep the mill floor to repay the rescue. Returning a tool does not settle this favor."
         },
         {
           "id": "post",
@@ -1832,7 +1919,8 @@
           ],
           "resolution": {
             "type": "partyConfirmation"
-          }
+          },
+          "hint": "Finish the delivery before the celebration begins."
         }
       ],
       "exits": [
@@ -1848,13 +1936,19 @@
           }
         }
       ],
-      "updates": []
+      "updates": [],
+      "goal": "Settle outstanding promises, then ask the DM to hang and ring the bell.",
+      "location": {
+        "name": "Village square",
+        "x": 34,
+        "y": 83
+      }
     },
     {
       "id": "festival",
       "read": "The festival\nAt the first chime, the goose spins into a startled apprentice. The dancers cheer. Above the rooftops, a very large cup clinks against a chimney.\nParty title earned · Bellbringers",
       "dm": {
-        "secret": "Ask for a favorite moment. Record any promises carried into the next chapter."
+        "secret": "Invite each player to share a favorite moment or pass. Read the outstanding promises as hooks for another visit."
       },
       "actions": [],
       "exits": [],
@@ -1927,7 +2021,13 @@
           "text": "The lift hums again. Every promise is kept."
         }
       ],
-      "terminal": true
+      "terminal": true,
+      "goal": "Celebrate the return of the bell and review any promises still open.",
+      "location": {
+        "name": "Festival green",
+        "x": 12,
+        "y": 50
+      }
     }
   ]
 }

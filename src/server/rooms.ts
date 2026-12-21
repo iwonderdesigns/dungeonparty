@@ -189,6 +189,19 @@ export async function admit(subject: string, key: string, input: Admission) {
 }
 
 const snapshotV1 = z.strictObject({
+  route: z.array(id).max(100).optional(),
+  history: z
+    .array(
+      z.strictObject({
+        place: z.string(),
+        actor: z.string(),
+        action: z.string(),
+        result: z.string(),
+      }),
+    )
+    .max(256)
+    .default([]),
+  earlierOmitted: z.boolean().default(false),
   party: partyState.optional(),
   scene: id,
   visit: z.int().positive(),
@@ -214,7 +227,11 @@ async function member(tx: Tx, roomId: string, subject: string, write: boolean) {
   const pkg = parseCampaign(row.manifest);
   return {
     pkg,
-    state: { ...snapshot, party: snapshot.party },
+    state: {
+      ...snapshot,
+      route: snapshot.route ?? [snapshot.scene],
+      party: snapshot.party,
+    },
     slot: Number(row.slot) - 1,
     role,
     seq: String(row.seq),

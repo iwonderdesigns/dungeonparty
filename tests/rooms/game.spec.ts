@@ -497,6 +497,11 @@ test("party members recover a pending crossing job after restart", async ({
     await click(dm, "Refresh room");
     for (const guest of guests)
       await expect(guest.getByRole("status")).toHaveText(result);
+    await click(leader, "Action trail");
+    const trail = leader.getByRole("dialog");
+    await expect(trail.getByText(/Plot a safe path/)).toHaveCount(1);
+    await expect(trail.getByText(/Gained rope/)).toBeVisible();
+    await expect(trail.getByText(/Sun up and Moon down/)).toHaveCount(0);
   } finally {
     await Promise.all(pages.map((p) => p.close()));
     await stop();

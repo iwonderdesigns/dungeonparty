@@ -40,21 +40,59 @@ export const command = z.discriminatedUnion("type", [
 ]);
 export type Command = z.infer<typeof command>;
 export type Role = "guest" | "dm";
+export type JournalEntry = {
+  place: string;
+  actor: string;
+  action: string;
+  result: string;
+};
+export type HeroSheet = {
+  name: string;
+  hp: number;
+  maximum: number;
+  ac: number;
+  potion: boolean;
+  guard: boolean;
+  stats: Record<string, number>;
+  trained: string[];
+  attack: string;
+  damage: string;
+  range: string;
+  position?: string;
+};
+export type ActionSummary = {
+  id: string;
+  label: string;
+  hint?: string;
+  check?: string;
+};
 export type View = {
+  goal?: string;
+  location: string;
+  route: { name: string; x: number; y: number }[];
+  history: JournalEntry[];
+  earlierOmitted: boolean;
+  guide?: ActionSummary[];
   title: string;
   role: Role;
   observedSeq: string;
   sceneVisit: number;
   read: string;
   terminal: boolean;
-  actions: { id: string; label: string }[];
+  actions: ActionSummary[];
   exits: { index: number; label: string }[];
   pack: string[];
-  pending?: { proposalId: string; label: string };
+  pending?: {
+    proposalId: string;
+    label: string;
+    hint?: string;
+    check?: string;
+  };
   note?: string;
   party?: {
     choices: { name: string; hp: number; ac: number; attack: string }[];
     heroes: string[];
+    sheets: (HeroSheet | null)[];
     lead: number;
     seat?: number;
     ready: boolean;

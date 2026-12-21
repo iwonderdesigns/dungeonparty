@@ -27,6 +27,7 @@ const effect = z.discriminatedUnion("type", [
 const action = z.strictObject({
   id,
   label: copy,
+  hint: copy.optional(),
   requires,
   resolution: z.strictObject({ type: z.literal("partyConfirmation") }),
   check: check.optional(),
@@ -40,6 +41,14 @@ const action = z.strictObject({
 const scene = z.strictObject({
   id,
   read: copy,
+  goal: copy.optional(),
+  location: z
+    .strictObject({
+      name: z.string().trim().min(1).max(70),
+      x: z.int().min(6).max(94),
+      y: z.int().min(10).max(90),
+    })
+    .optional(),
   challenge: challenge.optional(),
   encounter: encounter.optional(),
   updates: z

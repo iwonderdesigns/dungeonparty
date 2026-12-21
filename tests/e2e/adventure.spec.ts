@@ -46,3 +46,39 @@ test("a party takes the ford, solves the mill and rings the bell", async ({
   await click("Switch to guest");
   await expect(page.getByRole("button", { name: "Fighter ·" })).toBeVisible();
 });
+
+test("guide follows the party and never exposes future locations", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 760 });
+  await page.goto("/");
+  const click = (name: string) => page.getByRole("button", { name }).click();
+  await click(story.title);
+  for (const hero of story.heroes.slice(0, 3)) await click(hero.name + " ·");
+  const modal = page.getByRole("dialog");
+  await click("Characters");
+  await expect(modal.getByRole("heading", { name: "Fighter" })).toBeVisible();
+  await modal.getByRole("button", { name: "2 · Ranger" }).click();
+  await expect(modal.getByText("Armor class 14")).toBeVisible();
+  await modal.getByRole("button", { name: "Map" }).click();
+  await expect(modal.getByText(/Festival green/)).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("button", { name: "Characters" })).toBeFocused();
+  await click("Propose · Promise");
+  await click("Switch to DM");
+  await click("Confirm proposal");
+  await click("Climb to the belfry");
+  await page.getByText(/Available moves and stakes/).click();
+  await expect(page.getByText(/Study the footprints/)).toBeVisible();
+  await click("Switch to guest");
+  await expect(page.getByText(/DM only/)).toHaveCount(0);
+  await click("Map");
+  await expect(modal.getByRole("img")).toHaveAccessibleName(
+    "Visited route ending at Bell tower",
+  );
+  await expect(modal.getByRole("listitem")).toHaveCount(2);
+  await modal.getByRole("button", { name: "Action trail" }).click();
+  await expect(modal.getByText(/Arrived at Bell tower/)).toBeVisible();
+  await expect(modal.getByText(/fiddler gives you/)).toBeVisible();
+  await click("Close");
+});

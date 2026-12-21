@@ -215,3 +215,43 @@ it("rejects missing jobs, invalid roll types and undeclared inventory costs", ()
   });
   expect(() => parseCampaign(cost)).toThrow();
 });
+
+it("projects discovered locations, live character sheets and public outcomes only", () => {
+  const t = table(3);
+  expect(t.view.route.map((p) => p.name)).toEqual([
+    "Copperbell Inn",
+    "Bell tower",
+  ]);
+  expect(t.view.party?.sheets[0]).toMatchObject({
+    name: "Fighter",
+    hp: 12,
+    maximum: 12,
+    ac: 16,
+    stats: { str: 3 },
+    potion: true,
+  });
+  const dm = project(pkg, t.state, "dm", 0);
+  expect(dm.guide?.find((a) => a.id === "track")?.check).toContain("d20 + 3");
+  expect(t.view.guide).toBeUndefined();
+  expect(t.view.actions.every((a) => a.hint)).toBe(true);
+  for (const s of pkg.scenes)
+    expect(JSON.stringify(t.view)).not.toContain(s.dm.secret);
+  expect(JSON.stringify(t.view)).not.toContain("Mill loft");
+  const before = t.view.history.length;
+  t.act("track", false);
+  expect(t.view.history).toHaveLength(before + 1);
+  expect(t.view.history.at(-1)?.result).toContain("Rain washes");
+  t.act("trade");
+  expect(t.view.history.at(-1)?.result).toContain("Spent crust");
+  t.move("guest", { type: "propose", action: "borrow" });
+  t.advance();
+  t.resume();
+  expect(t.view.history.at(-1)?.result).toContain("Cancelled");
+  expect(t.view.history.at(-1)?.result).toContain("Broken bridge");
+  expect(t.view.history).toEqual(project(pkg, t.state, "dm", 0).history);
+  expect(t.view.pack).not.toContain("rope");
+  t.move("dm", { type: "reset" });
+  expect(t.view.route).toHaveLength(1);
+  expect(t.view.history).toEqual([]);
+  expect(t.view.party?.sheets).toEqual([]);
+});

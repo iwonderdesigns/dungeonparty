@@ -127,3 +127,162 @@ section :is(button, h1, [tabindex]) {
     position: static;
   }
 }
+.guide nav {
+  display: grid;
+  grid-template-columns: 1fr 1.25fr 1.25fr;
+  gap: 5px;
+  margin: 12px 0 18px;
+}
+.guide nav button {
+  font-size: 0.91rem;
+  padding: 10px 4px;
+  margin: 0;
+  color: #ffe1a9;
+  background: #19182c;
+  border-color: #827598;
+}
+.guide nav button span {
+  color: #8ee3cc;
+}
+.guide dialog {
+  margin: auto;
+  width: min(640px, 96vw);
+  max-height: 94dvh;
+  background: #242239;
+  border: 1px solid #9283ad;
+  color: #fff1d2;
+  box-shadow: 0 14px 70px #080718;
+}
+.guide dialog::backdrop {
+  background: #090717cb;
+}
+.guide-body {
+  padding: clamp(14px, 4vw, 28px);
+}
+.guide-page {
+  overflow: auto;
+  max-height: 60dvh;
+  overscroll-behavior: contain;
+  padding: 5px;
+}
+.guide button[aria-pressed="true"],
+.guide button:hover {
+  background: #ffce7d;
+  color: #201b34;
+}
+.guide button:hover span {
+  color: inherit;
+}
+.journey {
+  width: 100%;
+  border: 1px solid #686286;
+}
+.stops {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+  gap: 10px;
+  margin-top: 18px;
+}
+.stops b {
+  display: inline-block;
+  width: 1.65rem;
+  text-align: center;
+  background: #ffce7d;
+  color: #211f39;
+  border-radius: 50%;
+  margin-right: 8px;
+}
+.stops li[aria-current] {
+  color: #8ee3cc;
+}
+.stops li[aria-current] b {
+  background: #8ee3cc;
+}
+.sheet {
+  margin: 14px 0 24px;
+  padding: 18px;
+  background: #19182c;
+}
+.sheet h3 {
+  font: bold 2rem Georgia;
+  margin: 8px 0;
+}
+.vitals {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.sheet meter {
+  width: 100%;
+  accent-color: #8ee3cc;
+}
+.sheet dl {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 4px;
+  text-align: center;
+  margin: 18px 0;
+}
+.sheet dl div {
+  background: #312e4a;
+  padding: 8px 0;
+}
+.sheet dt,
+.action-check {
+  font: bold 0.82rem monospace;
+  letter-spacing: 0.04em;
+}
+.sheet dd {
+  font: bold 1.5rem Georgia;
+  color: #ffce7d;
+}
+.trail li {
+  border-left: 2px solid #8ee3cc;
+  padding-left: 16px;
+  margin-bottom: 22px;
+}
+.trail small,
+.move-notes small {
+  margin: 6px 0;
+}
+.trail p,
+.sheet p,
+.move-notes p {
+  margin: 5px 0 16px;
+}
+.scene-goal {
+  border-left: 3px solid #8ee3cc;
+  background: #19182c;
+  padding: 14px 16px;
+}
+.scene-goal small {
+  margin-bottom: 4px;
+}
+.move-notes {
+  padding: 12px 0;
+  border-top: 1px solid #76668b;
+}
+aside summary {
+  cursor: pointer;
+  padding: 10px 0;
+  color: #ffda91;
+}
+.action-hint,
+.action-check {
+  display: block;
+  margin-top: 6px;
+}
+.action-hint {
+  font-size: 0.95rem;
+  font-weight: 400;
+  line-height: 1.4;
+}
+@media (max-width: 440px) {
+  .sheet dl {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .guide nav button {
+    font-size: 14px;
+  }
+}
