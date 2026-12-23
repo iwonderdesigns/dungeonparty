@@ -1,0 +1,391 @@
+.work header,
+.work .tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.work header a:first-child,
+.work .tools small {
+  margin-right: auto;
+}
+.work header a + a,
+.work header button {
+  font: 16px system-ui;
+}
+.work .gold,
+.work button[aria-current="true"] {
+  background: #ffcf79;
+  color: #211931;
+  padding: 10px 15px;
+  display: inline-block;
+  font-weight: bold;
+}
+.work button {
+  margin: 4px 4px 4px 0;
+  font-size: 15px;
+}
+.work article {
+  border-top: 1px solid #665779;
+  margin-top: 22px;
+  padding: 16px 0;
+}
+.work h2 {
+  font: bold 26px Georgia;
+  margin: 14px 0;
+  color: #ffcf79;
+}
+.work label {
+  display: block;
+  margin: 14px 0;
+  color: #e4dafb;
+}
+.work :is(input:not([type="checkbox"]), select, textarea) {
+  display: block;
+  width: 100%;
+  background: #151427;
+  border: 1px solid #71658c;
+  padding: 10px;
+  color: #fff1d2;
+  margin-top: 6px;
+  font: 17px/1.5 system-ui;
+}
+.work .desk {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr) minmax(260px, 27%);
+  gap: 20px;
+  align-items: start;
+  margin: 18px auto;
+  overflow-wrap: anywhere;
+}
+.desk > .room-tabs {
+  grid-column: 2 / -1;
+  justify-self: start;
+  width: fit-content;
+  max-width: 100%;
+  grid-auto-columns: minmax(0, max-content);
+  margin: 0;
+}
+.desk > .room-tabs button {
+  padding-inline: clamp(8px, 3vw, 20px);
+}
+.desk:has(> .room-tabs) {
+  grid-template-rows: max-content 1fr;
+}
+.desk:has(> .room-tabs) > nav {
+  grid-row: 1 / 3;
+}
+.desk.mapping > section {
+  grid-column: 2 / -1;
+}
+.desk nav button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  border-color: transparent;
+}
+.desk small {
+  margin: 16px 0 8px;
+}
+.desk section {
+  padding: 24px;
+}
+.desk > aside,
+.desk nav {
+  position: sticky;
+  top: 12px;
+  max-height: 93vh;
+  overflow: auto;
+}
+.desk > aside {
+  padding: 18px;
+  border-color: #8ee3cc;
+  background: #25263f;
+}
+.desk hr {
+  margin: 24px 0;
+  border-color: #665779;
+}
+@media (max-width: 920px) {
+  .work .desk {
+    display: flex;
+    flex-direction: column;
+  }
+  .desk > * {
+    width: 100%;
+  }
+  .desk nav,
+  .desk > aside {
+    position: static;
+    max-height: none;
+  }
+  .desk nav button {
+    display: inline-block;
+    width: auto;
+  }
+  .desk nav {
+    max-height: 200px;
+  }
+}
+
+.map-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 12px;
+}
+.map-workspace .map-options { grid-row: 3 }
+.map-workspace .atlas-scroll {
+  display: flex;
+  height: 74dvh;
+}
+/* Center smaller maps while keeping the top-left corner reachable at high zoom. */
+.map-workspace .atlas-scroll > svg {
+  flex: none;
+  margin: auto;
+}
+.piece-panel {
+  padding: 14px;
+  background: #27243e;
+  border: 1px solid #635777;
+  border-radius: 14px;
+}
+.work .piece-panel h2 { margin: 0; font-size: 22px }
+.work .piece-panel .inspector {
+  border: 0;
+  border-top: 1px solid #635777;
+  padding: 12px 0 0;
+  background: transparent;
+}
+.work .piece-panel label small {
+  float: right;
+  color: #bcb4d2;
+  margin: 2px 0;
+}
+.work .piece-panel :is(input:not([type=checkbox]), textarea) {
+  font: 15px/1.4 system-ui;
+  padding: 7px;
+  border-radius: 6px;
+  resize: vertical;
+}
+.piece-actions { display: flex; gap: 5px; flex-wrap: wrap }
+.work .atlas :is(.piece-panel,.map-options) .map-action {
+  display: grid;
+  place-items: center;
+  background: #17162a;
+  color: #e4dafb;
+  border: 1px solid #635777;
+  border-radius: 7px;
+  padding: 6px;
+  min-width: 34px;
+  min-height: 34px;
+}
+.work .atlas :is(.piece-panel,.map-options) .map-action[aria-pressed=true] { background:#8ee3cc; color:#151427 }
+.work .atlas :is(.piece-panel,.map-options) .map-action[aria-label="Delete glyph"] { color:#ffabb6; margin-left:auto }
+.work .atlas :is(.piece-panel,.map-options) .map-action:is(:hover,:focus-visible) { outline:2px solid #ffcf79 }
+.map-action svg { width:20px; cursor:inherit }
+.map-action-tip {
+  position:fixed;
+  inset:auto;
+  margin:0;
+  padding:6px 10px;
+  border:1px solid #847593;
+  border-radius:7px;
+  background:#151427;
+  color:#fff1d2;
+  font:14px/1.4 system-ui;
+  pointer-events:none;
+}
+@media (min-width: 921px) {
+  .map-workspace { grid-template-columns: minmax(0,1fr) clamp(268px,22vw,330px) }
+  .map-workspace .map-options { grid-area: 2 / 1 }
+  .piece-panel {
+    grid-area: 1 / 2 / 3;
+    position:sticky;
+    top:12px;
+    max-height:calc(100dvh - 36px);
+    overflow:auto;
+    scrollbar-width:thin;
+  }
+}
+
+.work .adventure-actions {
+  display: flex;
+  gap: 6px;
+}
+.work .adventure-actions button {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  margin: 0;
+}
+.work .adventure-actions svg {
+  width: 22px;
+  height: 22px;
+}
+
+.work span.editor-dropdown > :is(button, select), .piece-list {
+  margin: 0;
+  border: 1px solid #71658c;
+  border-radius: 7px;
+  background: #17162a;
+  color: #fff1d2;
+}
+.piece-list {
+  position: fixed;
+  inset: auto;
+  padding: 4px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  box-shadow: 0 8px 22px #08071388;
+}
+.work span.editor-dropdown > :is(button, select), .piece-list .piece-choice {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  gap: 8px;
+  padding: 6px 8px;
+  min-height: 42px;
+  cursor: pointer;
+  text-align: left;
+  font: 15px/1.3 system-ui;
+  text-transform: none;
+  letter-spacing: normal;
+}
+.editor-dropdown {
+  display: block;
+  position: relative;
+  width: 100%;
+  min-width: 0;
+}
+label > .editor-dropdown { margin-top: 6px }
+.work span.editor-dropdown > :is(button, select) {
+  appearance: none;
+  padding-right: 32px;
+}
+.work span.editor-dropdown > select {
+  display: block;
+  text-overflow: ellipsis;
+}
+.work .editor-dropdown > svg, .work .map-stage .dock .editor-dropdown > svg {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 15px;
+  height: 15px;
+  color: #fff1d2;
+  pointer-events: none;
+}
+.work span.editor-dropdown > :is(button, select):focus-visible {
+  outline: 2px solid #8ee3cc;
+  outline-offset: 1px;
+}
+.piece-choice span { flex: 1; overflow-wrap: anywhere }
+.piece-choice svg:first-child, .atlas .piece-choice svg:first-child {
+  width: 28px;
+  height: 28px;
+  image-rendering: pixelated;
+}
+.piece-choice svg, .atlas .piece-choice svg { flex: none; cursor: inherit }
+.piece-choice small, .desk .piece-choice small { margin: 0; color: #8ee3cc }
+.piece-list [aria-selected=true] { background: #373053 }
+.piece-list [data-active=true], .piece-list .piece-choice:hover {
+  outline: 1px solid #8ee3cc;
+  outline-offset: -1px;
+  border-radius: 5px;
+}
+
+.map-workspace .dock.brushes {
+  max-height: max(44px, calc(100% - 128px));
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.map-workspace .brushes button { flex: none }
+
+.work .map-stage .swatches[aria-label="Structures"] button {
+  background-color: #343142;
+}
+
+.work .atlas.expanded {
+  padding: 6px;
+}
+.atlas.expanded .map-workspace {
+  gap: 6px;
+}
+.atlas.expanded .map-workspace .atlas-scroll {
+  height: calc(100dvh - 12px);
+  max-height: none;
+}
+@media (min-width: 921px) {
+  .atlas.expanded .map-workspace {
+    height: 100%;
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+  .atlas.expanded .map-stage {
+    grid-area: 1 / 1 / 3;
+  }
+  .atlas.expanded .piece-panel {
+    grid-area: 1 / 2;
+    position: static;
+    align-self: stretch;
+    min-height: 0;
+    max-height: none;
+  }
+  .atlas.expanded .map-options {
+    grid-area: 2 / 2;
+    max-height: 40dvh;
+    overflow: auto;
+    padding-inline: 6px;
+  }
+  .atlas.expanded .map-shortcuts {
+    order: 1;
+  }
+}
+
+.work .map-stage .scene-picker[open] {
+  width: min(320px, 94%);
+  padding: 12px;
+}
+.scene-picker :is(.map-size, .map-template) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 8px;
+  margin-top: 12px;
+}
+.scene-picker .map-size { grid-template-columns: repeat(2, minmax(0, 1fr)) auto }
+.scene-picker .map-template { border-top: 1px solid #46504d; padding-top: 12px }
+.work .scene-picker label { margin: 0; font-size: 13px }
+.work .atlas .scene-picker input[type=number] {
+  width: 100%;
+  height: 42px;
+  margin: 5px 0 0;
+  padding: 5px 8px;
+  font-size: 15px;
+  border-radius: 6px;
+}
+.work .map-stage .scene-picker button.map-action {
+  width: 38px;
+  height: 42px;
+  background: #354441;
+  color: #8ee3cc;
+}
+.work .scene-picker button.map-action:disabled { opacity: .45; cursor: not-allowed }
+.work .map-stage .scene-picker button.map-action:enabled:hover { background: #63f6b1; color: #102822 }
+.template-confirm {
+  margin: auto;
+  width: min(420px, 92vw);
+  max-height: 92dvh;
+  padding: 22px;
+  border: 1px solid #9283ad;
+  border-radius: 14px;
+  background: #242239;
+  color: #fff1d2;
+  font: 16px/1.5 system-ui;
+}
+.template-confirm::backdrop { background: #090717cb }
+.work .template-confirm h2 { margin-top: 0 }
+.template-confirm form { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px }

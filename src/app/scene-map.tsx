@@ -1,0 +1,1374 @@
+"use client";
+import { Dropdown } from "./adventures/dropdown";
+import { ArrowsOutCardinalIcon } from "@phosphor-icons/react/dist/csr/ArrowsOutCardinal";
+import { EyeIcon } from "@phosphor-icons/react/dist/csr/Eye";
+import { EyeSlashIcon } from "@phosphor-icons/react/dist/csr/EyeSlash";
+import { LockIcon } from "@phosphor-icons/react/dist/csr/Lock";
+import { LockOpenIcon } from "@phosphor-icons/react/dist/csr/LockOpen";
+import { CopyIcon } from "@phosphor-icons/react/dist/csr/Copy";
+import { TrashIcon } from "@phosphor-icons/react/dist/csr/Trash";
+import { ToolboxIcon } from "@phosphor-icons/react/dist/csr/Toolbox";
+import { GridFourIcon } from "@phosphor-icons/react/dist/csr/GridFour";
+import { MapPinIcon } from "@phosphor-icons/react/dist/csr/MapPin";
+import { UsersIcon } from "@phosphor-icons/react/dist/csr/Users";
+import { WallIcon } from "@phosphor-icons/react/dist/csr/Wall";
+import { RectangleIcon } from "@phosphor-icons/react/dist/csr/Rectangle";
+import { PiecePicker } from "./adventures/piece-picker";
+import { IconButton } from "./icon-button";
+import { CursorIcon } from "@phosphor-icons/react/dist/csr/Cursor";
+import { PencilSimpleIcon } from "@phosphor-icons/react/dist/csr/PencilSimple";
+import { EraserIcon } from "@phosphor-icons/react/dist/csr/Eraser";
+import { PaintBucketIcon } from "@phosphor-icons/react/dist/csr/PaintBucket";
+import { HandPalmIcon } from "@phosphor-icons/react/dist/csr/HandPalm";
+import { ArrowUUpLeftIcon } from "@phosphor-icons/react/dist/csr/ArrowUUpLeft";
+import { ArrowUUpRightIcon } from "@phosphor-icons/react/dist/csr/ArrowUUpRight";
+import { MinusIcon } from "@phosphor-icons/react/dist/csr/Minus";
+import { PlusIcon } from "@phosphor-icons/react/dist/csr/Plus";
+import { MapSettings } from "./adventures/map-settings";
+import { ArrowsOutIcon } from "@phosphor-icons/react/dist/csr/ArrowsOut";
+import { ArrowsInIcon } from "@phosphor-icons/react/dist/csr/ArrowsIn";
+import { showHint } from "./hint";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type PointerEvent,
+} from "react";
+import { useMapNavigation } from "./map-navigation";
+import { RichText } from "./rich-text";
+import { ArrowClockwiseIcon } from "@phosphor-icons/react/dist/csr/ArrowClockwise";
+import { ArrowCounterClockwiseIcon } from "@phosphor-icons/react/dist/csr/ArrowCounterClockwise";
+import { SquaresFourIcon } from "@phosphor-icons/react/dist/csr/SquaresFour";
+import { Art, column, FloorTile, StructureTile, SpriteArt } from "./map-art";
+import {
+  turnPiece,
+  footprint,
+  spriteLabel,
+  eraseStroke,
+  layout,
+  paint,
+  terrain,
+  structures,
+  sprites,
+  glyphAt,
+  overlapsHero,
+  fits,
+  type Board,
+  type Glyph,
+  type MapView,
+  type VisiblePiece,
+} from "../contracts/maps";
+import type { Intent } from "./table";
+
+type Cell = [number, number];
+const address = ([x, y]: Cell) => column(x) + (1 + y);
+function inside(m: MapView, [x, y]: Cell) {
+  return x >= 0 && y >= 0 && x < m.width && y < m.height;
+}
+function cells(from: Cell, to: Cell, box: boolean) {
+  const result: Cell[] = [];
+  const [x, y] = from,
+    dx = to[0] - x,
+    dy = to[1] - y;
+  if (box) {
+    for (let i = Math.min(x, to[0]); i <= Math.max(x, to[0]); i++)
+      for (let j = Math.min(y, to[1]); j <= Math.max(y, to[1]); j++)
+        result.push([i, j]);
+  } else {
+    const n = Math.max(Math.abs(dx), Math.abs(dy), 1);
+    for (let i = 0; i <= n; i++)
+      result.push([x + Math.round((dx * i) / n), y + Math.round((dy * i) / n)]);
+  }
+  return result;
+}
+const featured = [
+  "Tree",
+  "Flowers",
+  "House",
+  "Footbridge",
+  "Door",
+  "Chest",
+  "MediumTable",
+  "WoodChair",
+] as const;
+const library = [...new Set([...featured, ...sprites])];
+type Sprite = Glyph["sprite"];
+function Palette({
+  items,
+  active,
+  onPick,
+}: {
+  items: readonly Sprite[];
+  active?: Sprite;
+  onPick: (s: Sprite) => void;
+}) {
+  return (
+    <div className="map-items" role="group" aria-label="Map objects">
+      {items.map((item) => {
+        const [w, h] = footprint(item);
+        return (
+          <button
+            key={item}
+            title={spriteLabel(item) + " · " + w + " × " + h}
+            aria-pressed={active === item}
+            onClick={() => onPick(item)}
+          >
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 8 8"
+              style={{ aspectRatio: w + "/" + h }}
+            >
+              <SpriteArt sprite={item} />
+            </svg>
+            {spriteLabel(item)}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+const obviousDetails: Record<Glyph["sprite"], string> = {
+  Hero: "A party member. The number on the marker matches the character’s seat.",
+  Boat: "Curved sides rise above the water on either side of a narrow hull.",
+  Flowers: "Small blossoms cluster together among the green leaves.",
+  Footbridge: "Rows of planks form a narrow crossing between the banks.",
+  Door: "A narrow gap traces the edge of the door where it meets the frame.",
+  SmallTable: "A compact tabletop with room for a plate and a cup.",
+  MediumTable: "A square tabletop with space to sit on each side.",
+  LargeTable:
+    "A long tabletop leaves room for platters along the center and diners on either side.",
+  WoodChair: "A flat wooden seat meets an upright back.",
+  PlushChair: "Thick padding rounds out the seat and back.",
+  SmallBench: "A short, backless seat with room for one.",
+  MediumBench: "A straight seat with space for two to sit side by side.",
+  LargeBench: "A long, low seat with room for several people.",
+  Bed: "A pillow rests at one end of the covered mattress.",
+  Rug: "A woven length of fabric lies flat against the floor.",
+  Well: "A raised rim surrounds the dark opening of a shaft.",
+  Plant: "Broad leaves fan out from a cluster of stems.",
+  Barrel: "Bands curve around the wooden staves.",
+  Bell: "The rim flares out around a hollow mouth.",
+  Chair: "A narrow back rises above the seat.",
+  Chest: "A seam runs around the edge of the lid.",
+  Crate: "Straight boards meet at square corners.",
+  Dragon: "Scales overlap like tiny shields.",
+  Fire: "The air shimmers above the flames.",
+  Flag: "The loose edge hangs away from the pole.",
+  Goblin: "A pair of pointed ears sticks out on either side.",
+  House: "The roof projects over the walls.",
+  Lamp: "A small frame surrounds the light.",
+  Rock: "Uneven ridges break up the surface.",
+  Table: "The broad top has room to spread out a map.",
+  Tree: "Branches spread out above a rough trunk.",
+  Villager: "Creases bunch at the elbows of their clothes.",
+  Wheel: "Spokes run from the hub to the outer rim.",
+};
+
+function description(piece: VisiblePiece) {
+  if (piece.description.trim()) return piece.description;
+  if (piece.mine)
+    return "This is your hero. The number on the marker matches your seat.";
+  return obviousDetails[piece.sprite];
+}
+
+function PieceHint({
+  piece,
+  anchor,
+  dismiss,
+}: {
+  piece: VisiblePiece;
+  anchor: DOMRect;
+  dismiss: () => void;
+}) {
+  const tip = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    showHint(tip.current!, anchor);
+  }, [anchor]);
+  useEffect(() => {
+    window.addEventListener("scroll", dismiss, true);
+    window.addEventListener("resize", dismiss);
+    return () => {
+      window.removeEventListener("scroll", dismiss, true);
+      window.removeEventListener("resize", dismiss);
+    };
+  }, [dismiss]);
+  const kind = piece.description.trim() ? "" : spriteLabel(piece.sprite);
+  return (
+    <div
+      ref={tip}
+      popover="auto"
+      className="room-hint piece-hint"
+      role="tooltip"
+      onToggle={(e) => {
+        if (e.newState === "closed") dismiss();
+      }}
+    >
+      <strong>
+        {piece.name}
+        {piece.hidden ? " · Hidden" : ""}
+      </strong>
+      <RichText>{description(piece)}</RichText>
+      <div className="piece-position">
+        {kind && kind !== piece.name && kind + " · "}
+        {address([piece.x, piece.y])} · {piece.w} × {piece.h}
+      </div>
+    </div>
+  );
+}
+
+export function SceneMap({
+  map,
+  board,
+  save,
+  act,
+  player = false,
+  title,
+  undo,
+  redo,
+}: {
+  title?: string;
+  undo?: () => void;
+  redo?: () => void;
+  map: MapView;
+  board?: Board;
+  save?: (m: Board) => void;
+  player?: boolean;
+  act?: (intent: Intent) => void;
+}) {
+  const mine = player && act ? map.pieces.find((v) => v.mine) : undefined;
+  const nearby = mine
+    ? map.pieces.filter(
+        (v) =>
+          !v.id.startsWith("hero") &&
+          mine.x >= v.x - 1 &&
+          mine.x <= v.x + v.w &&
+          mine.y >= v.y - 1 &&
+          mine.y <= v.y + v.h,
+      )
+    : [];
+  const [tool, setTool] = useState("Select"),
+    [selected, setSelected] = useState(""),
+    [tiles, setTiles] = useState({ ground: 0, build: 1 }),
+    [layer, setLayer] = useState<"ground" | "build">("ground"),
+    [sprite, setSprite] = useState<Glyph["sprite"]>("Chest"),
+    [seat, setSeat] = useState(-1);
+  const tile = tiles[layer];
+  const [overlay, setOverlay] = useState(true);
+  const [anchor, setAnchor] = useState<Cell>();
+  const [cursor, setCursor] = useState<Cell>([0, 0]),
+    [grid, setGrid] = useState(true),
+    [coords, setCoords] = useState(false),
+    [full, setFull] = useState(false),
+    [error, setError] = useState(""),
+    [move, setMove] = useState(false);
+  const [libraryOpen, setLibraryOpen] = useState(false);
+  const [trail, setTrail] = useState<Cell[]>([]);
+  const { scroll, zoom, setZoom, space } = useMapNavigation();
+  const [panning, setPanning] = useState(false);
+  const [ghost, setGhost] = useState<{ id: string; x: number; y: number }>();
+  const stroke = useRef<
+    | {
+        start: Cell;
+        last: Cell;
+        points: Cell[];
+        pan: boolean;
+        piece?: { id: string; offset: Cell };
+        left: number;
+        top: number;
+      }
+    | undefined
+  >(undefined);
+  function cancelStroke() {
+    stroke.current = undefined;
+    setPanning(false);
+    setTrail([]);
+    setGhost(undefined);
+  }
+  useEffect(() => {
+    window.addEventListener("blur", cancelStroke);
+    return () => window.removeEventListener("blur", cancelStroke);
+  }, []);
+  const panMode = space || tool === "Pan" || panning;
+  const editable = !!board;
+  const pieces = board
+    ? [
+        ...board.pieces,
+        ...(tool === "Party" ? board.starts : []).map(({ x, y }, i) => ({
+          ...glyphAt("Hero", x, y, "hero" + i),
+          name: "Hero " + (i + 1),
+        })),
+      ]
+    : map.pieces;
+  const [hint, setHint] = useState<{ id: string; anchor: DOMRect }>();
+  const hinted = hint && pieces.find((v) => v.id === hint.id);
+  const p = pieces.find((v) => v.id === selected);
+  const hero = p?.id.startsWith("hero");
+  function update(fn: (m: Board) => void) {
+    if (!board || !save) return;
+    const m = structuredClone(board);
+    fn(m);
+    if (m.pieces.length > 150) return setError("Maximum 150 glyphs.");
+    if (
+      m.pieces.some((v) => !fits(m, v)) ||
+      m.starts.some((c) => !inside(m, [c.x, c.y]))
+    )
+      return setError("Keep every footprint and hero start inside the grid.");
+    setError("");
+    save(m);
+  }
+  function change(patch: Partial<Glyph>) {
+    update((m) =>
+      Object.assign(
+        m.pieces.find((v) => v.id === selected)!,
+        patch,
+      ),
+    );
+  }
+  function place(id: string, [x, y]: Cell) {
+    const v = pieces.find((a) => a.id === id);
+    if (!v || (!editable && !act)) return;
+    if (!editable && !v.movable) return setError("This piece is fixed.");
+    if (!fits(map, { ...v, x, y }))
+      return setError("That piece extends beyond the grid.");
+    if (!editable && overlapsHero(pieces, { ...v, x, y }))
+      return setError("That square is occupied. Choose an empty square.");
+    setMove(false);
+    setError("");
+    if (editable)
+      update((m) => {
+        if (id.startsWith("hero")) m.starts[Number(id.slice(4))] = { x, y };
+        else
+          Object.assign(
+            m.pieces.find((v) => v.id === id)!,
+            { x, y },
+          );
+      });
+    else act?.({ type: "moveMapPiece", piece: id, x, y });
+  }
+  function hit([x, y]: Cell) {
+    return pieces.findLast(
+      (v) => x >= v.x && x < v.x + v.w && y >= v.y && y < v.y + v.h,
+    );
+  }
+  function apply(at: Cell, points: Cell[] = [at]) {
+    if (!inside(map, at)) return;
+    const [x, y] = at;
+    if (move && p) return place(p.id, at);
+    if (mine && !hit(at)) return place(mine.id, at);
+    if (!editable || tool === "Select") {
+      const item = hit(at);
+      setSelected(item?.id ?? "");
+      const target =
+        item &&
+        scroll.current?.querySelector<SVGRectElement>(
+          `[data-piece="${item.id}"]`,
+        );
+      setHint(
+        target
+          ? { id: item.id, anchor: target.getBoundingClientRect() }
+          : undefined,
+      );
+      return;
+    }
+    if (tool === "Pan") return;
+    if (tool === "Glyph") {
+      const [w, h] = footprint(sprite);
+      const v = glyphAt(
+        sprite,
+        Math.min(x, map.width - Math.min(w, map.width)),
+        Math.min(y, map.height - h),
+        "g" + crypto.randomUUID(),
+        Math.min(w, map.width),
+        h,
+      );
+      v.name = spriteLabel(sprite);
+      update((m) => m.pieces.push(v));
+      setSelected(v.id);
+      setTool("Select");
+      return;
+    }
+    if (tool === "Party") {
+      update((m) => {
+        if (seat >= 0) m.starts[seat] = { x, y };
+        else
+          m.starts = m.starts.map((_, i) => ({
+            x: x + (i % 3),
+            y: y + Math.floor(i / 3),
+          }));
+      });
+      return;
+    }
+    if (tool === "Erase") {
+      if (board && save) save(eraseStroke(board, points));
+      setError("");
+      return;
+    }
+    update((m) => {
+      const rows = m[layer],
+        target = rows[y][x];
+      if (tool === "Fill") {
+        if (String(tile) === target) return;
+        const todo: Cell[] = [at];
+        while (todo.length) {
+          const [a, b] = todo.pop()!;
+          if (rows[b]?.[a] !== target) continue;
+          paint(rows, a, b, tile);
+          todo.push([a - 1, b], [a + 1, b], [a, b - 1], [a, b + 1]);
+        }
+      } else for (const [a, b] of points) paint(rows, a, b, tile);
+    });
+  }
+  function point(e: PointerEvent<SVGSVGElement>): Cell {
+    const r = e.currentTarget.getBoundingClientRect();
+    return [
+      Math.floor(((e.clientX - r.left) * map.width) / r.width),
+      Math.floor(((e.clientY - r.top) * map.height) / r.height),
+    ];
+  }
+  function resize(width: number, height: number) {
+    if (
+      !Number.isInteger(width) ||
+      !Number.isInteger(height) ||
+      Math.min(width, height) < 5 ||
+      Math.max(width, height) > 60
+    )
+      return setError("Use whole dimensions between 5 and 60.");
+    if (
+      (width < map.width || height < map.height) &&
+      !confirm("Crop terrain outside the new grid?")
+    )
+      return;
+    update((m) => {
+      m.width = width;
+      m.height = height;
+      for (const key of ["ground", "build"] as const)
+        m[key] = Array.from({ length: height }, (_, i) =>
+          (m[key][i] ?? "").slice(0, width).padEnd(width, "0"),
+        );
+    });
+    setCursor([0, 0]);
+  }
+  function choose(k: string) {
+    setLibraryOpen(false);
+    setTool(k);
+    setMove(false);
+    setSelected("");
+    setAnchor(undefined);
+  }
+  function inspectPiece(id: string) {
+    setSelected(id);
+    setTool("Select");
+    setMove(false);
+  }
+  function pickObject(item: Sprite) {
+    setSprite(item);
+    choose("Glyph");
+  }
+  const canRotate = !player && p && !hero && (editable || (!!act && p.movable));
+  function rotate(direction: 1 | -1) {
+    if (!canRotate || !p) return;
+    const next = turnPiece(map, p, direction);
+    if (!next) return setError("Rotated footprint is larger than this map.");
+    if (!editable && overlapsHero(pieces, { ...p, ...next }))
+      return setError("A hero is in the way. Move them before rotating.");
+    if (editable) change(next);
+    else act?.({ type: "rotateMapPiece", piece: p.id, direction });
+  }
+  const rotations =
+    canRotate && p ? (
+      <>
+        <button
+          title="Rotate left (Shift+R)"
+          aria-label="Rotate left"
+          onClick={() => rotate(-1)}
+        >
+          <ArrowCounterClockwiseIcon />
+        </button>
+        <b>{p.rotation * 90}°</b>
+        <button
+          title="Rotate right (R)"
+          aria-label="Rotate right"
+          onClick={() => rotate(1)}
+        >
+          <ArrowClockwiseIcon />
+        </button>
+      </>
+    ) : null;
+  const erasing = editable && tool === "Erase";
+  const original = ghost && pieces.find((v) => v.id === ghost.id);
+  const previewPiece =
+    original && ghost ? { ...original, ...ghost } : undefined;
+  const occupied =
+    !editable && previewPiece && overlapsHero(pieces, previewPiece);
+  const dropAllowed = previewPiece && fits(map, previewPiece) && !occupied;
+  const drawing =
+    erasing && trail.length
+      ? eraseStroke(board, trail)
+      : {
+          ...map,
+          pieces: previewPiece
+            ? [...pieces.filter((v) => v.id !== previewPiece.id), previewPiece]
+            : pieces,
+        };
+  const selecting = tool === "Select" && !move;
+  const painting = ["Brush", "Fill", "Rectangle"].includes(tool);
+  const building = layer === "build";
+  function pickTile(index: number) {
+    setTiles({ ...tiles, [layer]: index });
+    choose(painting ? tool : "Brush");
+  }
+  return (
+    <div
+      className={"atlas" + (full ? " expanded" : "")}
+      onKeyDown={(e) => {
+        if (
+          !stroke.current &&
+          e.key.toLowerCase() === "r" &&
+          canRotate &&
+          !e.ctrlKey &&
+          !e.metaKey &&
+          !e.altKey &&
+          !(e.target as Element).closest(
+            "input,select,textarea,[contenteditable]",
+          )
+        ) {
+          e.preventDefault();
+          rotate(e.shiftKey ? -1 : 1);
+        }
+        if (e.key === "Escape") {
+          if (stroke.current) {
+            e.preventDefault();
+            cancelStroke();
+            return;
+          }
+          if (libraryOpen) {
+            setLibraryOpen(false);
+            return;
+          }
+          setFull(false);
+          setAnchor(undefined);
+          setMove(false);
+        }
+      }}
+    >
+      {mine && (
+        <section className="explore">
+          <div className="atlas-tools">
+            <button
+              aria-pressed={move}
+              onClick={() => {
+                setSelected(mine.id);
+                setCursor([mine.x, mine.y]);
+                setMove(!move);
+                scroll.current?.querySelector("svg")?.focus();
+              }}
+            >
+              {move ? "Cancel move" : "Move my hero"}
+            </button>
+            <span>
+              {mine.name} · {address([mine.x, mine.y])}
+            </span>
+          </div>
+          <small>
+            {move
+              ? "Choose an empty square with a tap or the arrow keys and Enter."
+              : "Drag your hero or tap an empty square. Move beside objects to look closer."}
+          </small>
+          {error && <p role="alert">{error}</p>}
+          <div aria-live="polite">
+            {nearby.map((v) => (
+              <div key={v.id}>
+                <strong>
+                  {v.name} · {address([v.x, v.y])}
+                </strong>
+                <RichText>{description(v)}</RichText>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+      {hint && hinted && selecting && !panMode && !ghost && (
+        <PieceHint
+          piece={hinted}
+          anchor={hint.anchor}
+          dismiss={() => setHint(undefined)}
+        />
+      )}
+      <div className={editable ? "map-workspace" : undefined}>
+        <div className="map-stage">
+          {previewPiece && (
+            <div className="dock map-drop" data-valid={dropAllowed}>
+              {previewPiece.name} ·{" "}
+              {dropAllowed
+                ? address([previewPiece.x, previewPiece.y])
+                : occupied
+                  ? "Occupied"
+                  : "Outside map"}
+            </div>
+          )}
+          {overlay && !previewPiece && rotations && (
+            <div className="dock map-rotation">{rotations}</div>
+          )}
+          {overlay && (
+            <>
+              <div className="dock history">
+                {editable && (
+                  <>
+                    <button
+                      title="Undo map edit"
+                      aria-label="Undo map edit"
+                      onClick={undo}
+                    >
+                      <ArrowUUpLeftIcon />
+                    </button>
+                    <button
+                      title="Redo map edit"
+                      aria-label="Redo map edit"
+                      onClick={redo}
+                    >
+                      <ArrowUUpRightIcon />
+                    </button>
+                  </>
+                )}
+                <button
+                  title={full ? "Collapse" : "Expand"}
+                  aria-label={full ? "Collapse" : "Expand"}
+                  onClick={() => setFull(!full)}
+                >
+                  {full ? <ArrowsInIcon /> : <ArrowsOutIcon />}
+                </button>
+              </div>
+              <div className="dock magnify">
+                <button
+                  aria-label="Zoom out"
+                  onClick={() => setZoom(Math.max(0.5, zoom / 1.25))}
+                >
+                  <MinusIcon />
+                </button>
+                <button
+                  title="Fit"
+                  onClick={() => {
+                    setZoom(1);
+                    scroll.current?.scrollTo(0, 0);
+                  }}
+                >
+                  {Math.round(zoom * 100)}%
+                </button>
+                <button
+                  aria-label="Zoom in"
+                  onClick={() => setZoom(Math.min(12, zoom * 1.25))}
+                >
+                  <PlusIcon />
+                </button>
+              </div>
+              <div className="dock brushes">
+                {(
+                  [
+                    ["Select", CursorIcon],
+                    ["Brush", PencilSimpleIcon],
+                    ["Erase", EraserIcon],
+                    ["Fill", PaintBucketIcon],
+                    ["Pan", HandPalmIcon],
+                  ] as const
+                ).map(
+                  ([k, Icon]) =>
+                    (editable || k === "Select" || k === "Pan") && (
+                      <button
+                        key={k}
+                        title={k}
+                        aria-label={k}
+                        aria-pressed={panMode ? k === "Pan" : tool === k}
+                        onClick={() => choose(k)}
+                      >
+                        <Icon />
+                      </button>
+                    ),
+                )}
+                {editable && (
+                  <>
+                    <IconButton
+                      label="Rectangle"
+                      info="Draw a rectangle"
+                      aria-pressed={!panMode && tool === "Rectangle"}
+                      onClick={() => choose("Rectangle")}
+                    >
+                      <RectangleIcon />
+                    </IconButton>
+                    <IconButton
+                      label="Structures"
+                      info={building ? "Switch to terrain" : "Paint structures"}
+                      aria-pressed={building}
+                      onClick={() => {
+                        setLayer(building ? "ground" : "build");
+                        choose(painting ? tool : "Brush");
+                      }}
+                    >
+                      <WallIcon />
+                    </IconButton>
+                    <IconButton
+                      label="Party"
+                      info="Set party starting positions"
+                      aria-pressed={!panMode && tool === "Party"}
+                      onClick={() => choose("Party")}
+                    >
+                      <UsersIcon />
+                    </IconButton>
+                    <IconButton
+                      label="All objects"
+                      aria-expanded={libraryOpen}
+                      aria-pressed={libraryOpen || tool === "Glyph"}
+                      onClick={() => setLibraryOpen(!libraryOpen)}
+                    >
+                      <SquaresFourIcon />
+                    </IconButton>
+                  </>
+                )}
+              </div>
+              {editable && (
+                <div className="dock tool-caption">
+                  {panMode
+                    ? "Pan · drag map"
+                    : tool === "Select"
+                      ? "Select · drag to move"
+                      : tool === "Glyph"
+                        ? "Place " + spriteLabel(sprite)
+                        : tool === "Erase"
+                          ? "Erase all layers"
+                          : tool}
+                </div>
+              )}
+              {editable && (
+                <>
+                  <div
+                    className="dock swatches"
+                    role="group"
+                    aria-label={building ? "Structures" : "Terrain"}
+                  >
+                    {building
+                      ? structures.map((name, k) => (
+                          <IconButton
+                            key={name}
+                            label={name}
+                            info={k === 0 ? "Clear structures only" : name}
+                            aria-pressed={painting && tile === k}
+                            onClick={() => pickTile(k)}
+                          >
+                            <svg viewBox="0 0 16 16" aria-hidden="true">
+                              <StructureTile name={name} />
+                            </svg>
+                          </IconButton>
+                        ))
+                      : (
+                          [
+                            [0, "grass"],
+                            [1, "path"],
+                            [4, "water"],
+                            [2, "stone"],
+                            [3, null],
+                            [5, null],
+                            [6, null],
+                          ] as const
+                        ).map(([k, image]) => (
+                          <IconButton
+                            key={k}
+                            label={terrain[k]}
+                            aria-pressed={painting && tile === k}
+                            onClick={() => pickTile(k)}
+                            style={
+                              image
+                                ? {
+                                    backgroundImage:
+                                      "url(/maps/" + image + ".png)",
+                                  }
+                                : undefined
+                            }
+                          >
+                            {!image && (
+                              <svg viewBox="0 0 16 16" aria-hidden="true">
+                                <FloorTile tile={k} />
+                              </svg>
+                            )}
+                          </IconButton>
+                        ))}
+                  </div>
+                  {libraryOpen && (
+                    <div className="object-drawer">
+                      <button onClick={() => setLibraryOpen(false)}>
+                        Close
+                      </button>{" "}
+                      <strong>All objects · {library.length}</strong>
+                      <Palette
+                        items={library}
+                        active={tool === "Glyph" ? sprite : undefined}
+                        onPick={pickObject}
+                      />
+                    </div>
+                  )}
+                </>
+              )}
+              {editable && (
+                <MapSettings
+                  title={title}
+                  width={map.width}
+                  height={map.height}
+                  resize={resize}
+                  apply={(index) => {
+                    choose("Select");
+                    setZoom(1);
+                    scroll.current?.scrollTo(0, 0);
+                    save?.(layout(index));
+                    setCursor([0, 0]);
+                    setError("");
+                  }}
+                />
+              )}
+            </>
+          )}
+          <div className="atlas-scroll" ref={scroll}>
+            <svg
+              role="application"
+              data-selecting={selecting && !panMode}
+              aria-label="Scene grid. Arrow keys move the cursor. Enter selects or applies the tool. Hold Space and drag to pan. Control or Command and wheel zooms."
+              tabIndex={0}
+              shapeRendering="crispEdges"
+              style={{
+                width: zoom * 100 + "%",
+                touchAction: "none",
+                cursor:
+                  panning || ghost
+                    ? "grabbing"
+                    : panMode
+                      ? "grab"
+                      : selecting
+                        ? "default"
+                        : "crosshair",
+              }}
+              viewBox={"0 0 " + map.width * 16 + " " + map.height * 16}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  if (tool === "Rectangle") {
+                    if (!anchor) {
+                      setAnchor(cursor);
+                      return;
+                    }
+                    apply(cursor, cells(anchor, cursor, true));
+                    setAnchor(undefined);
+                  } else apply(cursor);
+                  return;
+                }
+                const delta: Record<string, Cell> = {
+                  ArrowUp: [0, -1],
+                  ArrowDown: [0, 1],
+                  ArrowLeft: [-1, 0],
+                  ArrowRight: [1, 0],
+                };
+                const dir = delta[e.key];
+                if (!dir) return;
+                setHint(undefined);
+                e.preventDefault();
+                const next: Cell = [cursor[0] + dir[0], cursor[1] + dir[1]];
+                if (inside(map, next)) {
+                  setCursor(next);
+                  const box = scroll.current!;
+                  box.scrollTo(
+                    ((next[0] + 0.5) * box.scrollWidth) / map.width -
+                      box.clientWidth / 2,
+                    ((next[1] + 0.5) * box.scrollHeight) / map.height -
+                      box.clientHeight / 2,
+                  );
+                }
+              }}
+              onPointerDown={(e) => {
+                if (!e.isPrimary || e.button !== 0) return;
+                setHint(undefined);
+                const start = point(e);
+                if (!inside(map, start)) return;
+                e.currentTarget.focus({ preventScroll: true });
+                e.currentTarget.setPointerCapture(e.pointerId);
+                const target = panMode
+                  ? undefined
+                  : move
+                    ? p
+                    : selecting
+                      ? hit(start)
+                      : undefined;
+                const canDrag = target && (editable || (act && target.movable));
+                stroke.current = {
+                  pan: panMode,
+                  start,
+                  last: start,
+                  points: [start],
+                  piece: canDrag
+                    ? {
+                        id: target.id,
+                        offset: move
+                          ? [0, 0]
+                          : [start[0] - target.x, start[1] - target.y],
+                      }
+                    : undefined,
+                  left: scroll.current!.scrollLeft + e.clientX,
+                  top: scroll.current!.scrollTop + e.clientY,
+                };
+                if (panMode) {
+                  setPanning(true);
+                  return;
+                }
+                setAnchor(undefined);
+                setCursor(start);
+                if (["Brush", "Rectangle", "Erase"].includes(tool))
+                  setTrail([start]);
+              }}
+              onPointerMove={(e) => {
+                const drag = stroke.current;
+                if (
+                  !drag &&
+                  editable &&
+                  !panMode &&
+                  !selecting &&
+                  e.pointerType === "mouse"
+                ) {
+                  const at = point(e);
+                  if (inside(map, at) && address(at) !== address(cursor))
+                    setCursor(at);
+                  return;
+                }
+                if (!drag || !e.isPrimary) return;
+                if (drag.pan) {
+                  scroll.current!.scrollTo(
+                    drag.left - e.clientX,
+                    drag.top - e.clientY,
+                  );
+                  return;
+                }
+                const at = point(e);
+                if (at[0] === drag.last[0] && at[1] === drag.last[1]) return;
+                if (drag.piece) {
+                  const { id, offset } = drag.piece;
+                  setGhost({ id, x: at[0] - offset[0], y: at[1] - offset[1] });
+                  drag.last = at;
+                  if (inside(map, at)) setCursor(at);
+                  return;
+                }
+                if (!inside(map, at)) return;
+                drag.points.push(...cells(drag.last, at, false));
+                drag.last = at;
+                setCursor(at);
+                if (["Brush", "Rectangle", "Erase"].includes(tool))
+                  setTrail(
+                    tool === "Rectangle"
+                      ? cells(drag.start, at, true)
+                      : Array.from(
+                          new Map(
+                            drag.points.map((c) => [address(c), c]),
+                          ).values(),
+                        ),
+                  );
+              }}
+              onPointerCancel={cancelStroke}
+              onLostPointerCapture={() => {
+                if (stroke.current) cancelStroke();
+              }}
+              onPointerUp={(e) => {
+                const drag = stroke.current;
+                if (!drag || !e.isPrimary) return;
+                cancelStroke();
+                if (drag.pan) return;
+                const at = point(e);
+                if (erasing && !inside(map, at)) {
+                  apply(drag.last, drag.points);
+                  return;
+                }
+                if (!inside(map, at) || tool === "Pan") return;
+                if (drag.piece && address(at) !== address(drag.start)) {
+                  const { id, offset } = drag.piece;
+                  setSelected(id);
+                  place(id, [at[0] - offset[0], at[1] - offset[1]]);
+                  return;
+                }
+                apply(
+                  at,
+                  tool === "Rectangle"
+                    ? cells(drag.start, at, true)
+                    : drag.points.concat(cells(drag.last, at, false)),
+                );
+              }}
+            >
+              <Art
+                map={drawing}
+                animateHeroes={!board && !previewPiece}
+                grid={grid}
+                coords={coords}
+                selected={previewPiece ? undefined : selected}
+                hoverLabels={!selecting && !board}
+                cursor={previewPiece || panMode ? undefined : cursor}
+              />
+              {previewPiece && (
+                <rect
+                  data-drop-preview=""
+                  pointerEvents="none"
+                  x={previewPiece.x * 16}
+                  y={previewPiece.y * 16}
+                  width={previewPiece.w * 16}
+                  height={previewPiece.h * 16}
+                  fill={dropAllowed ? "#64f5b528" : "#fa536e50"}
+                  stroke={dropAllowed ? "#60ffbb" : "#ff4d66"}
+                  strokeWidth="3"
+                  vectorEffect="non-scaling-stroke"
+                />
+              )}
+              {selecting &&
+                !panMode &&
+                !ghost &&
+                pieces.map((v) => (
+                  <rect
+                    key={v.id}
+                    className="map-target"
+                    data-movable={editable || (!!act && v.movable)}
+                    x={16 * v.x}
+                    y={16 * v.y}
+                    width={16 * v.w}
+                    height={16 * v.h}
+                    fill="transparent"
+                    pointerEvents="all"
+                    data-piece={v.id}
+                    onPointerEnter={(e) => {
+                      if (
+                        e.pointerType === "mouse" &&
+                        !e.buttons &&
+                        !stroke.current
+                      )
+                        setHint({
+                          id: v.id,
+                          anchor: e.currentTarget.getBoundingClientRect(),
+                        });
+                    }}
+                    onPointerLeave={(e) => {
+                      if (e.pointerType === "mouse") setHint(undefined);
+                    }}
+                  >
+                    <desc>
+                      {v.name} — {description(v)}
+                    </desc>
+                  </rect>
+                ))}
+              {!erasing &&
+                trail.map(([x, y]) => (
+                  <rect
+                    key={x + "-" + y}
+                    x={x * 16}
+                    y={y * 16}
+                    width="16"
+                    height="16"
+                    fill="#ffe896"
+                    opacity=".48"
+                  />
+                ))}
+            </svg>
+          </div>
+        </div>
+        <div className="map-options">
+          <div className="atlas-tools">
+            <b>
+              {map.width} × {map.height}
+            </b>
+            <span className="map-shortcuts">
+              Space + drag to pan · Ctrl/⌘ + scroll to zoom
+            </span>
+            {editable ? (
+              <IconButton
+                label={overlay ? "Hide tools" : "Show tools"}
+                aria-pressed={overlay}
+                onClick={() => setOverlay(!overlay)}
+              >
+                <ToolboxIcon />
+              </IconButton>
+            ) : (
+              <button
+                aria-pressed={overlay}
+                onClick={() => setOverlay(!overlay)}
+              >
+                {overlay ? "Hide tools" : "Show tools"}
+              </button>
+            )}
+            {editable ? (
+              <IconButton
+                label="Grid"
+                aria-pressed={grid}
+                onClick={() => setGrid(!grid)}
+              >
+                <GridFourIcon />
+              </IconButton>
+            ) : (
+              <button aria-pressed={grid} onClick={() => setGrid(!grid)}>
+                Grid
+              </button>
+            )}
+            {editable ? (
+              <IconButton
+                label="Coordinates"
+                aria-pressed={coords}
+                onClick={() => setCoords(!coords)}
+              >
+                <MapPinIcon />
+              </IconButton>
+            ) : (
+              <button aria-pressed={coords} onClick={() => setCoords(!coords)}>
+                Coordinates
+              </button>
+            )}
+          </div>
+          {editable && tool === "Party" && (
+            <Dropdown
+              aria-label="Starting position"
+              value={seat}
+              onChange={(e) => setSeat(+e.target.value)}
+            >
+              <option value={-1}>Party start · 3 × 2</option>
+              {board.starts.map((_, i) => (
+                <option key={i} value={i}>
+                  Hero {i + 1}
+                </option>
+              ))}
+            </Dropdown>
+          )}
+          {editable && (
+            <p className="map-hint">
+              {
+                {
+                  Select:
+                    "Hover to highlight a whole object. Drag to move or select to edit.",
+                  Brush: "Drag to paint a trail of tiles.",
+                  Rectangle: "Drag from one corner to the opposite corner.",
+                  Fill: "Replace connected tiles of the same kind.",
+                  Erase:
+                    "Drag to remove all objects and structures you touch and restore grass. Undo restores the whole stroke.",
+                  Party: "Place the starting squares for the party.",
+                  Glyph: "Choose a glyph and tap its top-left square.",
+                  Pan: "Drag to pan the zoomed map.",
+                }[tool]
+              }
+            </p>
+          )}
+        </div>
+        <div className={editable ? "piece-panel" : undefined}>
+          {editable && <h2>Item details</h2>}
+          <div className="atlas-tools">
+            <output>
+              {anchor && "From " + address(anchor) + " → "}
+              {address(cursor)} · {terrain[+map.ground[cursor[1]]?.[cursor[0]]]}{" "}
+              {structures[+map.build[cursor[1]]?.[cursor[0]]] !== "Clear" &&
+                structures[+map.build[cursor[1]]?.[cursor[0]]]}
+            </output>
+            {editable ? (
+              <PiecePicker
+                pieces={pieces}
+                selected={p}
+                onSelect={inspectPiece}
+              />
+            ) : (
+              <select
+                aria-label="Inspect piece"
+                value={p?.id ?? ""}
+                onChange={(e) => inspectPiece(e.target.value)}
+              >
+                <option value="">Inspect a piece</option>
+                {pieces.map((v) => (
+                  <option key={v.id} value={v.id}>
+                    {v.hidden ? "🔒 " : ""}
+                    {v.name} · {address([v.x, v.y])}
+                  </option>
+                ))}
+              </select>
+            )}
+            {act && !player && (
+              <button onClick={() => act({ type: "resetMapPositions" })}>
+                Reset positions
+              </button>
+            )}
+          </div>
+          {editable && !p && (
+            <p className="map-hint">
+              Select an item on the map or place one to edit its details.
+            </p>
+          )}
+          {!mine && error && <p role="alert">{error}</p>}
+          {p && (
+            <div className="inspector">
+              <strong>
+                {p.name} · {address([p.x, p.y])} · {p.w} × {p.h}
+              </strong>
+              {editable && (
+                <div className="piece-actions">
+                  <IconButton
+                    label="Move"
+                    info={
+                      move ? "Choose destination…" : "Move to another square"
+                    }
+                    aria-pressed={move}
+                    onClick={() => {
+                      setTool("Select");
+                      setMove(!move);
+                    }}
+                  >
+                    <ArrowsOutCardinalIcon />
+                  </IconButton>
+                  {!hero && (
+                    <>
+                      <IconButton
+                        label="Rotate 90°"
+                        info="Rotate 90° clockwise (R)"
+                        onClick={() => rotate(1)}
+                      >
+                        <ArrowClockwiseIcon />
+                      </IconButton>
+                      <IconButton
+                        label={p.hidden ? "Secret" : "Public"}
+                        info={
+                          p.hidden ? "Reveal to players" : "Hide from players"
+                        }
+                        aria-pressed={p.hidden}
+                        onClick={() => change({ hidden: !p.hidden })}
+                      >
+                        {p.hidden ? <EyeSlashIcon /> : <EyeIcon />}
+                      </IconButton>
+                      <IconButton
+                        label={p.movable ? "Movable" : "Fixed"}
+                        info={p.movable ? "Fix in place" : "Allow movement"}
+                        aria-pressed={!p.movable}
+                        onClick={() => change({ movable: !p.movable })}
+                      >
+                        {p.movable ? <LockOpenIcon /> : <LockIcon />}
+                      </IconButton>
+                      <IconButton
+                        label="Duplicate glyph"
+                        info="Duplicate item"
+                        onClick={() => {
+                          const id = "g" + crypto.randomUUID();
+                          update((m) =>
+                            m.pieces.push({
+                              ...m.pieces.find((v) => v.id === selected)!,
+                              id,
+                              x: Math.min(m.width - p.w, p.x + 1),
+                            }),
+                          );
+                          setSelected(id);
+                        }}
+                      >
+                        <CopyIcon />
+                      </IconButton>
+                      <IconButton
+                        label="Delete glyph"
+                        info="Delete item"
+                        onClick={() => {
+                          update(
+                            (m) =>
+                              (m.pieces = m.pieces.filter(
+                                (v) => v.id !== selected,
+                              )),
+                          );
+                          setSelected("");
+                        }}
+                      >
+                        <TrashIcon />
+                      </IconButton>
+                    </>
+                  )}
+                </div>
+              )}
+              {editable && move && (
+                <p role="status">Choose a destination on the map.</p>
+              )}
+              {!editable && act && p.movable && (
+                <button
+                  aria-pressed={move}
+                  onClick={() => {
+                    setTool("Select");
+                    setMove(!move);
+                  }}
+                >
+                  {move ? "Choose destination…" : "Move"}
+                </button>
+              )}
+              {act && !player && !hero && (
+                <button
+                  onClick={() =>
+                    act({
+                      type: "setMapVisibility",
+                      piece: p.id,
+                      hidden: !p.hidden,
+                    })
+                  }
+                >
+                  {p.hidden ? "Reveal" : "Conceal"}
+                </button>
+              )}
+              {editable && !hero ? (
+                <>
+                  <label>
+                    Name
+                    <input
+                      maxLength={90}
+                      value={p.name}
+                      onChange={(e) => change({ name: e.target.value })}
+                    />
+                  </label>
+                  <label>
+                    Description <small>Players</small>
+                    <textarea
+                      rows={3}
+                      maxLength={500}
+                      value={p.description}
+                      onChange={(e) => change({ description: e.target.value })}
+                    />
+                  </label>
+                  <label>
+                    GM notes <small>Private</small>
+                    <textarea
+                      rows={3}
+                      maxLength={500}
+                      value={p.notes}
+                      onChange={(e) => change({ notes: e.target.value })}
+                    />
+                  </label>
+                  <div className="atlas-tools">
+                    {p.sprite === "Door" ? (
+                      <small>Door · 1 × 1</small>
+                    ) : (
+                      (["w", "h"] as const).map((k) => (
+                        <label key={k}>
+                          {k === "w" ? "Width" : "Height"}
+                          <input
+                            type="number"
+                            min={1}
+                            max={60}
+                            value={p[k]}
+                            onChange={(e) => {
+                              const n = +e.target.value;
+                              if (Number.isInteger(n) && n > 0)
+                                change({ [k]: n });
+                            }}
+                          />
+                        </label>
+                      ))
+                    )}
+                  </div>
+                </>
+              ) : (
+                <>
+                  <RichText>{description(p)}</RichText>
+                  {p.notes && (
+                    <aside>
+                      GM<RichText>{p.notes}</RichText>
+                    </aside>
+                  )}
+                </>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

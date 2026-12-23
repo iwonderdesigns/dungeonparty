@@ -1,0 +1,137 @@
+import { layout, sceneMap, glyphAt, paint } from "./maps";
+import { z } from "zod";
+import { id } from "./game";
+const text = z.string().max(1800);
+const ref = z.union([id, z.literal("")]);
+const action = z.strictObject({
+  label: text,
+  when: ref,
+  skill: text,
+  ability: z.enum(["", "str", "dex", "con", "int", "wis", "cha"]),
+  dc: z.number(),
+  success: text,
+  failure: text,
+  effect: ref,
+  loss: ref,
+});
+const scene = z.strictObject({
+  // Older Workshop drafts had wide doors. Keep the original anchor cell.
+  // Pinned campaign packages bypass this draft-only normalization.
+  sceneMap: sceneMap
+    .transform((map) => {
+      for (const piece of map.pieces)
+        if (piece.sprite === "Door") piece.w = piece.h = 1;
+      return map;
+    })
+    .optional(),
+  id,
+  name: text,
+  read: text,
+  goal: text,
+  secret: text,
+  clue: text,
+  ending: z.boolean(),
+  actions: z.array(action).max(50),
+  exits: z.array(z.strictObject({ label: text, to: ref, when: ref })).max(100),
+});
+export const draft = z.strictObject({
+  title: text,
+  intro: text,
+  background: text,
+  entry: id,
+  scenes: z.array(scene).min(1).max(100),
+  things: z
+    .array(z.strictObject({ id, name: text, item: z.boolean() }))
+    .max(100),
+});
+export type Draft = z.infer<typeof draft>;
+export type SceneDraft = Draft["scenes"][number];
+// Separate authored blocks so a list or quote cannot absorb the next field.
+export function narration(d: Draft, scene?: SceneDraft) {
+  return [!scene || scene.id === d.entry ? d.intro : "", scene?.read]
+    .filter(Boolean)
+    .join("\n\n");
+}
+export function blankScene(name = ""): SceneDraft {
+  return {
+    sceneMap: layout(),
+    id: "s" + crypto.randomUUID(),
+    name,
+    read: "",
+    goal: "",
+    secret: "",
+    clue: "",
+    ending: false,
+    actions: [],
+    exits: [],
+  };
+}
+export function blankAction(): SceneDraft["actions"][number] {
+  return {
+    label: "",
+    when: "",
+    skill: "Perception",
+    ability: "",
+    dc: 12,
+    success: "",
+    failure: "",
+    effect: "",
+    loss: "",
+  };
+}
+export function createDraft(sample = false): Draft {
+  const first = blankScene("Opening"),
+    last = blankScene("Dawn");
+  const d: Draft = {
+    title: "Untitled adventure",
+    intro: "",
+    background: "",
+    entry: first.id,
+    scenes: [first],
+    things: [],
+  };
+  if (sample) {
+    d.title = "The Last Beacon";
+    first.name = "The lighthouse";
+    first.read = "A ship drifts toward the rocks. The beacon has gone dark.";
+    first.secret = "The old keeper left a spare lens beneath the stairs.";
+    first.clue = "A flash of glass catches your eye.";
+    d.things.push({ id: "lens", name: "Spare lens", item: true });
+    first.actions.push({
+      ...blankAction(),
+      label: "Search the stairs",
+      effect: "lens",
+      success: "You find a spare lens.",
+    });
+    const fallback = blankScene("Torchlight");
+    first.sceneMap = layout(1);
+    first.sceneMap.pieces[2].sprite = "Lamp";
+    first.sceneMap.pieces[2].name = "Beacon";
+    first.sceneMap.pieces.push({
+      ...glyphAt("Chest", 16, 11, "gLens"),
+      hidden: true,
+      name: "Spare lens",
+    });
+    for (const scene of [last, fallback]) {
+      const map = layout();
+      scene.sceneMap = map;
+      for (let y = 0; y < 10; y++)
+        for (let x = 0; x < 20; x++) paint(map.ground, x, y, y === 9 ? 5 : 4);
+      map.pieces.push(
+        glyphAt("Boat", scene === last ? 13 : 3, 3, "gShip", 4, 3),
+        glyphAt(scene === last ? "Lamp" : "Fire", 9, 9, "gLight", 2, 2),
+      );
+    }
+    fallback.ending = true;
+    fallback.read =
+      "The crew sees your torch and drops anchor to wait out the fog.";
+    first.exits.push(
+      { label: "Light the beacon", when: "lens", to: last.id },
+      { label: "Signal with a torch", when: "", to: fallback.id },
+    );
+    last.ending = true;
+    last.read = "The ship turns toward safe waters as the sun rises.";
+    d.scenes.push(last, fallback);
+  }
+  return d;
+}

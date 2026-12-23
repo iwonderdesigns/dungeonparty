@@ -1,3 +1,4 @@
+import { tunnelBrowser } from "../contracts/origin";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { RoomVersion, RoomView } from "../contracts/room";
 
@@ -18,8 +19,13 @@ type Events = {
 };
 
 // A subscription is a hint. Only a fresh authorized HTTP read can change the UI.
-export function follow(client: SupabaseClient, view: RoomView, events: Events) {
-  const path = "/api/v1/rooms/" + view.roomId + "/";
+export function follow(
+  client: SupabaseClient | null,
+  view: RoomView,
+  events: Events,
+) {
+  const path =
+    (client ? "/api/v1/rooms/" : "/api/practice/rooms/") + view.roomId + "/";
   const abort = new AbortController();
   const { signal } = abort;
   let live = false,
@@ -43,13 +49,17 @@ export function follow(client: SupabaseClient, view: RoomView, events: Events) {
     running = true;
     clearTimeout(timer);
     try {
-      const { data } = await client.auth.getSession();
-      if (!data.session) {
+      const session = client
+        ? (await client.auth.getSession()).data.session
+        : null;
+      if (client && !session) {
         events.denied();
         return;
       }
-      const headers = {
-        Authorization: "Bearer " + data.session.access_token,
+      const headers: Record<string, string> = {
+        ...(session
+          ? { Authorization: "Bearer " + session.access_token }
+          : { "x-practice": "1" }),
         "Content-Type": "application/json",
       };
       async function request(action: string) {
@@ -92,7 +102,11 @@ export function follow(client: SupabaseClient, view: RoomView, events: Events) {
       running = false;
       const behind = wanted > BigInt(current.observedSeq);
       if (!behind) retries = 0;
-      const interval = live ? 30000 : 5000 + Math.random() * 500;
+      const interval = !client
+        ? 1500
+        : live
+          ? 30000
+          : 5000 + Math.random() * 500;
       const delay = queued
         ? 0
         : behind && retries++ < 3
@@ -108,8 +122,8 @@ export function follow(client: SupabaseClient, view: RoomView, events: Events) {
         );
     }
   }
-  const channel = client
-    .channel("room:" + view.roomId + ":" + view.epoch, {
+  const channel = (tunnelBrowser() ? null : client)
+    ?.channel("room:" + view.roomId + ":" + view.epoch, {
       config: { private: true },
     })
     .on("broadcast", { event: "game.updated" }, ({ payload }) => {
@@ -136,6 +150,6 @@ export function follow(client: SupabaseClient, view: RoomView, events: Events) {
   return () => {
     abort.abort();
     clearTimeout(timer);
-    void client.removeChannel(channel);
+    if (channel) void client?.removeChannel(channel);
   };
 }

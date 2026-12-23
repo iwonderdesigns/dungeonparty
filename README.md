@@ -1,8 +1,8 @@
 # Dungeon Party
 
-A cooperative pixel-art RPG for 3–6 remote coworkers and one human game master. Join from a browser, pick a hero and play over an existing call. Aim for five-minute onboarding and a 45-minute adventure. No acting, RPG background or player signup required.
+A cooperative pixel-art RPG for 1–6 remote players and one human game master. Join from a browser, pick a hero and play over an existing call. Aim for five-minute onboarding and a 45-minute adventure. No acting, RPG background or player signup required.
 
-**[Implementation roadmap](plans/architecture/build.md) · Milestone 3** adds private live updates, reconnect and DM pause to durable local practice rooms. The hosted Supabase project is reserved for production. No campaign is published and no human playtest has taken place.
+**[Implementation roadmap](plans/architecture/build.md) · Milestone 5** adds [a playable starter campaign](plans/09-starter-campaign.md) alongside the two original one-encounter examples. The hosted Supabase project is reserved for production. No campaign is published and no human playtest has taken place.
 
 | Need | Read |
 |---|---|
@@ -13,16 +13,28 @@ A cooperative pixel-art RPG for 3–6 remote coworkers and one human game master
 | Deployments, environments, testing and recovery | [Operations](plans/architecture/operations.md) |
 | RPG rules, design history and outstanding questions | [Plans index](plans/README.md) and [findings](plans/findings.md) |
 
+## Host a shared rehearsal
+
+For a single development process without Docker, enable `ENABLE_LOCAL_FIXTURES=1` and `ENABLE_SHARED_PRACTICE=1` in ignored `.env.local`. Set `RECOVERY_VERIFIER_KEY` once with a fresh value from `openssl rand -hex 32`. Leave `ENABLE_LOCAL_ROOMS` off. Run `bun run dev`. Use only sample data and restrict tunnel access to trusted testers.
+
+Open the site at the address players will use. Host Copperbell and share the four-character **Campaign code** or use the copy icon beside the code to copy the invite link. On desktop the invitation stays in the upper right while the lobby is open. Codes are case-insensitive and unique to each hosted room. For recovery, open **Save private return code** off screen before reloading. The invitation lasts one hour or until start. The same tab remembers the invitation through reload. Each player joins from a separate browser profile, saves a private code, and opens the hero creator. Choose identity, class and stats, then review the summary and select **Ready up**. **Randomize** jumps to a complete summary. **Reroll stats** shuffles the other modifiers while keeping the highest in place. The DM starts once at least one player joins and everyone is ready. Use **Resume last room** on the original device or a private code in a new profile. Solo rehearsal is available below the room controls.
+
+This mode uses an HttpOnly cookie per browser and checks for updates every 1.5 seconds. Embedded Postgres stores practice rooms in ignored `.practice-db/`, seeded on first use. Keep the key and directory private and stable. Use a separate clean checkout for `TEST_SHARED=1 bunx playwright test`. Production disables both practice modes.
+
 ## Run a solo rehearsal
 
-Use Node 24 and npm from the repository root. No Supabase account or secrets are needed.
+Use Bun 1.4.5 and Node 24 for tooling from the repository root. No Supabase account or secrets are needed.
 
 ```sh
-npm ci
-ENABLE_LOCAL_FIXTURES=1 npm run dev
+bun install --frozen-lockfile
+ENABLE_LOCAL_FIXTURES=1 bun run dev
 ```
 
-Open http://127.0.0.1:3000 in one tab. Choose either example, propose an action as the guest and switch to DM. Confirm to change the pack and available exit, or leave immediately to cancel the proposal. Advance and reset as DM. Both roles belong to the same local tester. Use only sample data. Reloading returns to the chooser and restarting the server discards all sessions.
+Open http://127.0.0.1:3000 in one tab. Choose **Copperbell · The Missing Festival Bell**. Recruit three to six heroes, propose the promise to find the bell and switch to DM. Confirm the proposal and climb to the belfry. Switch back to guest for each new decision. You can also select a short example to practice the proposal loop. Confirm to change the pack and available exit, or leave immediately to cancel the proposal. Advance and reset as DM. In DM mode select **Test both paths** to compare confirming actions with leaving immediately. The bots use independent copies of the current turn and return only step counts and outcomes. Both roles belong to the same local tester. Use only sample data. Reloading returns to the chooser and restarting the server discards all sessions.
+
+Use **Journey** for the route so far, **Characters** for current hero sheets and **Action trail** for public decisions and outcomes. Switch to DM for the private **Scene guide**. Open a discovery under **Behind the scene** to see a prompt, the hidden information and when to reveal it. The proposed move opens its related notes automatically. Each clue groups its read-aloud cue with eligible player responses and their outcomes. The desktop **Field guide** keeps reference tools in the right margin. These tools work in solo and durable practice. The two short examples have no heroes.
+
+Solo rehearsal also accepts direct HTTPS subdomains of karim.cloud through a tunnel that preserves the Host header. Restrict tunnel access to trusted testers. Anyone who can reach this development site can start a sample session and switch to DM.
 
 The flag can also go in ignored .env.local. Keep the server on loopback. Production serves a landing page and rejects rehearsal requests even with the flag.
 
@@ -30,35 +42,86 @@ The flag can also go in ignored .env.local. Keep the server on loopback. Product
 
 Use a fresh **local** Supabase project with PostgreSQL 17 and anonymous sign-in. Keep this disposable and on loopback. The app refuses hosted targets and production. Use the Supabase CLI with Docker or a compatible engine. The [handoff](plans/architecture/build.md) lists the tested services. Keep local Supabase ports isolated from untrusted networks. Never link practice to the hosted production project.
 
-1. Run `supabase start` at the repository root with the checked-in config. Confirm the project is `dungeonparty-dev` and both migrations in `supabase/migrations` ran. On an existing disposable stack use `supabase migration up --local`. Keep the local credentials private.
-2. In a trusted psql session on that local database, run `ALTER ROLE dungeon_runtime LOGIN;` then `\password dungeon_runtime` and set a fresh hex password. Supply the local owner connection in `MIGRATION_DATABASE_URL` only for `node scripts/seed.mjs`. The seed expects a numeric loopback host, explicit port, database `postgres` and no query string. It leaves existing revisions intact. Never give the app the owner connection.
-3. In ignored `.env.local`, set `ENABLE_LOCAL_ROOMS=1`, `APP_ORIGIN=http://127.0.0.1:3000`, `NEXT_PUBLIC_SUPABASE_URL` to the local API origin (normally `http://127.0.0.1:54321`), and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` to its publishable key. Set `DATABASE_URL` to `postgresql://dungeon_runtime:<password>@127.0.0.1:<db-port>/postgres`. Generate `RECOVERY_VERIFIER_KEY` once with `openssl rand -hex 32`. Keep it stable across restarts. Leave the solo flag off for multiplayer only.
-4. Run `npm run dev`. Open http://127.0.0.1:3000 in three separate browser profiles. Host a room and save the invitation and private DM return code before dismissing them. Share only the invitation with the two guests. Every guest saves a different private return code. Joining counts as ready. Start as DM. A guest proposes and the DM confirms or leaves. **Live** means the private channel is subscribed. **Polling** checks for changes about every five seconds. **Refresh room** forces a read. The DM can pause and resume with a proposal pending. If the DM stops sending heartbeats for 90 seconds the game pauses until explicitly resumed.
+1. Run `supabase start` at the repository root with the checked-in config. Confirm the project is `dungeonparty-dev` and all four migrations in `supabase/migrations` ran. On an existing disposable stack use `supabase migration up --local`. Keep the local credentials private.
+2. In a trusted psql session on that local database, run `ALTER ROLE dungeon_runtime LOGIN;` then `\password dungeon_runtime` and set a fresh hex password. Supply the local owner connection in `MIGRATION_DATABASE_URL` only for `bun scripts/seed.mjs`. The seed expects a numeric loopback host, explicit port, database `postgres` and no query string. It leaves existing revisions intact. Never give the app the owner connection.
+3. In ignored `.env.local`, set `ENABLE_LOCAL_ROOMS=1`, `APP_ORIGIN=http://127.0.0.1:3000`, `NEXT_PUBLIC_SUPABASE_URL` to the local API origin (normally `http://127.0.0.1:55321`), and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` to its publishable key. Set `DATABASE_URL` to `postgresql://dungeon_runtime:<password>@127.0.0.1:<db-port>/postgres`. Generate `RECOVERY_VERIFIER_KEY` once with `openssl rand -hex 32`. Keep it stable across restarts. Leave the solo flag off for multiplayer only.
+4. Run `bun run dev`. Open http://127.0.0.1:3000 in four separate browser profiles for the campaign or three for a short example. Host a room and save your private DM return code separately from the four-character campaign code. Share only the invitation with the guests. Every guest saves a different private return code. For campaigns each guest chooses a hero and readies up before the DM starts. In short examples joining counts as ready. A guest proposes and the DM confirms or leaves. **Live** means the private channel is subscribed. **Polling** checks for changes about every five seconds. **Refresh room** forces a read. The DM can pause and resume with a proposal pending. If the DM stops sending heartbeats for 90 seconds the game pauses until explicitly resumed.
 5. Restart Next.js and use **Resume last room** in the same profiles. To transfer a seat, enter its private code in a fresh profile and save the replacement. The old profile loses access on its next request. Each profile remembers only the latest room ID. Use synthetic data only. Rooms and anonymous accounts remain until the disposable database is removed.
 
-Run `REQUIRE_REALTIME=1 npm run test:rooms` with the same local setup and Chromium installed. It starts and restarts Next.js on port 3197, overriding the app origin. Stop other Next dev processes first. It creates disposable practice data and expires a test room’s DM lease. Run `psql -v ON_ERROR_STOP=1 -f tests/rooms/policies.sql` as the local migration owner on that same database after both journeys. The policy check rolls back its test messages. Omit `REQUIRE_REALTIME` to exercise polling with Realtime disabled. Keep browser tracing and screenshots disabled for code handoff.
+Run `REQUIRE_REALTIME=1 bun run test:rooms` with the same local setup and Chromium installed. It starts and restarts Next.js on port 3197, overriding the app origin. Stop other Next dev processes first. It creates disposable practice data and expires a test room’s DM lease. Run `psql -v ON_ERROR_STOP=1 -f tests/rooms/policies.sql` as the local migration owner on that same database after both journeys. The policy check rolls back its test messages. Omit `REQUIRE_REALTIME` to exercise polling with Realtime disabled. Keep browser tracing and screenshots disabled for code handoff.
+
+## Adventure Workshop for GMs
+
+Use the durable local Supabase setup above, including the workshop migration. Restart the local Supabase stack after changing Auth configuration. Open **My adventures** at http://127.0.0.1:3000/adventures. Register a disposable account and use the local email inbox shown by `supabase status` to confirm it or reset a password. No staff grant is needed. The embedded shared rehearsal, solo-only mode and production do not enable creator accounts.
+
+For trusted testers, route a direct HTTPS subdomain such as `https://macmini.karim.cloud` to the game server and preserve the Host header. Only expose the game port. The workshop and player sessions use same-origin Auth requests and room polling on the tunnel. Staff tools and the test inbox stay local. Open confirmation and recovery emails on the machine running Supabase. Each hostname has its own browser session. Restart local Supabase after changing redirect URLs.
+
+Choose **New adventure** and start with **The Last Beacon** or a blank story. Add items and facts first, then create scenes and connect routes. Actions can give items or set facts, with separate results for a failed check. An ending has no routes or actions. Wait for **Saved** before navigating. A conflicting edit can be saved as a separate adventure.
+
+Write Markdown in the introduction and **Read aloud** fields. Try `**bold**`, `*italics*`, `> a quotation` or a list starting with `- `. A single newline breaks the line and a blank line starts a paragraph. **Copy preview** and the game render the same formatting. Web links open in a new tab. Embedded images show their alt text and raw HTML displays as text.
+
+**Check** validates structure. It cannot guarantee every conditional path is playable. **Rehearse** starts an isolated, in-memory test using standard heroes. **Host privately** opens the lobby chooser for the saved version. Confirm by choosing the adventure, then share the lobby invitation. Later changes do not affect existing rooms. Creator sign-out leaves the guest session intact.
+
+### Scene maps
+
+Choose a scene in the editor, then **Scene map**. Open the leaf menu in the upper left to resize the grid or choose an indoor room, forest clearing, village street, dungeon chamber or **Willowbrook**. Willowbrook is a 39 × 22 riverside village. Use **Build** to edit and **Explore** to preview. Hide the floating tools to reach covered squares. The grid starts at 20 × 15 and supports 5–60 squares per side. Paint terrain and structures independently. Use the furniture palette or **More objects** to place an object, edit its footprint and assign public or secret visibility. Open the four-square button in the map tray or **Show all objects** below the map for the complete palette. Select an object and use the rotation arrows, R or Shift+R to turn it in 90-degree increments. During play only the GM can rotate movable objects. Hover in Select mode to see the whole footprint. Mint indicates a draggable object. Drag **Erase** to clear all touched pieces, structures and terrain back to grass. Undo restores the stroke. **Party** sets hero starting squares. The editor shows all six starts. Explore hides secret pieces.
+
+Hold **Space** and drag to pan in the Workshop or Field guide. **Ctrl** or **⌘** plus the scroll wheel zooms around the pointer. Drag a piece to preview its footprint and top-left square. Red marks a position outside the grid. Release to commit or press **Escape** to cancel. Workshop doors always occupy one square. Older drafts keep the door’s top-left square when opened, and existing rooms keep their original maps.
+
+During play, players select the thumbnail in **My Location** to open the full scene map. **Journey Map** opens the route so far. **Our Actions** shows the latest action and opens the full public action trail. **My Character**, **Current Goal** and **Party Inventory** keep character details, objectives and shared items in separate blocks.
+
+Characters, scene map, journey and action trail each open in their own dialog. Use **Close** or **Escape** to return to the Field Guide and choose another detail.
+
+On the full scene map, hover over a piece, tap it or use the arrow keys and Enter to see its description, grid address and size. Select a piece to read the full text in the inspector. To move, drag your highlighted hero or tap an empty square. **Move my hero** also lets you choose a free square with the arrow keys and Enter. Heroes glide to the destination unless reduced motion is enabled. Visible pieces block their entire footprint. Hidden pieces do not block movement. Visible objects one square away (including diagonals) automatically show their public descriptions. No roll or GM confirmation is needed. Movement is free across the grid and does not affect combat zones. In solo rehearsal you control the current lead. In adventures without character sheets each guest gets a numbered token.
+
+The GM sidebar shows the party lead, character sheets, current goal, location, journey, latest party action and inventory. In a shared room, use the pause or play icon in the top card to pause or resume. Hover over a room icon, focus it with Tab or press and hold it to see a hint. The private scene guide stays beside the story. Open **Party Location** by selecting its map thumbnail. Inspect a piece by tapping it or using the list, which also reaches overlapping pieces. The GM can drag movable pieces, or select **Move** and pick a destination. Arrow keys and Enter work on the grid. **Reset positions** preserves reveals. Terrain is public, and map positions are independent of combat zones. Changes persist on return visits.
+
+Fresh seeds include Copperbell 1.4.1 and short adventures 0.2.0. Use staff publishing to select mapped versions for an older local catalog. Earlier room snapshots stay pinned. Existing workshop drafts gain blank grids on their next edit.
+
+## Staff publishing workshop
+
+The workshop requires the local room setup above. Keep it on http://127.0.0.1:3000/admin. The Cloudflare rehearsal hostname has no staff access. Use disposable, confirmed email/password accounts created in local Supabase Studio. In a local database owner session, substitute a confirmed local account UUID and grant only the intended role. Repeat for each assignment.
+
+```sql
+insert into dungeon.staff_roles(user_id, role)
+select id, 'author' from auth.users
+where id = '<local-account-uuid>' and not is_anonymous and email_confirmed_at is not null;
+```
+
+- An **author** imports a JSON file from `plans/architecture/examples/`. The workshop validates references and simulates two sample routes. A successful run does not establish that every branch is solvable.
+- A **designer** saves a versioned minimum of 1–6 guests. Seeded campaigns default to one player. Short examples still require at least two.
+- A **publisher** selects both drafts. Use a fresh version when changing a document. Publish, reload the practice lobby and host a new room. Restore a previous release to change the default for future rooms. Existing rooms retain their original adventure and rules. Solo examples remain fixed.
+
+Run `bun run test:publishing` without external services. It creates an in-memory PGlite instance, applies the migrations with stub Auth and Realtime schema dependencies, then tests publication and room pins with the app database role. It does not exercise Supabase sign-in or concurrent connections.
+
+## Release checks
+
+See the [release checklist](plans/architecture/release.md), [playtesting protocol](plans/10-gameplay-testing.md) and [interface walkthrough](plans/11-interface.md). CI runs Chromium against a new disposable local Supabase stack on each push. Staff tests are restricted to that ephemeral setup. The production build intentionally keeps practice unavailable.
 
 ## Verify
 
 ```sh
-npm run lint
-npm run typecheck
-npm test
-npm run build
-npm run test:production
-npx playwright install chromium
-npm run test:e2e
+bun run lint
+bun run typecheck
+bun run test
+bun run test:publishing
+bun run build
+bun run test:production
+bunx playwright install chromium
+bun run test:e2e
 ```
 
-The production HTTP smoke test needs the build. Playwright starts its own server on port 3197. With system Chromium, skip the browser download and run `CHROMIUM_PATH=/usr/bin/chromium npm run test:e2e`. Stop any other Next development server for this project first.
+The production HTTP smoke test needs the build. Playwright starts its own server on port 3197. With system Chromium, skip the browser download and run `CHROMIUM_PATH=/usr/bin/chromium bun run test:e2e`. Stop any other Next development server for this project first.
 
 ## Offline design baselines
 
-Use Node 22 or 24. No install required for the offline examples.
+Use Bun 1.4.5 (pinned in package.json). No dependency install is required for the offline examples.
 
 ```sh
-node plans/tuning/preview.mjs
-node --test plans/tuning/preview.test.mjs plans/architecture/examples/contract.test.mjs
+bun run preview
+bun run test
 ```
+
+Commit bun.lock when dependencies change. Vercel targets Bun 1.4.x via vercel.json.
 
 For a tabletop rehearsal, open the [DM guide](plans/07-facilitation.md). During the market encounter share only the [player PDF](plans/08-party.pdf). The repository is public and contains plot spoilers. Keep real secrets, identity data and private campaign assets outside Git.

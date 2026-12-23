@@ -1,3 +1,4 @@
+import story from "../campaigns/bellbringers.json" with { type: "json" };
 import postgres from "postgres";
 import tower from "../plans/architecture/examples/copperbell.json" with { type: "json" };
 import train from "../plans/architecture/examples/midnight-express.json" with { type: "json" };
@@ -15,7 +16,7 @@ try {
   await sql.begin(async (tx) => {
     await tx`insert into dungeon.rule_revisions(version,effective_rules,rule_sources)
       values ('practice-v1','{}','{}') on conflict do nothing`;
-    for (const pkg of [tower, train]) {
+    for (const pkg of [story, tower, train]) {
       await tx`insert into dungeon.campaigns(slug) values (${pkg.id}) on conflict do nothing`;
       await tx`insert into dungeon.campaign_revisions(campaign_id,version,manifest)
         select id,${pkg.version},${tx.json(pkg)} from dungeon.campaigns where slug=${pkg.id}

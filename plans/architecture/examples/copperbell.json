@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "copperbell",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "title": "The Trouble at Copperbell Inn",
   "entry": "tower",
   "items": [
@@ -67,7 +67,171 @@
             }
           }
         }
-      ]
+      ],
+      "sceneMap": {
+        "width": 20,
+        "height": 15,
+        "ground": [
+          "22222222222222222222",
+          "22222222222222222222",
+          "22222222222222222222",
+          "22222222222222222222",
+          "22222222333322222222",
+          "22222222333322222222",
+          "22222222333322222222",
+          "22222222333322222222",
+          "22222222222222222222",
+          "22222222222222222222",
+          "22222222222222222222",
+          "22222222222222222222",
+          "22222222222222222222",
+          "22222222222222222222",
+          "22222222222222222222"
+        ],
+        "build": [
+          "11131113111131113111",
+          "10000000000000000001",
+          "10000000000000000001",
+          "10000000000000000001",
+          "10000000000000000001",
+          "10000000000000000001",
+          "10000000000000000001",
+          "10000000000000000001",
+          "10000000000000000001",
+          "10000000000000000001",
+          "10000000000000000001",
+          "10000000000000000001",
+          "10000000000000006661",
+          "10000000000000006661",
+          "11111111112111111111"
+        ],
+        "pieces": [
+          {
+            "sprite": "Rock",
+            "x": 3,
+            "y": 3,
+            "id": "g0feb0b24-eb1d-44e8-bd85-0f67743f9b73",
+            "w": 2,
+            "h": 2,
+            "name": "Stone pillar",
+            "hidden": false,
+            "notes": "",
+            "description": "",
+            "movable": true,
+            "rotation": 0
+          },
+          {
+            "sprite": "Rock",
+            "x": 3,
+            "y": 9,
+            "id": "g370f6f49-4daa-44d1-b953-c4637f2509a5",
+            "w": 2,
+            "h": 2,
+            "name": "Stone pillar",
+            "hidden": false,
+            "notes": "",
+            "description": "",
+            "movable": true,
+            "rotation": 0
+          },
+          {
+            "sprite": "Rock",
+            "x": 15,
+            "y": 3,
+            "id": "g3a64ef29-3d33-4bd6-8dd4-bf64f549608d",
+            "w": 2,
+            "h": 2,
+            "name": "Stone pillar",
+            "hidden": false,
+            "notes": "",
+            "description": "",
+            "movable": true,
+            "rotation": 0
+          },
+          {
+            "sprite": "Rock",
+            "x": 15,
+            "y": 9,
+            "id": "g5eb6783e-d5f7-4947-a963-b105a9f70a07",
+            "w": 2,
+            "h": 2,
+            "name": "Stone pillar",
+            "hidden": false,
+            "notes": "",
+            "description": "",
+            "movable": true,
+            "rotation": 0
+          },
+          {
+            "sprite": "Wheel",
+            "x": 9,
+            "y": 5,
+            "id": "gc46f2e49-54af-4a21-8301-e2356ddae4bf",
+            "w": 2,
+            "h": 2,
+            "name": "Empty bell frame",
+            "hidden": false,
+            "notes": "",
+            "description": "",
+            "movable": false,
+            "rotation": 0
+          },
+          {
+            "sprite": "Crate",
+            "x": 6,
+            "y": 2,
+            "id": "gaa50c985-2baa-41b4-b773-371e7aca0f58",
+            "w": 1,
+            "h": 1,
+            "name": "Crate",
+            "hidden": false,
+            "notes": "",
+            "description": "",
+            "movable": true,
+            "rotation": 0
+          },
+          {
+            "sprite": "Lamp",
+            "x": 12,
+            "y": 7,
+            "id": "g08376c83-7668-4290-975b-de152ce59e69",
+            "w": 1,
+            "h": 1,
+            "name": "Lamp",
+            "hidden": false,
+            "notes": "",
+            "description": "",
+            "movable": true,
+            "rotation": 0
+          }
+        ],
+        "starts": [
+          {
+            "x": 7,
+            "y": 12
+          },
+          {
+            "x": 8,
+            "y": 12
+          },
+          {
+            "x": 9,
+            "y": 12
+          },
+          {
+            "x": 10,
+            "y": 12
+          },
+          {
+            "x": 11,
+            "y": 12
+          },
+          {
+            "x": 12,
+            "y": 12
+          }
+        ]
+      }
     },
     {
       "id": "bridge",
@@ -75,7 +239,255 @@
       "dm": {},
       "actions": [],
       "exits": [],
-      "terminal": true
+      "terminal": true,
+      "sceneMap": {
+        "width": 20,
+        "height": 15,
+        "ground": [
+          "00000000666600000000",
+          "00000000666600000000",
+          "00000000666600000000",
+          "00000000666600000000",
+          "44444444444444444444",
+          "44444444444444444444",
+          "44444444444444444444",
+          "44444444444444444444",
+          "44444444444444444444",
+          "44444444444444444444",
+          "44444444444444444444",
+          "00000000666600000000",
+          "00000000666600000000",
+          "00000000666600000000",
+          "00000000666600000000"
+        ],
+        "build": [
+          "00000000000000000000",
+          "00000000000000000000",
+          "00000000000000000000",
+          "00000000055000000000",
+          "00000000055000000000",
+          "00000000055000000000",
+          "00000000055000000000",
+          "00000000055000000000",
+          "00000000055000000000",
+          "00000000055000000000",
+          "00000000055000000000",
+          "00000000055000000000",
+          "00000000000000000000",
+          "00000000000000000000",
+          "00000000000000000000"
+        ],
+        "pieces": [
+          {
+            "sprite": "Tree",
+            "x": 1,
+            "y": 0,
+            "id": "gb48aba79-1098-40d3-b34c-a084c83f3bd7",
+            "w": 2,
+            "h": 3,
+            "name": "Tree",
+            "hidden": false,
+            "notes": "",
+            "description": "",
+            "movable": false,
+            "rotation": 0
+          },
+          {
+            "sprite": "Rock",
+            "x": 1,
+            "y": 9,
+            "id": "gc0e0ca48-60c5-44e6-bfca-c5caed3785b6",
+            "w": 2,
+            "h": 2,
+            "name": "Rock",
+            "hidden": false,
+            "notes": "",
+            "description": "",
+            "movable": true,
+            "rotation": 0
+          },
+          {
+            "sprite": "Tree",
+            "x": 0,
+            "y": 12,
+            "id": "gadb25e6d-2cba-438f-90a9-949b92f52f6d",
+            "w": 2,
+            "h": 3,
+            "name": "Tree",
+            "hidden": false,
+            "notes": "",
+            "description": "",
+            "movable": false,
+            "rotation": 0
+          },
+          {
+            "sprite": "Tree",
+            "x": 5,
+            "y": 0,
+            "id": "gfb43308f-9843-4a8a-aa5b-8d30740dc671",
+            "w": 2,
+            "h": 3,
+            "name": "Tree",
+            "hidden": false,
+            "notes": "",
+            "description": "",
+            "movable": false,
+            "rotation": 0
+          },
+          {
+            "sprite": "Rock",
+            "x": 5,
+            "y": 9,
+            "id": "ga129e492-d26a-495c-8a5d-bf43b7514aef",
+            "w": 2,
+            "h": 2,
+            "name": "Rock",
+            "hidden": false,
+            "notes": "",
+            "description": "",
+            "movable": true,
+            "rotation": 0
+          },
+          {
+            "sprite": "Tree",
+            "x": 4,
+            "y": 12,
+            "id": "g4744ccf5-70a1-432d-b6bf-17099f292bd8",
+            "w": 2,
+            "h": 3,
+            "name": "Tree",
+            "hidden": false,
+            "notes": "",
+            "description": "",
+            "movable": false,
+            "rotation": 0
+          },
+          {
+            "sprite": "Tree",
+            "x": 14,
+            "y": 0,
+            "id": "gab5dd67c-71e4-40b9-a6a4-259b5b71063c",
+            "w": 2,
+            "h": 3,
+            "name": "Tree",
+            "hidden": false,
+            "notes": "",
+            "description": "",
+            "movable": false,
+            "rotation": 0
+          },
+          {
+            "sprite": "Rock",
+            "x": 14,
+            "y": 9,
+            "id": "gb3c725de-9140-41e0-8278-e0c37fbf132f",
+            "w": 2,
+            "h": 2,
+            "name": "Rock",
+            "hidden": false,
+            "notes": "",
+            "description": "",
+            "movable": true,
+            "rotation": 0
+          },
+          {
+            "sprite": "Tree",
+            "x": 13,
+            "y": 12,
+            "id": "g060fe9cf-2d80-403c-8285-165ff842fdd1",
+            "w": 2,
+            "h": 3,
+            "name": "Tree",
+            "hidden": false,
+            "notes": "",
+            "description": "",
+            "movable": false,
+            "rotation": 0
+          },
+          {
+            "sprite": "Tree",
+            "x": 17,
+            "y": 0,
+            "id": "ga521a05c-b37a-4b52-84e3-68043b6f1d1c",
+            "w": 2,
+            "h": 3,
+            "name": "Tree",
+            "hidden": false,
+            "notes": "",
+            "description": "",
+            "movable": false,
+            "rotation": 0
+          },
+          {
+            "sprite": "Rock",
+            "x": 17,
+            "y": 9,
+            "id": "g56728508-e333-43c1-a6a8-04b9b04c5878",
+            "w": 2,
+            "h": 2,
+            "name": "Rock",
+            "hidden": false,
+            "notes": "",
+            "description": "",
+            "movable": true,
+            "rotation": 0
+          },
+          {
+            "sprite": "Tree",
+            "x": 16,
+            "y": 12,
+            "id": "gec3ad21c-cbf3-49fd-85f8-6a1422d5481b",
+            "w": 2,
+            "h": 3,
+            "name": "Tree",
+            "hidden": false,
+            "notes": "",
+            "description": "",
+            "movable": false,
+            "rotation": 0
+          },
+          {
+            "sprite": "Flag",
+            "x": 12,
+            "y": 2,
+            "id": "g547e5d0e-d043-44b0-94fc-12210d118a6c",
+            "w": 1,
+            "h": 1,
+            "name": "Flag",
+            "hidden": false,
+            "notes": "",
+            "description": "",
+            "movable": true,
+            "rotation": 0
+          }
+        ],
+        "starts": [
+          {
+            "x": 7,
+            "y": 12
+          },
+          {
+            "x": 8,
+            "y": 12
+          },
+          {
+            "x": 9,
+            "y": 12
+          },
+          {
+            "x": 10,
+            "y": 12
+          },
+          {
+            "x": 11,
+            "y": 12
+          },
+          {
+            "x": 12,
+            "y": 12
+          }
+        ]
+      }
     }
   ]
 }

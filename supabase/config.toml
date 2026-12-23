@@ -1,6 +1,16 @@
 project_id = "dungeonparty-dev"
+[api]
+port = 55321
 [db]
 major_version = 17
 [auth]
 enable_anonymous_sign_ins = true
 site_url = "http://127.0.0.1:3000"
+additional_redirect_urls = ["http://127.0.0.1:3000/login", "http://127.0.0.1:3000/login?reset=1", "https://*.karim.cloud/login", "https://*.karim.cloud/login?reset=1"]
+
+[auth.email]
+enable_confirmations = true
+
+# Local play does not use the analytics and log collection containers.
+[analytics]
+enabled = false

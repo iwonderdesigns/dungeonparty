@@ -1,6 +1,6 @@
 # API, room protocol and user experience
 
-All names below are proposed v1 contracts. Mount under /api/v1 using Next.js App Router Node Route Handlers. UUIDs for room, seat, proposal and command IDs. Pass codes only in POST bodies. Require validated bearer identity except public listings. Return Cache-Control: private, no-store for all personalized data. Limit body sizes, reject unknown fields, use UTC timestamps and a decimal string for database sequence numbers. Compare sequences numerically.
+All names below are proposed v1 contracts. Mount under /api/v1 using Next.js App Router Route Handlers running on Bun, not Edge functions. UUIDs for room, seat, proposal and command IDs. Pass codes only in POST bodies. Require validated bearer identity except public listings. Return Cache-Control: private, no-store for all personalized data. Limit body sizes, reject unknown fields, use UTC timestamps and a decimal string for database sequence numbers. Compare sequences numerically.
 
 | Endpoint | Request and effect | Access |
 |---|---|---|

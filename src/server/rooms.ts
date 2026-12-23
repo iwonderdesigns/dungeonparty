@@ -1,4 +1,9 @@
+import { mapChanges } from "../contracts/maps";
+import { embedded, embeddedEnabled, type Executor } from "./embedded";
+import { randomInt } from "node:crypto";
+import { partyState, rerollStats } from "../engine/party";
 import "server-only";
+import { practiceRules } from "./publishing/practice";
 import { createHmac } from "node:crypto";
 import { drizzle } from "drizzle-orm/postgres-js";
 import { z } from "zod";
@@ -7,7 +12,7 @@ import { sql } from "drizzle-orm";
 import postgres from "postgres";
 import type { Admission, Move, RoomView, RoomVersion } from "../contracts/room";
 import { parseCampaign } from "../engine/content";
-import { initial, project, resolve } from "../engine/game";
+import { initial, project, resolve, startingSheet } from "../engine/game";
 
 export function roomsEnabled() {
   if (
@@ -40,12 +45,13 @@ function connect() {
   );
 }
 let pool: ReturnType<typeof connect> | undefined;
-function db() {
+export function db() {
   return (pool ??= connect());
 }
-type Tx = Parameters<
-  Parameters<ReturnType<typeof connect>["transaction"]>[0]
->[0];
+type Tx = Executor;
+function store(): typeof embedded {
+  return embeddedEnabled() ? embedded : db();
+}
 export class Denied extends Error {
   constructor(readonly status: number) {
     super();
@@ -63,7 +69,7 @@ async function throttle(subject: string) {
     ["loopback", 120],
     [subject, 20],
   ] as const) {
-    const [counter] = await db()
+    const [counter] = await store()
       .execute(sql`insert into dungeon.attempts as a(bucket,hits)
       values (${digest("limit", key)},1)
       on conflict(bucket) do update set
@@ -74,27 +80,50 @@ async function throttle(subject: string) {
   }
 }
 
+export async function publishedCatalog() {
+  const rows = await store().execute(
+    sql`select c.slug,r.manifest->>'title' as title,
+       greatest(case when r.manifest ? 'heroes' then 1 else 2 end,
+         (p.effective_rules->>'minimumGuests')::int) as minimum
+       from dungeon.campaigns c join dungeon.campaign_revisions r on r.id=c.current_revision
+       left join dungeon.releases l on l.id=c.current_release
+       left join dungeon.rule_revisions p on p.id=l.rules order by c.slug`,
+  );
+  return rows.map((row) => ({
+    id: String(row.slug),
+    title: String(row.title),
+    minimum: Number(row.minimum),
+  }));
+}
+
 async function createLobby(
+  subject: string,
   tx: Tx,
   input: Extract<Admission, { type: "rooms" }>,
 ) {
-  const [revision] =
-    await tx.execute(sql`select r.id,r.manifest from dungeon.campaigns c
-    join dungeon.campaign_revisions r on r.id=c.current_revision where c.slug=${input.campaign}`);
+  const [revision] = await tx.execute(
+    input.campaign.startsWith("pass") && input.campaign.length === 40
+      ? sql`with ticket as (delete from dungeon.host_passes where subject=${subject} and code=${input.campaign} and expires>now() returning revision) select r.id,r.manifest,null::uuid as rules from ticket join dungeon.campaign_revisions r on r.id=ticket.revision`
+      : sql`select r.id,r.manifest,l.rules from dungeon.campaigns c
+    left join dungeon.releases l on l.id=c.current_release
+    join dungeon.campaign_revisions r on r.id=c.current_revision where c.slug=${input.campaign}`,
+  );
   if (!revision) throw new Denied(404);
   const state = initial(parseCampaign(revision.manifest));
   const [room] =
     await tx.execute(sql`insert into dungeon.rooms(campaign_revision,rule_revision,effective_rules,rule_sources,snapshot)
     select ${revision.id},id,effective_rules,rule_sources,${JSON.stringify(state)}::jsonb from dungeon.rule_revisions
-    where version='practice-v1' returning id`);
-  await tx.execute(
-    sql`insert into dungeon.invites(room_id,verifier) values(${room.id},${digest("invite", input.invite)})`,
+    where id=coalesce(${revision.rules}::uuid,(select id from dungeon.rule_revisions where version='practice-v1')) returning id`);
+  const [reserved] = await tx.execute(
+    sql`insert into dungeon.invites(room_id,verifier) values(${room.id},${digest("invite", input.invite)}) on conflict(verifier) do nothing returning room_id`,
   );
+  // Roll the room back. Only a confirmed collision permits a new code on retry.
+  if (!reserved) throw new Denied(422);
   return room.id as string;
 }
 
-async function findRoom(tx: Tx, input: Admission) {
-  if (input.type === "rooms") return createLobby(tx, input);
+async function findRoom(subject: string, tx: Tx, input: Admission) {
+  if (input.type === "rooms") return createLobby(subject, tx, input);
   const [room] = await tx.execute(
     input.type === "join"
       ? sql`select r.id from dungeon.rooms r join dungeon.invites i on i.room_id=r.id
@@ -110,7 +139,7 @@ export async function admit(subject: string, key: string, input: Admission) {
   await throttle(subject);
   const fingerprint = digest("admit", input);
   const verifier = digest("seat", input.secret);
-  return db().transaction(async (tx) => {
+  return store().transaction(async (tx) => {
     // Serialize identical requests even when the lobby doesn't exist yet.
     await tx.execute(
       sql`select pg_advisory_xact_lock(hashtextextended(${subject + key},0))`,
@@ -128,7 +157,11 @@ export async function admit(subject: string, key: string, input: Admission) {
         throw new Denied(409);
       return { roomId: prior.room_id };
     }
-    const roomId = await findRoom(tx, input);
+    if (embeddedEnabled())
+      await tx.execute(
+        sql`insert into auth.users(id) values(${subject}) on conflict do nothing`,
+      );
+    const roomId = await findRoom(subject, tx, input);
     const seats = await tx.execute(
       sql`select owner_id from dungeon.seats where room_id=${roomId}`,
     );
@@ -169,6 +202,21 @@ export async function admit(subject: string, key: string, input: Admission) {
 }
 
 const snapshotV1 = z.strictObject({
+  maps: mapChanges.default({}),
+  route: z.array(id).max(100).optional(),
+  history: z
+    .array(
+      z.strictObject({
+        place: z.string(),
+        actor: z.string(),
+        action: z.string(),
+        result: z.string(),
+      }),
+    )
+    .max(256)
+    .default([]),
+  earlierOmitted: z.boolean().default(false),
+  party: partyState.optional(),
   scene: id,
   visit: z.int().positive(),
   pack: z.array(id),
@@ -182,19 +230,30 @@ async function member(tx: Tx, roomId: string, subject: string, write: boolean) {
       sql`select id from dungeon.rooms where id=${roomId} for update`,
     );
   const [row] =
-    await tx.execute(sql`select r.seq::text,r.channel_epoch::text, r.dm_deadline<=clock_timestamp() as expired,r.snapshot,r.phase,c.manifest,s.id,s.slot,s.binding,
+    await tx.execute(sql`select r.seq::text,r.channel_epoch::text, r.dm_deadline<=clock_timestamp() as expired,r.effective_rules,r.snapshot,r.phase,c.manifest,s.id,s.slot,s.binding,
     (select count(*)::int-1 from dungeon.seats where room_id=r.id) as guests
     from dungeon.rooms r join dungeon.seats s on s.room_id=r.id
     join dungeon.campaign_revisions c on c.id=r.campaign_revision
     where r.id=${roomId} and s.owner_id=${subject} and r.engine_version=1 and r.state_version=1`);
   if (!row) throw new Denied(404);
   const role: Role = row.slot === 0 ? "dm" : "guest";
+  const snapshot = snapshotV1.parse(row.snapshot);
+  const pkg = parseCampaign(row.manifest);
   return {
-    pkg: parseCampaign(row.manifest),
-    state: snapshotV1.parse(row.snapshot),
+    pkg,
+    state: {
+      ...snapshot,
+      route: snapshot.route ?? [snapshot.scene],
+      party: snapshot.party,
+    },
+    slot: Number(row.slot) - 1,
     role,
     seq: String(row.seq),
     guests: Number(row.guests),
+    minimumGuests: Math.max(
+      pkg.heroes ? 1 : 2,
+      practiceRules.parse(row.effective_rules).minimumGuests,
+    ),
     phase: row.phase as RoomVersion["phase"],
     epoch: String(row.channel_epoch),
     expired: row.expired === true,
@@ -204,9 +263,23 @@ async function member(tx: Tx, roomId: string, subject: string, write: boolean) {
 }
 
 export function readRoom(subject: string, roomId: string): Promise<RoomView> {
-  return db().transaction(async (tx) => {
-    const { pkg, state, role, seq, phase, guests, epoch, expired } =
-      await member(tx, roomId, subject, false);
+  return store().transaction(async (tx) => {
+    const {
+      pkg,
+      state,
+      role,
+      seq,
+      phase,
+      guests,
+      slot,
+      minimumGuests,
+      epoch,
+      expired,
+    } = await member(tx, roomId, subject, false);
+    const projection = project(pkg, state, role, Number(seq), {
+      seat: slot,
+      size: guests,
+    });
     return {
       roomId,
       title: pkg.title,
@@ -215,8 +288,27 @@ export function readRoom(subject: string, roomId: string): Promise<RoomView> {
       role,
       observedSeq: seq,
       guests,
-      scene:
-        phase === "lobby" ? undefined : project(pkg, state, role, Number(seq)),
+      minimumGuests,
+      scene: phase === "lobby" ? undefined : projection,
+      lobby:
+        phase === "lobby" && projection.party && pkg.heroes
+          ? {
+              party: projection.party,
+              options: pkg.heroes.map(startingSheet),
+              draft:
+                role === "guest"
+                  ? (state.party?.drafts?.[slot] ?? undefined)
+                  : undefined,
+              prep:
+                role === "dm"
+                  ? {
+                      read: projection.read,
+                      note: projection.note,
+                      discoveries: projection.discoveries,
+                    }
+                  : undefined,
+            }
+          : undefined,
     };
   });
 }
@@ -225,7 +317,7 @@ export async function version(
   subject: string,
   roomId: string,
 ): Promise<RoomVersion> {
-  const [row] = await db()
+  const [row] = await store()
     .execute(sql`select r.seq::text, r.channel_epoch::text,
     case when r.dm_deadline<=clock_timestamp() then 'paused' else r.phase end as phase
     from dungeon.rooms r join dungeon.seats s on s.room_id=r.id
@@ -251,7 +343,7 @@ async function expire(tx: Tx, roomId: string) {
 }
 
 export async function heartbeat(subject: string, roomId: string) {
-  return db().transaction(async (tx) => {
+  return store().transaction(async (tx) => {
     const { role, phase } = await member(tx, roomId, subject, true);
     if (role !== "dm") throw new Denied(403);
     if (phase !== "active" || (await expire(tx, roomId)))
@@ -264,9 +356,19 @@ export async function heartbeat(subject: string, roomId: string) {
 }
 
 export async function play(subject: string, roomId: string, c: Move) {
-  const receipt = await db().transaction(async (tx) => {
-    const { pkg, state, role, seq, phase, guests, seat, binding } =
-      await member(tx, roomId, subject, true);
+  const receipt = await store().transaction(async (tx) => {
+    const {
+      pkg,
+      state,
+      role,
+      seq,
+      phase,
+      guests,
+      slot,
+      minimumGuests,
+      seat,
+      binding,
+    } = await member(tx, roomId, subject, true);
     const fingerprint = digest("play", c);
     const [prior] =
       await tx.execute(sql`select seq::text,seat_id,binding,fingerprint from dungeon.actions
@@ -281,13 +383,74 @@ export async function play(subject: string, roomId: string, c: Move) {
       return { commandId: c.commandId, acceptedSeq: prior.seq, replayed: true };
     }
     const expired = await expire(tx, roomId);
-    if (
-      seq !== c.observedSeq ||
-      (expired && (role !== "dm" || c.type !== "resume"))
-    )
-      return null;
+    if (expired && (role !== "dm" || c.type !== "resume")) return null;
+    if (seq !== c.observedSeq) {
+      // Other seats can finish concurrently. Never replay a stale draft after this seat changed.
+      if (
+        phase !== "lobby" ||
+        (c.type !== "ready" && c.type !== "reroll") ||
+        BigInt(c.observedSeq) > BigInt(seq)
+      )
+        return null;
+      const [changed] = await tx.execute(
+        sql`select 1 from dungeon.actions where room_id=${roomId} and seat_id=${seat} and seq>${c.observedSeq} limit 1`,
+      );
+      if (changed) return null;
+    }
     let next = state;
-    if (c.type === "pause" || c.type === "resume") {
+    const setup =
+      c.type === "ready" || c.type === "edit" || c.type === "reroll";
+    if (setup) {
+      if (phase !== "lobby" || role !== "guest" || !state.party)
+        throw new Denied(409);
+      const drafts = (state.party.drafts ??= []);
+      const priorDraft = drafts[slot];
+      const current = state.party.heroes[slot];
+      if (c.type === "edit") {
+        if (!current) throw new Denied(409);
+        if (current.profile)
+          drafts[slot] = {
+            kind: current.kind,
+            profile: current.profile,
+            stats: current.stats ?? pkg.heroes![current.kind].stats,
+          };
+        state.party.heroes[slot] = null;
+      } else if (c.type === "reroll") {
+        const card = pkg.heroes?.[c.kind];
+        if (!card || current) throw new Denied(409);
+        const base =
+          priorDraft?.kind === c.kind ? priorDraft.stats : card.stats;
+        drafts[slot] = {
+          kind: c.kind,
+          profile: c.profile,
+          stats: rerollStats(base, (n) => randomInt(1, n + 1)),
+        };
+      } else {
+        const result = resolve(
+          pkg,
+          state,
+          role,
+          {
+            type: "recruit",
+            kind: c.kind,
+            sceneVisit: state.visit,
+            observedSeq: seq,
+            commandId: c.commandId,
+          },
+          { seat: slot, size: guests },
+        );
+        const hero = result?.party?.heroes[slot];
+        if (!hero || !result) throw new Denied(409);
+        hero.profile = c.profile;
+        if (priorDraft?.kind === c.kind) hero.stats = priorDraft.stats;
+        result.party!.drafts![slot] = null;
+        next = {
+          ...result,
+          history: state.history,
+          earlierOmitted: state.earlierOmitted,
+        };
+      }
+    } else if (c.type === "pause" || c.type === "resume") {
       if (
         role !== "dm" ||
         (c.type === "pause"
@@ -296,17 +459,29 @@ export async function play(subject: string, roomId: string, c: Move) {
       )
         throw new Denied(409);
     } else if (c.type === "start") {
-      if (phase !== "lobby" || role !== "dm" || guests < 2)
+      if (
+        phase !== "lobby" ||
+        role !== "dm" ||
+        guests < minimumGuests ||
+        (state.party &&
+          (state.party.heroes.length !== guests ||
+            !state.party.heroes.every(Boolean)))
+      )
         throw new Denied(409);
     } else {
       if (phase !== "active" || !("sceneVisit" in c)) throw new Denied(409);
-      const result = resolve(pkg, state, role, c);
+      const result = resolve(pkg, state, role, c, {
+        seat: slot,
+        size: guests,
+        roll: (sides) => randomInt(1, sides + 1),
+      });
       if (!result) throw new Denied(409);
       next = result;
     }
+    if (c.type === "start" && next.party) delete next.party.drafts;
     const ended = pkg.scenes.find((s) => s.id === next.scene)?.terminal;
     const [updated] =
-      await tx.execute(sql`update dungeon.rooms set seq=seq+1,phase=${ended ? "ended" : c.type === "pause" ? "paused" : "active"},
+      await tx.execute(sql`update dungeon.rooms set seq=seq+1,phase=${setup ? "lobby" : ended ? "ended" : c.type === "pause" ? "paused" : "active"},
       dm_deadline=${ended || c.type === "pause" ? sql`null` : c.type === "resume" || c.type === "start" ? sql`clock_timestamp()+interval '90 seconds'` : sql`dm_deadline`},
       snapshot=${JSON.stringify(next)}::jsonb where id=${roomId} returning seq::text`);
     await tx.execute(sql`insert into dungeon.actions(room_id,seq,command_id,seat_id,binding,fingerprint,kind)

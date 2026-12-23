@@ -9,6 +9,42 @@ const envelope = {
   sceneVisit: z.int().positive(),
 };
 export const command = z.discriminatedUnion("type", [
+  z.strictObject({
+    ...envelope,
+    type: z.literal("rotateMapPiece"),
+    piece: id,
+    direction: z.union([z.literal(1), z.literal(-1)]),
+  }),
+  z.strictObject({
+    ...envelope,
+    type: z.literal("moveMapPiece"),
+    piece: id,
+    x: z.int().nonnegative(),
+    y: z.int().nonnegative(),
+  }),
+  z.strictObject({
+    ...envelope,
+    type: z.literal("setMapVisibility"),
+    piece: id,
+    hidden: z.boolean(),
+  }),
+  z.strictObject({ ...envelope, type: z.literal("resetMapPositions") }),
+  z.strictObject({
+    ...envelope,
+    type: z.literal("recruit"),
+    kind: z.int().nonnegative(),
+  }),
+  z.strictObject({
+    ...envelope,
+    type: z.literal("lead"),
+    index: z.int().min(0).max(5),
+  }),
+  z.strictObject({
+    ...envelope,
+    type: z.literal("help"),
+    index: z.int().min(0).max(5),
+  }),
+  z.strictObject({ ...envelope, type: z.literal("battle"), choice: id }),
   z.strictObject({ ...envelope, type: z.literal("propose"), action: id }),
   z.strictObject({
     ...envelope,
@@ -24,16 +60,118 @@ export const command = z.discriminatedUnion("type", [
 ]);
 export type Command = z.infer<typeof command>;
 export type Role = "guest" | "dm";
+export type JournalEntry = {
+  place: string;
+  actor: string;
+  action: string;
+  result: string;
+};
+export type HeroSheet = {
+  name: string;
+  hp: number;
+  maximum: number;
+  ac: number;
+  potion: boolean;
+  guard: boolean;
+  stats: Record<string, number>;
+  trained: string[];
+  attack: string;
+  damage: string;
+  range: string;
+  position?: string;
+};
+export type ActionSummary = {
+  id: string;
+  label: string;
+  hint?: string;
+  check?: string;
+};
 export type View = {
+  sceneMap?: import("./maps").MapView;
+  goal?: string;
+  location: string;
+  route: { name: string; x: number; y: number }[];
+  history: JournalEntry[];
+  earlierOmitted: boolean;
+  guide?: (ActionSummary & {
+    clues: number[];
+    success: string;
+    failure?: string;
+  })[];
+  discoveries?: {
+    title: string;
+    cue: string;
+    truth: string;
+    trigger: string;
+    status?: string;
+    related: boolean;
+  }[];
+  ruling?: { success: string; failure?: string };
   title: string;
   role: Role;
   observedSeq: string;
   sceneVisit: number;
   read: string;
+  illustration?: { asset: string; alt: string; width: number; height: number };
   terminal: boolean;
-  actions: { id: string; label: string }[];
+  actions: ActionSummary[];
+  leadMoves?: ActionSummary[];
   exits: { index: number; label: string }[];
   pack: string[];
-  pending?: { proposalId: string; label: string };
+  pending?: {
+    id: string;
+    proposalId: string;
+    label: string;
+    hint?: string;
+    check?: string;
+  };
   note?: string;
+  party?: {
+    choices: { name: string; hp: number; ac: number; attack: string }[];
+    heroes: string[];
+    sheets: (HeroSheet | null)[];
+    lead: number;
+    leadName?: string;
+    seat?: number;
+    ready: boolean;
+    canAdd: boolean;
+    log: string;
+    challenge?: string;
+    combat?: {
+      round: number;
+      turn: string;
+      zones: string[];
+      pulse: string;
+      choices: { id: string; label: string }[];
+    };
+  };
+  updates?: string[];
 };
+
+export const ancestry = [
+  "Human",
+  "Elf",
+  "Dwarf",
+  "Halfling",
+  "Gnome",
+  "Orc",
+] as const;
+export const appearance = [
+  "Amber cloak",
+  "Silver crown",
+  "Violet hood",
+  "Jade armor",
+  "Crimson scarf",
+  "Blue robes",
+] as const;
+export const profile = z.strictObject({
+  name: z
+    .string()
+    .trim()
+    .min(1)
+    .max(28)
+    .regex(/^[\p{L}\p{N}][\p{L}\p{M}\p{N} ’'\-]*$/u),
+  ancestry: z.enum(ancestry),
+  appearance: z.enum(appearance),
+});
+export type Profile = z.infer<typeof profile>;

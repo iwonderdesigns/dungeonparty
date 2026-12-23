@@ -1,0 +1,4069 @@
+{
+  "schemaVersion": 1,
+  "id": "bellbringers",
+  "version": "1.4.1",
+  "title": "Copperbell · The Missing Festival Bell",
+  "heroes": [
+    {
+      "name": "Fighter",
+      "hp": 12,
+      "ac": 16,
+      "stats": {
+        "str": 3,
+        "dex": 1,
+        "con": 2,
+        "int": -1,
+        "wis": 1,
+        "cha": 0
+      },
+      "trained": [
+        "Athletics",
+        "Intimidation",
+        "Survival"
+      ],
+      "attack": "Sword Strike",
+      "damage": 8,
+      "bonus": 3,
+      "ranged": false
+    },
+    {
+      "name": "Ranger",
+      "hp": 11,
+      "ac": 14,
+      "stats": {
+        "str": 0,
+        "dex": 3,
+        "con": 1,
+        "int": 1,
+        "wis": 2,
+        "cha": -1
+      },
+      "trained": [
+        "Perception",
+        "Survival",
+        "AnimalHandling"
+      ],
+      "attack": "Bow Shot",
+      "damage": 8,
+      "bonus": 3,
+      "ranged": true
+    },
+    {
+      "name": "Rogue",
+      "hp": 9,
+      "ac": 14,
+      "stats": {
+        "str": -1,
+        "dex": 3,
+        "con": 1,
+        "int": 2,
+        "wis": 0,
+        "cha": 1
+      },
+      "trained": [
+        "Stealth",
+        "Investigation",
+        "Sleight"
+      ],
+      "attack": "Quick Strike",
+      "damage": 6,
+      "bonus": 3,
+      "ranged": true
+    },
+    {
+      "name": "Wizard",
+      "hp": 7,
+      "ac": 12,
+      "stats": {
+        "str": -1,
+        "dex": 1,
+        "con": 1,
+        "int": 3,
+        "wis": 2,
+        "cha": 0
+      },
+      "trained": [
+        "Arcana",
+        "History",
+        "Investigation"
+      ],
+      "attack": "Fire Bolt",
+      "damage": 10,
+      "bonus": 0,
+      "ranged": true
+    },
+    {
+      "name": "Cleric",
+      "hp": 10,
+      "ac": 16,
+      "stats": {
+        "str": 1,
+        "dex": 0,
+        "con": 2,
+        "int": 1,
+        "wis": 3,
+        "cha": -1
+      },
+      "trained": [
+        "Medicine",
+        "Religion",
+        "Insight"
+      ],
+      "attack": "Sacred Flame",
+      "damage": 8,
+      "bonus": 2,
+      "ranged": true,
+      "save": "dex"
+    },
+    {
+      "name": "Bard",
+      "hp": 9,
+      "ac": 13,
+      "stats": {
+        "str": -1,
+        "dex": 2,
+        "con": 1,
+        "int": 1,
+        "wis": 0,
+        "cha": 3
+      },
+      "trained": [
+        "Persuasion",
+        "Deception",
+        "Performance"
+      ],
+      "attack": "Vicious Mockery",
+      "damage": 6,
+      "bonus": 2,
+      "ranged": true,
+      "save": "wis",
+      "weaken": true
+    }
+  ],
+  "entry": "inn",
+  "startingPack": [
+    "crust"
+  ],
+  "items": [
+    "crust",
+    "rope",
+    "letter",
+    "wedge",
+    "wax",
+    "whistle",
+    "bell"
+  ],
+  "facts": {
+    "search": true,
+    "asked": false,
+    "promised": false,
+    "inspected": false,
+    "tracks": false,
+    "studied": false,
+    "heat": false,
+    "settled": false,
+    "damaged": false,
+    "early": false,
+    "late": false,
+    "diagram": false,
+    "kit": false,
+    "sun": false,
+    "moon": false,
+    "sent": false,
+    "rigged": false,
+    "folded": false,
+    "hint": false,
+    "loan": false,
+    "delivered": false,
+    "clear": false,
+    "rescued": false,
+    "held": false,
+    "refused": false
+  },
+  "scenes": [
+    {
+      "id": "inn",
+      "illustration": {
+        "asset": "inn-noon-v2",
+        "alt": "A fiddler raises her bow as the dancers pause. Beside the innkeeper’s broom, two grooves in spilled flour curve toward a spiral staircase and a hanging bell rope.",
+        "width": 1944,
+        "height": 809
+      },
+      "read": "The Copperbell Inn · Noon\nThe dancers stamp their feet. The fiddler lifts her bow. High in the tower, the bell rope twitches. Nothing rings.\nThe innkeeper stops sweeping. Two long tracks cut through the spilled flour at the foot of the tower stairs.",
+      "dm": {
+        "secret": "Let the silence hang for a beat. Ask who looks up and who speaks to the innkeeper. If the group hesitates, have the fiddler point to flour on the stairs. The promise opens the tower. Keep the thief’s identity private.",
+        "discoveries": [
+          {
+            "title": "Tracks in the flour",
+            "actions": [
+              "ask"
+            ],
+            "cue": "“The broom stops just short of two parallel grooves. Who wants a closer look?”",
+            "truth": "The bell’s rim left the grooves. A young dragon took it for a drinking cup. Let the players wonder what could move something so heavy.",
+            "trigger": "If they ask the innkeeper, confirm to reveal where the trail leads. Keep the dragon for the loft. If they skip this, the tower sill shows the same route.",
+            "states": [
+              {
+                "when": {
+                  "fact": "asked",
+                  "equals": true
+                },
+                "status": "Direction revealed"
+              }
+            ]
+          },
+          {
+            "title": "The silent tower",
+            "actions": [
+              "volunteer"
+            ],
+            "cue": "“The fiddler lowers her bow. Will somebody go up and see what happened?”",
+            "truth": "The rope is intact but the bell is gone. A goose guarding a letter is waiting upstairs.",
+            "trigger": "Once the party promises to investigate, take the stairs. They can still ask the innkeeper before leaving.",
+            "states": [
+              {
+                "when": {
+                  "fact": "promised",
+                  "equals": true
+                },
+                "status": "Stairs open"
+              }
+            ]
+          }
+        ]
+      },
+      "actions": [
+        {
+          "id": "ask",
+          "label": "Ask the innkeeper where the tracks lead",
+          "requires": {
+            "all": [
+              {
+                "fact": "asked",
+                "equals": false
+              }
+            ]
+          },
+          "effects": [
+            {
+              "type": "setFact",
+              "fact": "asked",
+              "value": true
+            }
+          ],
+          "resolution": {
+            "type": "partyConfirmation"
+          },
+          "successText": "“Two grooves in the flour, all the way to the mill road. Too wide for a cart.”",
+          "hint": "The innkeeper has been sweeping around two strange grooves. Ask where they go to get a lead before you commit. No roll or cost."
+        },
+        {
+          "id": "volunteer",
+          "label": "Promise to find the festival bell",
+          "requires": {
+            "all": [
+              {
+                "fact": "promised",
+                "equals": false
+              }
+            ]
+          },
+          "effects": [
+            {
+              "type": "setFact",
+              "fact": "promised",
+              "value": true
+            }
+          ],
+          "resolution": {
+            "type": "partyConfirmation"
+          },
+          "successText": "The fiddler gives you until the sun touches the inn roof.",
+          "hint": "Agree to bring the bell back by sunset. Once confirmed, the DM can lead everyone upstairs."
+        }
+      ],
+      "exits": [
+        {
+          "to": "tower",
+          "label": "Climb to the belfry",
+          "requires": {
+            "all": [
+              {
+                "fact": "promised",
+                "equals": true
+              }
+            ]
+          }
+        }
+      ],
+      "updates": [],
+      "goal": "Find out why the festival bell fell silent. Promise to investigate to open the tower stairs.",
+      "location": {
+        "name": "Copperbell Inn",
+        "x": 14,
+        "y": 72
+      },
+      "sceneMap": {
+        "width": 20,
+        "height": 15,
+        "ground": [
+          "33333333333333333333",
+          "33333333333333333333",
+          "33333333333333333333",
+          "33333333333333333333",
+          "33333333333333333333",
+          "33333333333333333333",
+          "33333333333333333333",
+          "33333333333333333333",
+          "33333333333333333333",
+          "33333333333333333333",
+          "33333333333333333333",
+          "33333333333333333333",
+          "33333333333333333333",
+          "33333333333333333333",
+          "33333333333333333333"
+        ],
+        "build": [
+          "11131113111131113111",
+          "10000000000000000001",
+          "10000000000000000001",
+          "10000000000000000001",
+          "10000000000000000001",
+          "10000000000000000001",
+          "10000000000000000001",
+          "10000000000000000001",
+          "10000000000000000001",
+          "10000000000000000001",
+          "10000000000000000001",
+          "10000000000000000001",
+          "16600000000000000001",
+          "16600000000000000001",
+          "11111111112111111111"
+        ],
+        "pieces": [
+          {
+            "sprite": "Fire",
+            "x": 8,
+            "y": 1,
+            "id": "gb1b50613-2b85-4921-bed7-b482bfc8b146",
+            "w": 3,
+            "h": 2,
+            "name": "Hearth",
+            "hidden": false,
+            "notes": "",
+            "description": "A bed of red coals glows beneath the logs. Heat ripples above the stone surround.",
+            "movable": false,
+            "rotation": 0
+          },
+          {
+            "sprite": "Villager",
+            "x": 8,
+            "y": 5,
+            "id": "g000ef3b7-96eb-4e67-9641-3d5df86c8ab5",
+            "w": 1,
+            "h": 1,
+            "name": "Fiddler",
+            "hidden": false,
+            "notes": "",
+            "description": "The fiddler holds a slender bow. Pale rosin dust clings to the strings near the bridge.",
+            "movable": true,
+            "rotation": 0
+          },
+          {
+            "sprite": "Table",
+            "x": 14,
+            "y": 3,
+            "id": "g81a657b9-8709-4410-bd53-3cda051bdd6c",
+            "w": 2,
+            "h": 6,
+            "name": "Bar",
+            "hidden": false,
+            "notes": "",
+            "description": "A wide wooden counter separates the common room from the space behind it. The edge is worn smooth.",
+            "movable": false,
+            "rotation": 0
+          },
+          {
+            "sprite": "Villager",
+            "x": 17,
+            "y": 5,
+            "id": "ga0eeaeb0-f240-4090-b8d1-bb49723e86f7",
+            "w": 1,
+            "h": 1,
+            "name": "Innkeeper",
+            "hidden": false,
+            "notes": "",
+            "description": "The innkeeper wears a flour-dusted apron with a towel tucked into the waist.",
+            "movable": true,
+            "rotation": 0
+          },
+          {
+            "sprite": "Barrel",
+            "x": 17,
+            "y": 1,
+            "id": "g0413c21e-0963-4b0f-bb6c-28d4bede764a",
+            "w": 1,
+            "h": 1,
+            "name": "Barrel",
+            "hidden": false,
+            "notes": "",
+            "description": "",
+            "movable": true,
+            "rotation": 0
+          },
+          {
+            "sprite": "Barrel",
+            "x": 18,
+            "y": 1,
+            "id": "g445c69d0-403b-46c8-8b9d-bb38e5b1a130",
+            "w": 1,
+            "h": 1,
+            "name": "Barrel",
+            "hidden": false,
+            "notes": "",
+            "description": "",
+            "movable": true,
+            "rotation": 0
+          },
+          {
+            "sprite": "Chest",
+            "x": 17,
+            "y": 8,
+            "id": "gfd2aeb58-0d29-40bf-b3a9-93d36cdadccb",
+            "w": 2,
+            "h": 1,
+            "name": "Hidden chest",
+            "hidden": true,
+            "notes": "",
+            "description": "An iron band crosses the wooden lid. A metal latch hangs over the front edge.",
+            "movable": true,
+            "rotation": 0
+          },
+          {
+            "sprite": "Table",
+            "x": 3,
+            "y": 3,
+            "id": "gd0cf20f3-0c69-42a6-9cf3-87656a166798",
+            "w": 3,
+            "h": 2,
+            "name": "Table",
+            "hidden": false,
+            "notes": "",
+            "description": "",
+            "movable": false,
+            "rotation": 0
+          },
+          {
+            "sprite": "Chair",
+            "x": 2,
+            "y": 3,
+            "id": "g1995ec90-d444-4a4f-b1ea-06f87dc9c8cf",
+            "w": 1,
+            "h": 1,
+            "name": "Chair",
+            "hidden": false,
+            "notes": "",
+            "description": "",
+            "movable": true,
+            "rotation": 0
+          },
+          {
+            "sprite": "Chair",
+            "x": 6,
+            "y": 4,
+            "id": "g3061c15b-c149-4645-88a9-bcbabd0ede0e",
+            "w": 1,
+            "h": 1,
+            "name": "Chair",
+            "hidden": false,
+            "notes": "",
+            "description": "",
+            "movable": true,
+            "rotation": 0
+          },
+          {
+            "sprite": "Table",
+            "x": 3,
+            "y": 8,
+            "id": "g13c94a34-9713-4e41-a90f-0bbda66b8dea",
+            "w": 3,
+            "h": 2,
+            "name": "Table",
+            "hidden": false,
+            "notes": "",
+            "description": "",
+            "movable": false,
+            "rotation": 0
+          },
+          {
+            "sprite": "Chair",
+            "x": 2,
+            "y": 8,
+            "id": "g20349e2b-b85f-4490-ab3f-e167b6b7f4c2",
+            "w": 1,
+            "h": 1,
+            "name": "Chair",
+            "hidden": false,
+            "notes": "",
+            "description": "",
+            "movable": true,
+            "rotation": 0
+          },
+          {
+            "sprite": "Chair",
+            "x": 6,
+            "y": 9,
+            "id": "g56affa5d-51b8-4bce-a8f8-9c91007af792",
+            "w": 1,
+            "h": 1,
+            "name": "Chair",
+            "hidden": false,
+            "notes": "",
+            "description": "",
+            "movable": true,
+            "rotation": 0
+          }
+        ],
+        "starts": [
+          {
+            "x": 7,
+            "y": 12
+          },
+          {
+            "x": 8,
+            "y": 12
+          },
+          {
+            "x": 9,
+            "y": 12
+          },
+          {
+            "x": 10,
+            "y": 12
+          },
+          {
+            "x": 11,
+            "y": 12
+          },
+          {
+            "x": 12,
+            "y": 12
+          }
+        ]
+      }
+    },
+    {
+      "id": "tower",
+      "read": "The empty tower\nA goose in a waistcoat guards a folded letter. A coil of rope hangs beside two deep grooves. Below the sill, the mill road winds down to a broken bridge.",
+      "dm": {
+        "secret": "Ask what the goose is protecting. The signed letter gets the miller’s help. Only one attempt is possible, so explain the cost of the safe trade first. The bridge remains reachable even if every check fails.",
+        "discoveries": [
+          {
+            "title": "Grooves on the sill",
+            "actions": [
+              "track"
+            ],
+            "cue": "“Blue dust clings to the stone. Beyond it the road forks toward the river.”",
+            "truth": "The marks point to the bridge. The finer prints reveal dry stepping stones.",
+            "trigger": "Give the road clue freely. Roll only for the safe path. Failure washes away the prints without closing the route.",
+            "states": [
+              {
+                "when": {
+                  "fact": "tracks",
+                  "equals": true
+                },
+                "status": "Safe path found"
+              },
+              {
+                "when": {
+                  "fact": "inspected",
+                  "equals": true
+                },
+                "status": "Prints washed away"
+              }
+            ]
+          },
+          {
+            "title": "Bent bracket",
+            "actions": [
+              "bracket"
+            ],
+            "cue": "“The iron curls upward. What could lift a bell off its hook?”",
+            "truth": "The upper edge is heat-scarred. The bell was lifted from above. Do not name the dragon yet.",
+            "trigger": "Confirm the inspection. A successful check reveals the heat damage. On failure, point back to the grooves.",
+            "states": [
+              {
+                "when": {
+                  "fact": "heat",
+                  "equals": true
+                },
+                "status": "Heat discovered"
+              },
+              {
+                "when": {
+                  "fact": "studied",
+                  "equals": true
+                },
+                "status": "Soot obscured the mark"
+              }
+            ]
+          },
+          {
+            "title": "Goose and sealed letter",
+            "actions": [
+              "trade",
+              "offer",
+              "lift"
+            ],
+            "cue": "“The goose taps the miller’s seal, then looks pointedly at your crust.”",
+            "truth": "The goose is the transformed apprentice. The signed letter will persuade the miller to explain the winding key. Only ringing the bell breaks the spell.",
+            "trigger": "Let the group choose one approach. Trade safely or risk tearing the paper. Do not reveal the apprentice before the festival.",
+            "states": [
+              {
+                "when": {
+                  "hasItem": "letter"
+                },
+                "status": "Signed letter secured"
+              },
+              {
+                "when": {
+                  "fact": "damaged",
+                  "equals": true
+                },
+                "status": "Only the address survives"
+              }
+            ]
+          },
+          {
+            "title": "The lift rope",
+            "actions": [
+              "borrow"
+            ],
+            "cue": "“Follow the rope past the hook. Where does its other end go?”",
+            "truth": "The rope supports the village lift. It earns a guaranteed crossing point if tied to the center post.",
+            "trigger": "Explain the lift cost before confirming. The rope comes back with the party but the lift stays idle until they return it.",
+            "states": [
+              {
+                "when": {
+                  "hasItem": "rope"
+                },
+                "status": "Lift disabled"
+              }
+            ]
+          }
+        ]
+      },
+      "actions": [
+        {
+          "id": "track",
+          "label": "Follow the tracks · WIS 12",
+          "requires": {
+            "all": [
+              {
+                "fact": "inspected",
+                "equals": false
+              }
+            ]
+          },
+          "effects": [
+            {
+              "type": "setFact",
+              "fact": "inspected",
+              "value": true
+            },
+            {
+              "type": "setFact",
+              "fact": "tracks",
+              "value": true
+            }
+          ],
+          "resolution": {
+            "type": "partyConfirmation"
+          },
+          "check": {
+            "ability": "wis",
+            "skill": "Survival",
+            "dc": 12
+          },
+          "failure": [
+            {
+              "type": "setFact",
+              "fact": "inspected",
+              "value": true
+            }
+          ],
+          "successText": "Dry stepping stones stand out below. Advantage on navigation.",
+          "failureText": "Rain washes the prints away. You can still see the road.",
+          "hint": "Study the footprints for a safer crossing. Success gives advantage on navigation. Rain erases the tracks after one try."
+        },
+        {
+          "id": "bracket",
+          "label": "Study the bent bracket · INT 12",
+          "requires": {
+            "all": [
+              {
+                "fact": "studied",
+                "equals": false
+              }
+            ]
+          },
+          "effects": [
+            {
+              "type": "setFact",
+              "fact": "studied",
+              "value": true
+            },
+            {
+              "type": "setFact",
+              "fact": "heat",
+              "value": true
+            }
+          ],
+          "resolution": {
+            "type": "partyConfirmation"
+          },
+          "check": {
+            "ability": "int",
+            "skill": "Investigation",
+            "dc": 12
+          },
+          "failure": [
+            {
+              "type": "setFact",
+              "fact": "studied",
+              "value": true
+            }
+          ],
+          "successText": "The metal was heated from above.",
+          "failureText": "Soot hides the bend.",
+          "hint": "Check what bent the metal. A good roll reveals how the bell came loose. You can leave without this clue."
+        },
+        {
+          "id": "trade",
+          "label": "Trade the crust for the signed letter",
+          "requires": {
+            "all": [
+              {
+                "hasItem": "crust"
+              },
+              {
+                "fact": "settled",
+                "equals": false
+              }
+            ]
+          },
+          "effects": [
+            {
+              "type": "spendItem",
+              "item": "crust"
+            },
+            {
+              "type": "givePartyItem",
+              "item": "letter"
+            },
+            {
+              "type": "setFact",
+              "fact": "settled",
+              "value": true
+            }
+          ],
+          "resolution": {
+            "type": "partyConfirmation"
+          },
+          "hint": "Give your only crust to the goose. In return you get the signed letter with no roll or risk of tearing it.",
+          "successText": "The goose takes the crust and slides the signed letter toward you."
+        },
+        {
+          "id": "offer",
+          "label": "Promise to deliver the letter · CHA 10",
+          "requires": {
+            "all": [
+              {
+                "fact": "settled",
+                "equals": false
+              }
+            ]
+          },
+          "effects": [
+            {
+              "type": "setFact",
+              "fact": "settled",
+              "value": true
+            },
+            {
+              "type": "givePartyItem",
+              "item": "letter"
+            }
+          ],
+          "resolution": {
+            "type": "partyConfirmation"
+          },
+          "check": {
+            "ability": "cha",
+            "skill": "Persuasion",
+            "dc": 10
+          },
+          "failure": [
+            {
+              "type": "setFact",
+              "fact": "settled",
+              "value": true
+            },
+            {
+              "type": "setFact",
+              "fact": "damaged",
+              "value": true
+            }
+          ],
+          "failureText": "The paper tears. The address still reads Windmill Lane.",
+          "hint": "Persuade the goose to trust you and keep your bread. If you fail, only the address survives.",
+          "successText": "The goose releases the signed letter. You keep your crust."
+        },
+        {
+          "id": "lift",
+          "label": "Slip the letter out from under the goose · DEX 12",
+          "requires": {
+            "all": [
+              {
+                "fact": "settled",
+                "equals": false
+              }
+            ]
+          },
+          "effects": [
+            {
+              "type": "setFact",
+              "fact": "settled",
+              "value": true
+            },
+            {
+              "type": "givePartyItem",
+              "item": "letter"
+            }
+          ],
+          "resolution": {
+            "type": "partyConfirmation"
+          },
+          "check": {
+            "ability": "dex",
+            "skill": "Sleight",
+            "dc": 12
+          },
+          "failure": [
+            {
+              "type": "setFact",
+              "fact": "settled",
+              "value": true
+            },
+            {
+              "type": "setFact",
+              "fact": "damaged",
+              "value": true
+            }
+          ],
+          "failureText": "The paper tears. The address still reads Windmill Lane.",
+          "hint": "Take the paper while the goose looks away. If it tears you lose the chance to trade or persuade.",
+          "successText": "The goose releases the signed letter. You keep your crust."
+        },
+        {
+          "id": "borrow",
+          "label": "Borrow the rope · the village lift will stop",
+          "requires": {
+            "all": [
+              {
+                "not": {
+                  "hasItem": "rope"
+                }
+              }
+            ]
+          },
+          "effects": [
+            {
+              "type": "givePartyItem",
+              "item": "rope"
+            }
+          ],
+          "resolution": {
+            "type": "partyConfirmation"
+          },
+          "hint": "Use the rope to secure one part of the bridge without rolling. The village lift stays out of service until you bring it back."
+        }
+      ],
+      "exits": [
+        {
+          "to": "bridge",
+          "label": "Follow the mill road",
+          "requires": {
+            "all": [
+              {
+                "fact": "search",
+                "equals": true
+              }
+            ]
+          }
+        }
+      ],
+      "updates": [
+        {
+          "requires": {
+            "all": [
+              {
+                "hasItem": "rope"
+              }
+            ]
+          },
+          "text": "The lift is out of service until you return the rope."
+        }
+      ],
+      "goal": "Follow the grooves toward the river. Decide what to take with you before leaving.",
+      "location": {
+        "name": "Bell tower",
+        "x": 23,
+        "y": 36
+      },
+      "sceneMap": {
+        "width": 20,
+        "height": 15,
+        "ground": [
+          "22222222222222222222",
+          "22222222222222222222",
+          "22222222222222222222",
+          "22222222222222222222",
+          "22222222333322222222",
+          "22222222333322222222",
+          "22222222333322222222",
+          "22222222333322222222",
+          "22222222222222222222",
+          "22222222222222222222",
+          "22222222222222222222",
+          "22222222222222222222",
+          "22222222222222222222",
+          "22222222222222222222",
+          "22222222222222222222"
+        ],
+        "build": [
+          "11131113111131113111",
+          "10000000000000000001",
+          "10000000000000000001",
+          "10000000000000000001",
+          "10000000000000000001",
+          "10000000000000000001",
+          "10000000000000000001",
+          "10000000000000000001",
+          "10000000000000000001",
+          "10000000000000000001",
+          "10000000000000000001",
+          "10000000000000000001",
+          "10000000000000006661",
+          "10000000000000006661",
+          "11111111112111111111"
+        ],
+        "pieces": [
+          {
+            "sprite": "Rock",
+            "x": 3,
+            "y": 3,
+            "id": "gfc3586e3-e732-4dbd-8a28-3980ec5cadb1",
+            "w": 2,
+            "h": 2,
+            "name": "Stone pillar",
+            "hidden": false,
+            "notes": "",
+            "description": "A thick stone column rises from a square base. Shallow grooves run up its sides.",
+            "movable": true,
+            "rotation": 0
+          },
+          {
+            "sprite": "Rock",
+            "x": 3,
+            "y": 9,
+            "id": "gf1f2a4df-563a-447f-9659-12670459642a",
+            "w": 2,
+            "h": 2,
+            "name": "Stone pillar",
+            "hidden": false,
+            "notes": "",
+            "description": "A thick stone column rises from a square base. Shallow grooves run up its sides.",
+            "movable": true,
+            "rotation": 0
+          },
+          {
+            "sprite": "Rock",
+            "x": 15,
+            "y": 3,
+            "id": "g3ebcfa3a-4750-4c25-b0c2-dd4daab57f47",
+            "w": 2,
+            "h": 2,
+            "name": "Stone pillar",
+            "hidden": false,
+            "notes": "",
+            "description": "A thick stone column rises from a square base. Shallow grooves run up its sides.",
+            "movable": true,
+            "rotation": 0
+          },
+          {
+            "sprite": "Rock",
+            "x": 15,
+            "y": 9,
+            "id": "g7897feb6-5245-42fd-b434-bcd156368d98",
+            "w": 2,
+            "h": 2,
+            "name": "Stone pillar",
+            "hidden": false,
+            "notes": "",
+            "description": "A thick stone column rises from a square base. Shallow grooves run up its sides.",
+            "movable": true,
+            "rotation": 0
+          },
+          {
+            "sprite": "Wheel",
+            "x": 9,
+            "y": 5,
+            "id": "gc0214665-4223-4825-9870-2791cd267562",
+            "w": 2,
+            "h": 2,
+            "name": "Empty bell frame",
+            "hidden": false,
+            "notes": "",
+            "description": "A pair of upright supports holds a heavy crossbeam. There is an empty space where the bell should hang.",
+            "movable": false,
+            "rotation": 0
+          },
+          {
+            "sprite": "Crate",
+            "x": 6,
+            "y": 2,
+            "id": "g0efc192e-407c-414f-b070-e480e9d61e71",
+            "w": 1,
+            "h": 1,
+            "name": "Crate",
+            "hidden": false,
+            "notes": "",
+            "description": "",
+            "movable": true,
+            "rotation": 0
+          },
+          {
+            "sprite": "Lamp",
+            "x": 12,
+            "y": 7,
+            "id": "g08edea65-50b0-4a2d-8cde-0bef3d882b6b",
+            "w": 1,
+            "h": 1,
+            "name": "Lamp",
+            "hidden": false,
+            "notes": "",
+            "description": "",
+            "movable": true,
+            "rotation": 0
+          }
+        ],
+        "starts": [
+          {
+            "x": 7,
+            "y": 12
+          },
+          {
+            "x": 8,
+            "y": 12
+          },
+          {
+            "x": 9,
+            "y": 12
+          },
+          {
+            "x": 10,
+            "y": 12
+          },
+          {
+            "x": 11,
+            "y": 12
+          },
+          {
+            "x": 12,
+            "y": 12
+          }
+        ]
+      }
+    },
+    {
+      "id": "bridge",
+      "read": "The broken bridge\nRapids pound the center post. The stall across the river is closing. Win five jobs before three setbacks for a free answer. The ford is always safe.",
+      "dm": {
+        "secret": "Point to the basket and ask which handle releases the brake. Sun up and Moon down delivers a kit. Offer the rope before the first roll. Invite a different lead for each job. On the third setback describe the plank breaking and take the ford.",
+        "discoveries": [
+          {
+            "title": "Ferry basket",
+            "actions": [
+              "inspect",
+              "sunUp",
+              "sunDown",
+              "moonUp",
+              "moonDown",
+              "send"
+            ],
+            "cue": "“One handle has a brake symbol. What does the painted diagram tell you?”",
+            "truth": "Sun up and Moon down sends the basket. The kit gives advantage on the gear job unless another hero already helps.",
+            "trigger": "Let them inspect the instructions first. Wrong settings are free to change. The basket is optional.",
+            "states": [
+              {
+                "when": {
+                  "fact": "kit",
+                  "equals": true
+                },
+                "status": "Kit ready"
+              },
+              {
+                "when": {
+                  "fact": "sent",
+                  "equals": true
+                },
+                "status": "Kit used"
+              },
+              {
+                "when": {
+                  "fact": "diagram",
+                  "equals": true
+                },
+                "status": "Instructions read"
+              }
+            ]
+          },
+          {
+            "title": "Crossing advantages",
+            "actions": [
+              "rig",
+              "job0",
+              "job3"
+            ],
+            "cue": "“Who can anchor the line? Who remembers the stones below the sill?”",
+            "truth": "Rigging the rope gives one progress without a roll. Tracks help navigation. Gear repair can consume the kit. Help never stacks with either benefit.",
+            "trigger": "Offer the rope before navigation. Check the move list for the lead’s current dice and rotate leads between jobs.",
+            "states": [
+              {
+                "when": {
+                  "fact": "rigged",
+                  "equals": true
+                },
+                "status": "Rope anchored"
+              },
+              {
+                "when": {
+                  "hasItem": "rope"
+                },
+                "status": "Rope available"
+              }
+            ]
+          },
+          {
+            "title": "The closing stall",
+            "actions": [
+              "job0",
+              "job1",
+              "job2",
+              "job3",
+              "job4",
+              "job5",
+              "job6",
+              "job7"
+            ],
+            "cue": "“Across the water a vendor is folding an awning. Is it worth hurrying?”",
+            "truth": "Five successes earn a free answer. Three setbacks or voluntary retreat take the ford. The vendor loans a tool either way.",
+            "trigger": "At either threshold stop calling for rolls. If they take the ford, mention a chance to help with the awning.",
+            "states": [
+              {
+                "when": {
+                  "fact": "early",
+                  "equals": true
+                },
+                "status": "Free answer earned"
+              },
+              {
+                "when": {
+                  "fact": "late",
+                  "equals": true
+                },
+                "status": "Ford required"
+              }
+            ]
+          }
+        ]
+      },
+      "actions": [
+        {
+          "id": "inspect",
+          "label": "Read the ferry instructions",
+          "requires": {
+            "all": [
+              {
+                "fact": "early",
+                "equals": false
+              },
+              {
+                "fact": "late",
+                "equals": false
+              },
+              {
+                "fact": "diagram",
+                "equals": false
+              }
+            ]
+          },
+          "effects": [
+            {
+              "type": "setFact",
+              "fact": "diagram",
+              "value": true
+            }
+          ],
+          "resolution": {
+            "type": "partyConfirmation"
+          },
+          "hint": "Look for clues to the two handles. Sending the basket brings a repair kit. Lever moves cost no crossing attempts."
+        },
+        {
+          "id": "sunUp",
+          "label": "Raise Sun",
+          "requires": {
+            "all": [
+              {
+                "fact": "early",
+                "equals": false
+              },
+              {
+                "fact": "late",
+                "equals": false
+              },
+              {
+                "fact": "kit",
+                "equals": false
+              },
+              {
+                "fact": "sun",
+                "equals": false
+              }
+            ]
+          },
+          "effects": [
+            {
+              "type": "setFact",
+              "fact": "sun",
+              "value": true
+            }
+          ],
+          "resolution": {
+            "type": "partyConfirmation"
+          },
+          "hint": "Set Sun up. You can change either lever until the basket leaves.",
+          "successText": "You can send the basket now if the handles are aligned."
+        },
+        {
+          "id": "sunDown",
+          "label": "Lower Sun",
+          "requires": {
+            "all": [
+              {
+                "fact": "early",
+                "equals": false
+              },
+              {
+                "fact": "late",
+                "equals": false
+              },
+              {
+                "fact": "kit",
+                "equals": false
+              },
+              {
+                "fact": "sun",
+                "equals": true
+              }
+            ]
+          },
+          "effects": [
+            {
+              "type": "setFact",
+              "fact": "sun",
+              "value": false
+            }
+          ],
+          "resolution": {
+            "type": "partyConfirmation"
+          },
+          "hint": "Set Sun down. You can change either lever until the basket leaves.",
+          "successText": "You can send the basket now if the handles are aligned."
+        },
+        {
+          "id": "moonUp",
+          "label": "Raise Moon",
+          "requires": {
+            "all": [
+              {
+                "fact": "early",
+                "equals": false
+              },
+              {
+                "fact": "late",
+                "equals": false
+              },
+              {
+                "fact": "kit",
+                "equals": false
+              },
+              {
+                "fact": "moon",
+                "equals": false
+              }
+            ]
+          },
+          "effects": [
+            {
+              "type": "setFact",
+              "fact": "moon",
+              "value": true
+            }
+          ],
+          "resolution": {
+            "type": "partyConfirmation"
+          },
+          "hint": "Set Moon up. Listen for the brake and compare the instructions.",
+          "successText": "You can send the basket now if the handles are aligned."
+        },
+        {
+          "id": "moonDown",
+          "label": "Lower Moon",
+          "requires": {
+            "all": [
+              {
+                "fact": "early",
+                "equals": false
+              },
+              {
+                "fact": "late",
+                "equals": false
+              },
+              {
+                "fact": "kit",
+                "equals": false
+              },
+              {
+                "fact": "moon",
+                "equals": true
+              }
+            ]
+          },
+          "effects": [
+            {
+              "type": "setFact",
+              "fact": "moon",
+              "value": false
+            }
+          ],
+          "resolution": {
+            "type": "partyConfirmation"
+          },
+          "hint": "Set Moon down. Check whether the ferry is ready to send.",
+          "successText": "You can send the basket now if the handles are aligned."
+        },
+        {
+          "id": "send",
+          "label": "Send the ferry basket",
+          "requires": {
+            "all": [
+              {
+                "fact": "early",
+                "equals": false
+              },
+              {
+                "fact": "late",
+                "equals": false
+              },
+              {
+                "fact": "sun",
+                "equals": true
+              },
+              {
+                "fact": "moon",
+                "equals": false
+              },
+              {
+                "fact": "sent",
+                "equals": false
+              }
+            ]
+          },
+          "effects": [
+            {
+              "type": "setFact",
+              "fact": "kit",
+              "value": true
+            },
+            {
+              "type": "setFact",
+              "fact": "sent",
+              "value": true
+            }
+          ],
+          "resolution": {
+            "type": "partyConfirmation"
+          },
+          "hint": "The handles line up. Deliver the kit for advantage on the gear repair."
+        },
+        {
+          "id": "rig",
+          "label": "Rig the borrowed rope · automatic progress",
+          "requires": {
+            "all": [
+              {
+                "fact": "early",
+                "equals": false
+              },
+              {
+                "fact": "late",
+                "equals": false
+              },
+              {
+                "hasItem": "rope"
+              },
+              {
+                "fact": "rigged",
+                "equals": false
+              }
+            ]
+          },
+          "effects": [
+            {
+              "type": "setFact",
+              "fact": "rigged",
+              "value": true
+            }
+          ],
+          "resolution": {
+            "type": "partyConfirmation"
+          },
+          "progress": true,
+          "hint": "Tie the rope to the center post for one guaranteed success. You can recover it on either route."
+        },
+        {
+          "id": "job0",
+          "label": "Plot a safe path · Survival DC 12",
+          "requires": {
+            "all": [
+              {
+                "fact": "early",
+                "equals": false
+              },
+              {
+                "fact": "late",
+                "equals": false
+              }
+            ]
+          },
+          "effects": [],
+          "resolution": {
+            "type": "partyConfirmation"
+          },
+          "check": {
+            "ability": "wis",
+            "skill": "Survival",
+            "dc": 12,
+            "job": true,
+            "consumeWithHelp": true,
+            "advantage": "tracks"
+          },
+          "hint": "Use the tracks to identify submerged stepping stones. One roll adds either a success or a setback."
+        },
+        {
+          "id": "job1",
+          "label": "Haul the rail tight · Athletics DC 12",
+          "requires": {
+            "all": [
+              {
+                "fact": "early",
+                "equals": false
+              },
+              {
+                "fact": "late",
+                "equals": false
+              }
+            ]
+          },
+          "effects": [],
+          "resolution": {
+            "type": "partyConfirmation"
+          },
+          "check": {
+            "ability": "str",
+            "skill": "Athletics",
+            "dc": 12,
+            "job": true
+          },
+          "hint": "Pull a handrail back into place so the next person can hold on. One roll adds either a success or a setback."
+        },
+        {
+          "id": "job2",
+          "label": "Thread the pulley · Sleight DC 12",
+          "requires": {
+            "all": [
+              {
+                "fact": "early",
+                "equals": false
+              },
+              {
+                "fact": "late",
+                "equals": false
+              }
+            ]
+          },
+          "effects": [],
+          "resolution": {
+            "type": "partyConfirmation"
+          },
+          "check": {
+            "ability": "dex",
+            "skill": "Sleight",
+            "dc": 12,
+            "job": true
+          },
+          "hint": "Feed a loose line through the basket mechanism without tangling it. One roll adds either a success or a setback."
+        },
+        {
+          "id": "job3",
+          "label": "Reseat the gears · Investigation DC 12",
+          "requires": {
+            "all": [
+              {
+                "fact": "early",
+                "equals": false
+              },
+              {
+                "fact": "late",
+                "equals": false
+              }
+            ]
+          },
+          "effects": [],
+          "resolution": {
+            "type": "partyConfirmation"
+          },
+          "check": {
+            "ability": "int",
+            "skill": "Investigation",
+            "dc": 12,
+            "job": true,
+            "advantage": "kit"
+          },
+          "hint": "Align the ferry teeth. The repair kit helps if nobody else is helping. One roll adds either a success or a setback."
+        },
+        {
+          "id": "job4",
+          "label": "Steady a plank · Acrobatics DC 10",
+          "requires": {
+            "all": [
+              {
+                "fact": "early",
+                "equals": false
+              },
+              {
+                "fact": "late",
+                "equals": false
+              }
+            ]
+          },
+          "effects": [],
+          "resolution": {
+            "type": "partyConfirmation"
+          },
+          "check": {
+            "ability": "dex",
+            "skill": "Acrobatics",
+            "dc": 10,
+            "job": true
+          },
+          "hint": "Balance on the loose board and pin it with your foot. One roll adds either a success or a setback."
+        },
+        {
+          "id": "job5",
+          "label": "Coordinate the crossing · Performance DC 12",
+          "requires": {
+            "all": [
+              {
+                "fact": "early",
+                "equals": false
+              },
+              {
+                "fact": "late",
+                "equals": false
+              }
+            ]
+          },
+          "effects": [],
+          "resolution": {
+            "type": "partyConfirmation"
+          },
+          "check": {
+            "ability": "cha",
+            "skill": "Performance",
+            "dc": 12,
+            "job": true
+          },
+          "hint": "Call a rhythm so the party crosses without swinging the bridge. One roll adds either a success or a setback."
+        },
+        {
+          "id": "job6",
+          "label": "Spot rotten boards · Perception DC 12",
+          "requires": {
+            "all": [
+              {
+                "fact": "early",
+                "equals": false
+              },
+              {
+                "fact": "late",
+                "equals": false
+              }
+            ]
+          },
+          "effects": [],
+          "resolution": {
+            "type": "partyConfirmation"
+          },
+          "check": {
+            "ability": "wis",
+            "skill": "Perception",
+            "dc": 12,
+            "job": true
+          },
+          "hint": "Find the weak timber before anyone steps on it. One roll adds either a success or a setback."
+        },
+        {
+          "id": "job7",
+          "label": "Carry the packs · Athletics DC 12",
+          "requires": {
+            "all": [
+              {
+                "fact": "early",
+                "equals": false
+              },
+              {
+                "fact": "late",
+                "equals": false
+              }
+            ]
+          },
+          "effects": [],
+          "resolution": {
+            "type": "partyConfirmation"
+          },
+          "check": {
+            "ability": "str",
+            "skill": "Athletics",
+            "dc": 12,
+            "job": true
+          },
+          "hint": "Shoulder the supplies so the others can use both hands. One roll adds either a success or a setback."
+        }
+      ],
+      "exits": [
+        {
+          "to": "market",
+          "label": "Reach the open market and retrieve any rope",
+          "requires": {
+            "all": [
+              {
+                "fact": "early",
+                "equals": true
+              }
+            ]
+          }
+        },
+        {
+          "to": "market",
+          "label": "Take the ford and retrieve any rope",
+          "requires": {
+            "all": [
+              {
+                "fact": "early",
+                "equals": false
+              }
+            ]
+          }
+        }
+      ],
+      "updates": [
+        {
+          "requires": {
+            "all": [
+              {
+                "fact": "diagram",
+                "equals": true
+              },
+              {
+                "fact": "kit",
+                "equals": false
+              }
+            ]
+          },
+          "text": "The two handles must point opposite ways. Moon up locks the brake."
+        },
+        {
+          "requires": {
+            "all": [
+              {
+                "fact": "sun",
+                "equals": true
+              },
+              {
+                "fact": "kit",
+                "equals": false
+              }
+            ]
+          },
+          "text": "Sun up"
+        },
+        {
+          "requires": {
+            "all": [
+              {
+                "fact": "sun",
+                "equals": false
+              },
+              {
+                "fact": "kit",
+                "equals": false
+              }
+            ]
+          },
+          "text": "Sun down"
+        },
+        {
+          "requires": {
+            "all": [
+              {
+                "fact": "moon",
+                "equals": true
+              },
+              {
+                "fact": "kit",
+                "equals": false
+              }
+            ]
+          },
+          "text": "Moon up"
+        },
+        {
+          "requires": {
+            "all": [
+              {
+                "fact": "moon",
+                "equals": false
+              },
+              {
+                "fact": "kit",
+                "equals": false
+              }
+            ]
+          },
+          "text": "Moon down"
+        },
+        {
+          "requires": {
+            "all": [
+              {
+                "fact": "kit",
+                "equals": true
+              }
+            ]
+          },
+          "text": "Repair kit ready. Advantage when reseating the gears."
+        },
+        {
+          "requires": {
+            "all": [
+              {
+                "fact": "early",
+                "equals": true
+              }
+            ]
+          },
+          "text": "Across in time! The vendor owes you one answer."
+        },
+        {
+          "requires": {
+            "all": [
+              {
+                "fact": "late",
+                "equals": true
+              }
+            ]
+          },
+          "text": "The last plank cracks. Retreat to the ford."
+        }
+      ],
+      "challenge": {
+        "target": 5,
+        "limit": 3,
+        "won": "early",
+        "lost": "late"
+      },
+      "goal": "Score five successes before three setbacks to catch the vendor. The ford is a safe but slower way across.",
+      "location": {
+        "name": "Broken bridge",
+        "x": 42,
+        "y": 54
+      },
+      "sceneMap": {
+        "width": 20,
+        "height": 15,
+        "ground": [
+          "00000000666600000000",
+          "00000000666600000000",
+          "00000000666600000000",
+          "00000000666600000000",
+          "44444444444444444444",
+          "44444444444444444444",
+          "44444444444444444444",
+          "44444444444444444444",
+          "44444444444444444444",
+          "44444444444444444444",
+          "44444444444444444444",
+          "00000000666600000000",
+          "00000000666600000000",
+          "00000000666600000000",
+          "00000000666600000000"
+        ],
+        "build": [
+          "00000000000000000000",
+          "00000000000000000000",
+          "00000000000000000000",
+          "00000000055000000000",
+          "00000000055000000000",
+          "00000000055000000000",
+          "00000000000000000000",
+          "00000000000000000000",
+          "00000000055000000000",
+          "00000000055000000000",
+          "00000000055000000000",
+          "00000000055000000000",
+          "00000000000000000000",
+          "00000000000000000000",
+          "00000000000000000000"
+        ],
+        "pieces": [
+          {
+            "sprite": "Tree",
+            "x": 1,
+            "y": 0,
+            "id": "g67737aa0-3f00-4dbd-ab29-29144e5373af",
+            "w": 2,
+            "h": 3,
+            "name": "Tree",
+            "hidden": false,
+            "notes": "",
+            "description": "",
+            "movable": false,
+            "rotation": 0
+          },
+          {
+            "sprite": "Rock",
+            "x": 1,
+            "y": 9,
+            "id": "gc76c7174-8a61-4c33-8dae-41078d613f44",
+            "w": 2,
+            "h": 2,
+            "name": "Rock",
+            "hidden": false,
+            "notes": "",
+            "description": "",
+            "movable": true,
+            "rotation": 0
+          },
+          {
+            "sprite": "Tree",
+            "x": 0,
+            "y": 12,
+            "id": "g06522eb6-8b18-4f33-944a-7400167dad6b",
+            "w": 2,
+            "h": 3,
+            "name": "Tree",
+            "hidden": false,
+            "notes": "",
+            "description": "",
+            "movable": false,
+            "rotation": 0
+          },
+          {
+            "sprite": "Tree",
+            "x": 5,
+            "y": 0,
+            "id": "g1673f90b-1d27-4ba2-a594-69d9451f00d8",
+            "w": 2,
+            "h": 3,
+            "name": "Tree",
+            "hidden": false,
+            "notes": "",
+            "description": "",
+            "movable": false,
+            "rotation": 0
+          },
+          {
+            "sprite": "Rock",
+            "x": 5,
+            "y": 9,
+            "id": "gb8573992-a0c0-41de-82e9-522826cfb7a9",
+            "w": 2,
+            "h": 2,
+            "name": "Rock",
+            "hidden": false,
+            "notes": "",
+            "description": "",
+            "movable": true,
+            "rotation": 0
+          },
+          {
+            "sprite": "Tree",
+            "x": 4,
+            "y": 12,
+            "id": "gf14c04f8-9600-419e-bbe8-fcab6f205773",
+            "w": 2,
+            "h": 3,
+            "name": "Tree",
+            "hidden": false,
+            "notes": "",
+            "description": "",
+            "movable": false,
+            "rotation": 0
+          },
+          {
+            "sprite": "Tree",
+            "x": 14,
+            "y": 0,
+            "id": "gd83ba1e2-9910-4d3b-996e-6fd003ca3878",
+            "w": 2,
+            "h": 3,
+            "name": "Tree",
+            "hidden": false,
+            "notes": "",
+            "description": "",
+            "movable": false,
+            "rotation": 0
+          },
+          {
+            "sprite": "Rock",
+            "x": 14,
+            "y": 9,
+            "id": "g1b526c4d-5c9f-44d5-8ca4-1eb486d3d7d8",
+            "w": 2,
+            "h": 2,
+            "name": "Rock",
+            "hidden": false,
+            "notes": "",
+            "description": "",
+            "movable": true,
+            "rotation": 0
+          },
+          {
+            "sprite": "Tree",
+            "x": 13,
+            "y": 12,
+            "id": "g29d5ede5-c10e-4875-8f94-466df9ee029e",
+            "w": 2,
+            "h": 3,
+            "name": "Tree",
+            "hidden": false,
+            "notes": "",
+            "description": "",
+            "movable": false,
+            "rotation": 0
+          },
+          {
+            "sprite": "Tree",
+            "x": 17,
+            "y": 0,
+            "id": "ge89f7490-816f-42c1-85c4-9302ac168ccc",
+            "w": 2,
+            "h": 3,
+            "name": "Tree",
+            "hidden": false,
+            "notes": "",
+            "description": "",
+            "movable": false,
+            "rotation": 0
+          },
+          {
+            "sprite": "Rock",
+            "x": 17,
+            "y": 9,
+            "id": "gf88f3414-991f-47c1-9cbd-49daff2f5c19",
+            "w": 2,
+            "h": 2,
+            "name": "Rock",
+            "hidden": false,
+            "notes": "",
+            "description": "",
+            "movable": true,
+            "rotation": 0
+          },
+          {
+            "sprite": "Tree",
+            "x": 16,
+            "y": 12,
+            "id": "gd3e2575b-6f41-4394-ad7e-86a880833001",
+            "w": 2,
+            "h": 3,
+            "name": "Tree",
+            "hidden": false,
+            "notes": "",
+            "description": "",
+            "movable": false,
+            "rotation": 0
+          },
+          {
+            "sprite": "Flag",
+            "x": 12,
+            "y": 2,
+            "id": "g30fd1f72-f58d-4c38-8cd1-6cae7d39b078",
+            "w": 1,
+            "h": 1,
+            "name": "Flag",
+            "hidden": false,
+            "notes": "",
+            "description": "",
+            "movable": true,
+            "rotation": 0
+          }
+        ],
+        "starts": [
+          {
+            "x": 7,
+            "y": 12
+          },
+          {
+            "x": 8,
+            "y": 12
+          },
+          {
+            "x": 9,
+            "y": 12
+          },
+          {
+            "x": 10,
+            "y": 12
+          },
+          {
+            "x": 11,
+            "y": 12
+          },
+          {
+            "x": 12,
+            "y": 12
+          }
+        ]
+      }
+    },
+    {
+      "id": "market",
+      "read": "The last stall\nA goblin balances a striped awning on one shoulder. “Follow the flour footprints. That mill has been asking for a drink all afternoon.”",
+      "dm": {
+        "secret": "Play the vendor in a hurry, counting down from three but never reaching one. Early arrivals get a free answer. Late arrivals can fold the awning instead. Explain all three loans before confirming one. Never charge for directions.",
+        "discoveries": [
+          {
+            "title": "The vendor’s tip",
+            "actions": [
+              "fold",
+              "askearly",
+              "askfolded"
+            ],
+            "cue": "“Anything you want to ask before I close up?”",
+            "truth": "A spare copper basin stands by the mill. It will make a perfect replacement cup for the dragon.",
+            "trigger": "Give directions freely. Reveal the basin after a free question or the awning favor. Save its purpose for the loft.",
+            "states": [
+              {
+                "when": {
+                  "fact": "hint",
+                  "equals": true
+                },
+                "status": "Basin mentioned"
+              },
+              {
+                "when": {
+                  "fact": "folded",
+                  "equals": true
+                },
+                "status": "Favor completed"
+              },
+              {
+                "when": {
+                  "fact": "early",
+                  "equals": true
+                },
+                "status": "Free question available"
+              }
+            ]
+          },
+          {
+            "title": "The loan",
+            "actions": [
+              "wedge",
+              "wax",
+              "whistle"
+            ],
+            "cue": "“One tool for the lot of you. What do you expect to find inside?”",
+            "truth": "Wedge disables every pulse, wax bypasses the patrol and whistle draws the brooms. None is required.",
+            "trigger": "Confirm only one loan. Remind the party to bring back the tool or its tin.",
+            "states": [
+              {
+                "when": {
+                  "fact": "loan",
+                  "equals": true
+                },
+                "status": "Loan taken"
+              }
+            ]
+          }
+        ]
+      },
+      "actions": [
+        {
+          "id": "fold",
+          "label": "Help fold the awning for an answer",
+          "requires": {
+            "all": [
+              {
+                "fact": "early",
+                "equals": false
+              },
+              {
+                "fact": "folded",
+                "equals": false
+              }
+            ]
+          },
+          "effects": [
+            {
+              "type": "setFact",
+              "fact": "folded",
+              "value": true
+            }
+          ],
+          "resolution": {
+            "type": "partyConfirmation"
+          },
+          "hint": "The stall is closing. Help pack it up to earn a question without taking on a debt.",
+          "successText": "The vendor puts the last pole away and offers you one answer."
+        },
+        {
+          "id": "askearly",
+          "label": "Ask what could hold a great deal of water",
+          "requires": {
+            "all": [
+              {
+                "fact": "early",
+                "equals": true
+              },
+              {
+                "fact": "hint",
+                "equals": false
+              }
+            ]
+          },
+          "effects": [
+            {
+              "type": "setFact",
+              "fact": "hint",
+              "value": true
+            }
+          ],
+          "resolution": {
+            "type": "partyConfirmation"
+          },
+          "hint": "Use your free question to learn what the vendor noticed by the mill.",
+          "successText": "“Try the spare basin by the mill door. Big enough for a whole bath!”"
+        },
+        {
+          "id": "askfolded",
+          "label": "Ask what could hold a great deal of water",
+          "requires": {
+            "all": [
+              {
+                "fact": "folded",
+                "equals": true
+              },
+              {
+                "fact": "hint",
+                "equals": false
+              }
+            ]
+          },
+          "effects": [
+            {
+              "type": "setFact",
+              "fact": "hint",
+              "value": true
+            }
+          ],
+          "resolution": {
+            "type": "partyConfirmation"
+          },
+          "hint": "The vendor owes you an answer for helping. Ask about the mill.",
+          "successText": "“Try the spare basin by the mill door. Big enough for a whole bath!”"
+        },
+        {
+          "id": "wedge",
+          "label": "Borrow the wedge · stop the belt",
+          "requires": {
+            "all": [
+              {
+                "fact": "loan",
+                "equals": false
+              }
+            ]
+          },
+          "effects": [
+            {
+              "type": "givePartyItem",
+              "item": "wedge"
+            },
+            {
+              "type": "setFact",
+              "fact": "loan",
+              "value": true
+            }
+          ],
+          "resolution": {
+            "type": "partyConfirmation"
+          },
+          "hint": "Jam the machinery during combat so the belt stops for the whole fight. Return the wedge later."
+        },
+        {
+          "id": "wax",
+          "label": "Borrow the wax · slip to the key",
+          "requires": {
+            "all": [
+              {
+                "fact": "loan",
+                "equals": false
+              }
+            ]
+          },
+          "effects": [
+            {
+              "type": "givePartyItem",
+              "item": "wax"
+            },
+            {
+              "type": "setFact",
+              "fact": "loan",
+              "value": true
+            }
+          ],
+          "resolution": {
+            "type": "partyConfirmation"
+          },
+          "hint": "Grease a chute for a quiet shortcut to the winding key. Bring back the empty tin."
+        },
+        {
+          "id": "whistle",
+          "label": "Borrow the whistle · draw the guards",
+          "requires": {
+            "all": [
+              {
+                "fact": "loan",
+                "equals": false
+              }
+            ]
+          },
+          "effects": [
+            {
+              "type": "givePartyItem",
+              "item": "whistle"
+            },
+            {
+              "type": "setFact",
+              "fact": "loan",
+              "value": true
+            }
+          ],
+          "resolution": {
+            "type": "partyConfirmation"
+          },
+          "hint": "Call melee guards to your position in combat to clear a path for another hero. Return the whistle later."
+        }
+      ],
+      "exits": [
+        {
+          "to": "mill",
+          "label": "Follow the flour footprints",
+          "requires": {
+            "all": [
+              {
+                "fact": "search",
+                "equals": true
+              }
+            ]
+          }
+        }
+      ],
+      "updates": [
+        {
+          "requires": {
+            "all": [
+              {
+                "fact": "hint",
+                "equals": true
+              }
+            ]
+          },
+          "text": "“Try the spare basin by the mill door. Big enough for a whole bath!”"
+        },
+        {
+          "requires": {
+            "all": [
+              {
+                "fact": "loan",
+                "equals": true
+              }
+            ]
+          },
+          "text": "Bring the borrowed tool or its tin back at the festival."
+        }
+      ],
+      "goal": "Get directions and decide whether to borrow one tool. You can go straight to the mill.",
+      "location": {
+        "name": "Market stall",
+        "x": 61,
+        "y": 26
+      },
+      "sceneMap": {
+        "width": 20,
+        "height": 15,
+        "ground": [
+          "00000011111111000000",
+          "00000011111111000000",
+          "00000011111111000000",
+          "00000011111111000000",
+          "00000011111111000000",
+          "00000011111111000000",
+          "66666611111111666666",
+          "66666611111111666666",
+          "66666611111111666666",
+          "66666611111111666666",
+          "66666611111111666666",
+          "00000011111111000000",
+          "00000011111111000000",
+          "00000011111111000000",
+          "00000011111111000000"
+        ],
+        "build": [
+          "00000000000000000000",
+          "00000000000000000000",
+          "00000000000000000000",
+          "00000000000000000000",
+          "00000000000000000000",
+          "00000000000000000000",
+          "00000000000000000000",
+          "00000000000000000000",
+          "00000000000000000000",
+          "00000000000000000000",
+          "00000000000000000000",
+          "00000000000000000000",
+          "00000000000000000000",
+          "00000000000000000000",
+          "00000000000000000000"
+        ],
+        "pieces": [
+          {
+            "sprite": "House",
+            "x": 7,
+            "y": 0,
+            "id": "g877950a0-57da-4a6f-9723-2d1dfafb3f46",
+            "w": 6,
+            "h": 5,
+            "name": "Striped stall",
+            "hidden": false,
+            "notes": "",
+            "description": "A striped awning shades a small space behind the counter. Its loose edge flutters in the breeze.",
+            "movable": false,
+            "rotation": 0
+          },
+          {
+            "sprite": "Goblin",
+            "x": 9,
+            "y": 5,
+            "id": "g2600c5f0-463c-4ca8-a58c-83ab058dd34b",
+            "w": 1,
+            "h": 1,
+            "name": "Goblin",
+            "hidden": false,
+            "notes": "",
+            "description": "",
+            "movable": true,
+            "rotation": 0
+          },
+          {
+            "sprite": "Table",
+            "x": 7,
+            "y": 6,
+            "id": "g544dfb12-4001-4479-9340-7f8b871b902a",
+            "w": 6,
+            "h": 1,
+            "name": "Counter",
+            "hidden": false,
+            "notes": "",
+            "description": "A low wooden surface runs along the front of the stall, within easy reach of customers.",
+            "movable": false,
+            "rotation": 0
+          },
+          {
+            "sprite": "Crate",
+            "x": 2,
+            "y": 4,
+            "id": "g9582ddab-6c5c-417b-a800-b59fed4b97fb",
+            "w": 2,
+            "h": 2,
+            "name": "Crate",
+            "hidden": false,
+            "notes": "",
+            "description": "",
+            "movable": true,
+            "rotation": 0
+          },
+          {
+            "sprite": "Barrel",
+            "x": 4,
+            "y": 5,
+            "id": "g5abed239-d1ce-4478-93e2-a135a0b7d6de",
+            "w": 1,
+            "h": 1,
+            "name": "Barrel",
+            "hidden": false,
+            "notes": "",
+            "description": "",
+            "movable": true,
+            "rotation": 0
+          },
+          {
+            "sprite": "Tree",
+            "x": 2,
+            "y": 11,
+            "id": "g37da1907-ec97-47c9-a32f-36cdc05225cf",
+            "w": 3,
+            "h": 4,
+            "name": "Tree",
+            "hidden": false,
+            "notes": "",
+            "description": "",
+            "movable": false,
+            "rotation": 0
+          },
+          {
+            "sprite": "Flag",
+            "x": 2,
+            "y": 1,
+            "id": "ge3c2e9bf-1695-4e67-8d02-b0bd166b03b6",
+            "w": 2,
+            "h": 2,
+            "name": "Flag",
+            "hidden": false,
+            "notes": "",
+            "description": "",
+            "movable": true,
+            "rotation": 0
+          },
+          {
+            "sprite": "Crate",
+            "x": 15,
+            "y": 4,
+            "id": "g3787ec77-0c8a-4fbd-8536-0bc5ae5adcca",
+            "w": 2,
+            "h": 2,
+            "name": "Crate",
+            "hidden": false,
+            "notes": "",
+            "description": "",
+            "movable": true,
+            "rotation": 0
+          },
+          {
+            "sprite": "Barrel",
+            "x": 17,
+            "y": 5,
+            "id": "gf117f623-b9d9-4deb-b611-4eb92f4956b0",
+            "w": 1,
+            "h": 1,
+            "name": "Barrel",
+            "hidden": false,
+            "notes": "",
+            "description": "",
+            "movable": true,
+            "rotation": 0
+          },
+          {
+            "sprite": "Tree",
+            "x": 15,
+            "y": 11,
+            "id": "gae38a223-f4e2-4c13-8286-50404846e85d",
+            "w": 3,
+            "h": 4,
+            "name": "Tree",
+            "hidden": false,
+            "notes": "",
+            "description": "",
+            "movable": false,
+            "rotation": 0
+          },
+          {
+            "sprite": "Flag",
+            "x": 15,
+            "y": 1,
+            "id": "gf76436fa-f2b9-455c-bd03-be56a1994816",
+            "w": 2,
+            "h": 2,
+            "name": "Flag",
+            "hidden": false,
+            "notes": "",
+            "description": "",
+            "movable": true,
+            "rotation": 0
+          }
+        ],
+        "starts": [
+          {
+            "x": 7,
+            "y": 12
+          },
+          {
+            "x": 8,
+            "y": 12
+          },
+          {
+            "x": 9,
+            "y": 12
+          },
+          {
+            "x": 10,
+            "y": 12
+          },
+          {
+            "x": 11,
+            "y": 12
+          },
+          {
+            "x": 12,
+            "y": 12
+          }
+        ]
+      }
+    },
+    {
+      "id": "mill",
+      "read": "The clockwork mill\nA copper basin rattles beside the entrance. A winding key turns on the keeper’s back at the wheel. The belt flashes just before it sweeps the wheel toward the hopper.",
+      "dm": {
+        "secret": "Show the entrance, wheel and hopper in that order. Let one hero hold the lever while another reaches the key. In combat, moving to the wheel and pulling the key stops every guard. On defeat the miller rescues the party in exchange for cleanup.",
+        "discoveries": [
+          {
+            "title": "Miller and winding key",
+            "actions": [
+              "deliver",
+              "lever",
+              "key",
+              "slip"
+            ],
+            "cue": "“Watch the wheel when the lever moves. What comes within reach?”",
+            "truth": "The miller will explain the key for a signed letter. Holding the lever then pulling the key is safe even without a letter. Wax offers another shortcut.",
+            "trigger": "On delivery give the hint. If no letter is available, describe the key pausing as the belt slows.",
+            "states": [
+              {
+                "when": {
+                  "fact": "clear",
+                  "equals": true
+                },
+                "status": "Machinery stopped"
+              },
+              {
+                "when": {
+                  "fact": "rescued",
+                  "equals": true
+                },
+                "status": "Power cut"
+              },
+              {
+                "when": {
+                  "fact": "held",
+                  "equals": true
+                },
+                "status": "Key within reach"
+              },
+              {
+                "when": {
+                  "fact": "delivered",
+                  "equals": true
+                },
+                "status": "Miller consulted"
+              }
+            ]
+          },
+          {
+            "title": "The patrol",
+            "actions": [
+              "fight"
+            ],
+            "cue": "“A key turns between the keeper’s shoulders. Must you defeat every guard?”",
+            "truth": "One hero can move to the wheel and pull the key. At round end the active belt pushes everyone at the wheel to the hopper.",
+            "trigger": "State the objective before initiative. On a wipe the miller rescues the party at one HP each and asks for cleanup.",
+            "states": [
+              {
+                "when": {
+                  "fact": "rescued",
+                  "equals": true
+                },
+                "status": "Cleanup owed"
+              },
+              {
+                "when": {
+                  "fact": "clear",
+                  "equals": true
+                },
+                "status": "Patrol bypassed or defeated"
+              }
+            ]
+          },
+          {
+            "title": "The copper basin",
+            "actions": [],
+            "cue": "“A dented basin big enough for a bath rattles beside the door.”",
+            "truth": "This is the guaranteed solution to the dragon’s problem. No item collection or vendor tip is required.",
+            "trigger": "Mention the basin before the stairs, especially if the group missed the market hint.",
+            "states": [
+              {
+                "when": {
+                  "fact": "hint",
+                  "equals": true
+                },
+                "status": "Vendor gave a hint"
+              }
+            ]
+          }
+        ]
+      },
+      "actions": [
+        {
+          "id": "deliver",
+          "label": "Deliver the signed letter to the miller",
+          "requires": {
+            "all": [
+              {
+                "hasItem": "letter"
+              }
+            ]
+          },
+          "effects": [
+            {
+              "type": "spendItem",
+              "item": "letter"
+            },
+            {
+              "type": "setFact",
+              "fact": "delivered",
+              "value": true
+            }
+          ],
+          "resolution": {
+            "type": "partyConfirmation"
+          },
+          "successText": "“Keep the entrance lever down. Then pull the key at the wheel.”",
+          "hint": "Hand the miller the signed letter. It leaves your pack and earns advice about the controls."
+        },
+        {
+          "id": "lever",
+          "label": "Hold down the entrance lever",
+          "requires": {
+            "all": [
+              {
+                "fact": "clear",
+                "equals": false
+              },
+              {
+                "fact": "rescued",
+                "equals": false
+              },
+              {
+                "fact": "held",
+                "equals": false
+              }
+            ]
+          },
+          "effects": [
+            {
+              "type": "setFact",
+              "fact": "held",
+              "value": true
+            }
+          ],
+          "resolution": {
+            "type": "partyConfirmation"
+          },
+          "hint": "Stop the wheel long enough for the party to reach the key. No attack or roll is needed.",
+          "successText": "The wheel stops. The winding key is within reach."
+        },
+        {
+          "id": "key",
+          "label": "Reach the stopped wheel and pull the key",
+          "requires": {
+            "all": [
+              {
+                "fact": "clear",
+                "equals": false
+              },
+              {
+                "fact": "rescued",
+                "equals": false
+              },
+              {
+                "fact": "held",
+                "equals": true
+              }
+            ]
+          },
+          "effects": [
+            {
+              "type": "setFact",
+              "fact": "clear",
+              "value": true
+            }
+          ],
+          "resolution": {
+            "type": "partyConfirmation"
+          },
+          "hint": "Remove the key while the wheel is still. This shuts down the guards and opens the stairway.",
+          "successText": "The guards go still. The stairs are clear."
+        },
+        {
+          "id": "slip",
+          "label": "Wax the chute and slide straight to the key",
+          "requires": {
+            "all": [
+              {
+                "fact": "clear",
+                "equals": false
+              },
+              {
+                "fact": "rescued",
+                "equals": false
+              },
+              {
+                "hasItem": "wax"
+              }
+            ]
+          },
+          "effects": [
+            {
+              "type": "setFact",
+              "fact": "clear",
+              "value": true
+            }
+          ],
+          "resolution": {
+            "type": "partyConfirmation"
+          },
+          "hint": "Grease the chute to reach the key directly and avoid combat. Keep the tin for the vendor.",
+          "successText": "The guards go still. The stairs are clear."
+        },
+        {
+          "id": "fight",
+          "label": "Challenge the patrol · enter tactical combat",
+          "requires": {
+            "all": [
+              {
+                "fact": "clear",
+                "equals": false
+              },
+              {
+                "fact": "rescued",
+                "equals": false
+              }
+            ]
+          },
+          "effects": [],
+          "resolution": {
+            "type": "partyConfirmation"
+          },
+          "fight": true,
+          "hint": "Start a turn-based fight. Move to the wheel and pull the key or defeat the patrol. Losing the fight costs a favor."
+        }
+      ],
+      "exits": [
+        {
+          "to": "loft",
+          "label": "Climb upstairs",
+          "requires": {
+            "all": [
+              {
+                "fact": "clear",
+                "equals": true
+              }
+            ]
+          }
+        },
+        {
+          "to": "loft",
+          "label": "Thank the miller and climb upstairs",
+          "requires": {
+            "all": [
+              {
+                "fact": "rescued",
+                "equals": true
+              }
+            ]
+          }
+        }
+      ],
+      "updates": [
+        {
+          "requires": {
+            "all": [
+              {
+                "fact": "rescued",
+                "equals": true
+              }
+            ]
+          },
+          "text": "The miller cuts the power. You owe a cleanup favor."
+        },
+        {
+          "requires": {
+            "all": [
+              {
+                "fact": "clear",
+                "equals": true
+              }
+            ]
+          },
+          "text": "The gears stop. A stairway leads to the loft."
+        }
+      ],
+      "encounter": {
+        "zones": [
+          "Entrance",
+          "Wheel",
+          "Hopper"
+        ],
+        "objective": "Pull the winding key",
+        "victory": "clear",
+        "defeat": "rescued",
+        "enemies": [
+          {
+            "name": "Keeper",
+            "hp": 18,
+            "ac": 14,
+            "zone": 1,
+            "ranged": false,
+            "bonus": 5,
+            "damage": 8,
+            "extra": 2,
+            "dex": 1,
+            "wis": 0
+          },
+          {
+            "name": "Broom",
+            "hp": 7,
+            "ac": 12,
+            "zone": 1,
+            "ranged": false,
+            "bonus": 4,
+            "damage": 6,
+            "extra": 1,
+            "dex": 1,
+            "wis": 0
+          },
+          {
+            "name": "Sprayer",
+            "hp": 6,
+            "ac": 12,
+            "zone": 2,
+            "ranged": true,
+            "bonus": 4,
+            "damage": 6,
+            "extra": 1,
+            "dex": 1,
+            "wis": 0
+          },
+          {
+            "name": "Broom",
+            "hp": 7,
+            "ac": 12,
+            "zone": 1,
+            "ranged": false,
+            "bonus": 4,
+            "damage": 6,
+            "extra": 1,
+            "dex": 1,
+            "wis": 0
+          },
+          {
+            "name": "Sprayer",
+            "hp": 6,
+            "ac": 12,
+            "zone": 2,
+            "ranged": true,
+            "bonus": 4,
+            "damage": 6,
+            "extra": 1,
+            "dex": 1,
+            "wis": 0
+          },
+          {
+            "name": "Broom",
+            "hp": 7,
+            "ac": 12,
+            "zone": 1,
+            "ranged": false,
+            "bonus": 4,
+            "damage": 6,
+            "extra": 1,
+            "dex": 1,
+            "wis": 0
+          }
+        ],
+        "shortcut": "wax",
+        "stop": "wedge",
+        "lure": "whistle"
+      },
+      "goal": "Get past the machinery to the loft. Try the lever and key for a quiet route or fight the patrol.",
+      "location": {
+        "name": "Clockwork mill",
+        "x": 82,
+        "y": 43
+      },
+      "sceneMap": {
+        "width": 20,
+        "height": 15,
+        "ground": [
+          "22222222222222222222",
+          "24444422222222222222",
+          "24444422222222222222",
+          "24444422222222222222",
+          "24444422222222222222",
+          "24444422222222222222",
+          "24444422222222222222",
+          "24444422222222222222",
+          "24444422222222222222",
+          "24444422222222222222",
+          "24444422222222222222",
+          "24444422222222222222",
+          "24444422222222222222",
+          "24444422222222222222",
+          "22222222222222222222"
+        ],
+        "build": [
+          "11131113111131113111",
+          "10000000000000000661",
+          "10000000000000000661",
+          "10000000000000000661",
+          "10000000000000000001",
+          "10000000000000000001",
+          "10000000000000000001",
+          "10000000000000000001",
+          "15555500000000000001",
+          "15555500000000000001",
+          "10000000000000000001",
+          "10000000000000000001",
+          "10000000000000000001",
+          "10000000000000000001",
+          "11111111112111111111"
+        ],
+        "pieces": [
+          {
+            "sprite": "Wheel",
+            "x": 2,
+            "y": 2,
+            "id": "g21b6c8bc-a423-4e56-920b-19f48ed074d2",
+            "w": 6,
+            "h": 6,
+            "name": "Waterwheel",
+            "hidden": false,
+            "notes": "",
+            "description": "Broad paddles ring a wooden wheel. Water drips from the lower paddles into the channel below.",
+            "movable": false,
+            "rotation": 0
+          },
+          {
+            "sprite": "Barrel",
+            "x": 6,
+            "y": 11,
+            "id": "g6e670164-cf7c-4624-b3db-603d2c49db1d",
+            "w": 1,
+            "h": 2,
+            "name": "Copper basin",
+            "hidden": false,
+            "notes": "",
+            "description": "A broad copper basin rattles beside the entrance. Its rolled rim catches the light.",
+            "movable": true,
+            "rotation": 0
+          },
+          {
+            "sprite": "Wheel",
+            "x": 12,
+            "y": 3,
+            "id": "gfedd0e84-61a9-4792-a03c-03e222724273",
+            "w": 3,
+            "h": 3,
+            "name": "Gears",
+            "hidden": false,
+            "notes": "",
+            "description": "The teeth of several wheels fit together. A sheen of grease catches the light between them.",
+            "movable": false,
+            "rotation": 0
+          },
+          {
+            "sprite": "Villager",
+            "x": 11,
+            "y": 7,
+            "id": "g0aa58cf2-4692-40fd-b71f-918abe645382",
+            "w": 2,
+            "h": 2,
+            "name": "Keeper",
+            "hidden": false,
+            "notes": "",
+            "description": "A winding key turns on the keeper’s back beside the waterwheel.",
+            "movable": true,
+            "rotation": 0
+          },
+          {
+            "sprite": "Crate",
+            "x": 16,
+            "y": 8,
+            "id": "g9227bd7a-8fcf-4906-9843-61690b4062a6",
+            "w": 2,
+            "h": 2,
+            "name": "Crate",
+            "hidden": false,
+            "notes": "",
+            "description": "",
+            "movable": true,
+            "rotation": 0
+          }
+        ],
+        "starts": [
+          {
+            "x": 7,
+            "y": 12
+          },
+          {
+            "x": 8,
+            "y": 12
+          },
+          {
+            "x": 9,
+            "y": 12
+          },
+          {
+            "x": 10,
+            "y": 12
+          },
+          {
+            "x": 11,
+            "y": 12
+          },
+          {
+            "x": 12,
+            "y": 12
+          }
+        ]
+      }
+    },
+    {
+      "id": "loft",
+      "read": "The loft\nA young dragon cradles the missing bell. “Do you have any idea how hard it is to find a cup my size?”",
+      "dm": {
+        "secret": "Give the dragon a very dignified voice and a very small sip. Ask what it could drink from instead. A failed pitch leaves the basin trade available. Pause here if the party wants to think.",
+        "discoveries": [
+          {
+            "title": "A thirsty dragon",
+            "actions": [
+              "basin",
+              "bargain"
+            ],
+            "cue": "“How would you feel if someone took away your only cup?”",
+            "truth": "The dragon wants a drink, not the bell. The basin is a guaranteed trade. A promise requires persuasion.",
+            "trigger": "If persuasion fails, suggest carrying the basin up. If they refuse both, leave the goal unresolved.",
+            "states": [
+              {
+                "when": {
+                  "hasItem": "bell"
+                },
+                "status": "Bell recovered"
+              },
+              {
+                "when": {
+                  "fact": "refused",
+                  "equals": true
+                },
+                "status": "Basin requested"
+              }
+            ]
+          }
+        ]
+      },
+      "actions": [
+        {
+          "id": "basin",
+          "label": "Carry the basin upstairs and trade it for the bell",
+          "requires": {
+            "all": [
+              {
+                "not": {
+                  "hasItem": "bell"
+                }
+              }
+            ]
+          },
+          "effects": [
+            {
+              "type": "givePartyItem",
+              "item": "bell"
+            }
+          ],
+          "resolution": {
+            "type": "partyConfirmation"
+          },
+          "hint": "Bring up the basin from the mill door. The dragon can use it immediately, so the trade is certain.",
+          "successText": "The dragon accepts your offer."
+        },
+        {
+          "id": "bargain",
+          "label": "Offer to have a new cup made · CHA 10",
+          "requires": {
+            "all": [
+              {
+                "not": {
+                  "hasItem": "bell"
+                }
+              },
+              {
+                "fact": "refused",
+                "equals": false
+              }
+            ]
+          },
+          "effects": [
+            {
+              "type": "givePartyItem",
+              "item": "bell"
+            }
+          ],
+          "resolution": {
+            "type": "partyConfirmation"
+          },
+          "check": {
+            "ability": "cha",
+            "skill": "Persuasion",
+            "dc": 10
+          },
+          "failure": [
+            {
+              "type": "setFact",
+              "fact": "refused",
+              "value": true
+            }
+          ],
+          "failureText": "“Show me the basin first, please.”",
+          "hint": "Try to leave with the bell on a promise alone. If the dragon refuses, you can still bring the basin.",
+          "successText": "The dragon accepts your offer."
+        }
+      ],
+      "exits": [
+        {
+          "to": "home",
+          "label": "Carry the bell home",
+          "requires": {
+            "all": [
+              {
+                "hasItem": "bell"
+              }
+            ]
+          }
+        }
+      ],
+      "updates": [],
+      "goal": "Offer the dragon another drinking vessel so the bell can go home.",
+      "location": {
+        "name": "Mill loft",
+        "x": 89,
+        "y": 16
+      },
+      "sceneMap": {
+        "width": 20,
+        "height": 15,
+        "ground": [
+          "33333333333333333333",
+          "33333333333333333333",
+          "33333333333333333333",
+          "33333333333333333333",
+          "33333333333333333333",
+          "33333333333333333333",
+          "33333333333333333333",
+          "33333333333333333333",
+          "33333333333333333333",
+          "33333333333333333333",
+          "33333333333333333333",
+          "33333333333333333333",
+          "33333333333333333333",
+          "33333333333333333333",
+          "33333333333333333333"
+        ],
+        "build": [
+          "11131113111131113111",
+          "10000000000000000001",
+          "10000000000000000001",
+          "10000000000000000001",
+          "10000000000000000001",
+          "10000000000000000001",
+          "10000000000000000001",
+          "10000000000000000001",
+          "10000000000000000001",
+          "10000000000000000001",
+          "10000000000000000001",
+          "10000000000000000001",
+          "10000000000000000001",
+          "10000000666660000001",
+          "11111111112111111111"
+        ],
+        "pieces": [
+          {
+            "sprite": "Dragon",
+            "x": 7,
+            "y": 3,
+            "id": "g49a56690-31a9-4f65-bdf0-48a1a3d3f354",
+            "w": 6,
+            "h": 5,
+            "name": "Young dragon",
+            "hidden": false,
+            "notes": "",
+            "description": "Small overlapping scales cover the young dragon. Its wings fold along its sides.",
+            "movable": true,
+            "rotation": 0
+          },
+          {
+            "sprite": "Bell",
+            "x": 9,
+            "y": 8,
+            "id": "g6f352e93-f962-4f52-9931-2ff446ec5960",
+            "w": 2,
+            "h": 2,
+            "name": "Missing bell",
+            "hidden": false,
+            "notes": "",
+            "description": "A broad metal bell flares out at the lip. A heavy clapper hangs inside.",
+            "movable": true,
+            "rotation": 0
+          },
+          {
+            "sprite": "Crate",
+            "x": 1,
+            "y": 2,
+            "id": "g9e3497d4-a435-41fd-a02c-6e3c8cdae7a7",
+            "w": 3,
+            "h": 3,
+            "name": "Crate",
+            "hidden": false,
+            "notes": "",
+            "description": "",
+            "movable": true,
+            "rotation": 0
+          },
+          {
+            "sprite": "Barrel",
+            "x": 2,
+            "y": 7,
+            "id": "g71e10572-df4c-43ca-8183-959cbe2a62dd",
+            "w": 2,
+            "h": 2,
+            "name": "Barrel",
+            "hidden": false,
+            "notes": "",
+            "description": "",
+            "movable": true,
+            "rotation": 0
+          },
+          {
+            "sprite": "Lamp",
+            "x": 1,
+            "y": 11,
+            "id": "ga2354667-8198-42c2-98d6-48e5a50a41eb",
+            "w": 1,
+            "h": 1,
+            "name": "Lamp",
+            "hidden": false,
+            "notes": "",
+            "description": "",
+            "movable": true,
+            "rotation": 0
+          },
+          {
+            "sprite": "Crate",
+            "x": 16,
+            "y": 2,
+            "id": "gfa2b7356-5f24-4561-bb54-64e2e38a9e1f",
+            "w": 3,
+            "h": 3,
+            "name": "Crate",
+            "hidden": false,
+            "notes": "",
+            "description": "",
+            "movable": true,
+            "rotation": 0
+          },
+          {
+            "sprite": "Barrel",
+            "x": 17,
+            "y": 7,
+            "id": "g18a918ee-4395-4d6a-a71c-665e23523a76",
+            "w": 2,
+            "h": 2,
+            "name": "Barrel",
+            "hidden": false,
+            "notes": "",
+            "description": "",
+            "movable": true,
+            "rotation": 0
+          },
+          {
+            "sprite": "Lamp",
+            "x": 16,
+            "y": 11,
+            "id": "ge92fd312-52eb-41b9-a877-a9d5f34dda46",
+            "w": 1,
+            "h": 1,
+            "name": "Lamp",
+            "hidden": false,
+            "notes": "",
+            "description": "",
+            "movable": true,
+            "rotation": 0
+          }
+        ],
+        "starts": [
+          {
+            "x": 7,
+            "y": 12
+          },
+          {
+            "x": 8,
+            "y": 12
+          },
+          {
+            "x": 9,
+            "y": 12
+          },
+          {
+            "x": 10,
+            "y": 12
+          },
+          {
+            "x": 11,
+            "y": 12
+          },
+          {
+            "x": 12,
+            "y": 12
+          }
+        ]
+      }
+    },
+    {
+      "id": "home",
+      "read": "Sunset at the inn\nThe fiddler is still waiting. Before the first chime, there is time to keep your promises.",
+      "dm": {
+        "secret": "Read the open obligations aloud. Let the party decide whether to spend time on them. Ringing ends the adventure and reveals the apprentice. Keep that surprise until the chime.",
+        "discoveries": [
+          {
+            "title": "The return journey",
+            "actions": [
+              "returnRope",
+              "returnwedge",
+              "returnwax",
+              "returnwhistle",
+              "clean",
+              "post"
+            ],
+            "cue": "“Who is still waiting for something you promised?”",
+            "truth": "The lift, vendor, letter and cleanup are independent. The visible moves show exactly what remains.",
+            "trigger": "Let players settle each promise or go straight to the celebration. Ringing ends play.",
+            "states": []
+          },
+          {
+            "title": "The first chime",
+            "actions": [],
+            "cue": "“A waistcoated goose squeezes through the dancers. Who rings the bell?”",
+            "truth": "The goose is the apprentice. The chime breaks the spell.",
+            "trigger": "Keep the transformation secret until you select the festival exit.",
+            "states": []
+          }
+        ]
+      },
+      "actions": [
+        {
+          "id": "returnRope",
+          "label": "Return the bell rope and restore the lift",
+          "requires": {
+            "all": [
+              {
+                "hasItem": "rope"
+              }
+            ]
+          },
+          "effects": [
+            {
+              "type": "spendItem",
+              "item": "rope"
+            }
+          ],
+          "resolution": {
+            "type": "partyConfirmation"
+          },
+          "hint": "Reattach the borrowed rope to get the lift working again."
+        },
+        {
+          "id": "returnwedge",
+          "label": "Return the wedge or its tin",
+          "requires": {
+            "all": [
+              {
+                "hasItem": "wedge"
+              }
+            ]
+          },
+          "effects": [
+            {
+              "type": "spendItem",
+              "item": "wedge"
+            },
+            {
+              "type": "setFact",
+              "fact": "loan",
+              "value": false
+            }
+          ],
+          "resolution": {
+            "type": "partyConfirmation"
+          },
+          "hint": "Give the wedge back to the vendor to close the loan."
+        },
+        {
+          "id": "returnwax",
+          "label": "Return the wax or its tin",
+          "requires": {
+            "all": [
+              {
+                "hasItem": "wax"
+              }
+            ]
+          },
+          "effects": [
+            {
+              "type": "spendItem",
+              "item": "wax"
+            },
+            {
+              "type": "setFact",
+              "fact": "loan",
+              "value": false
+            }
+          ],
+          "resolution": {
+            "type": "partyConfirmation"
+          },
+          "hint": "Bring back the wax tin to close the loan."
+        },
+        {
+          "id": "returnwhistle",
+          "label": "Return the whistle or its tin",
+          "requires": {
+            "all": [
+              {
+                "hasItem": "whistle"
+              }
+            ]
+          },
+          "effects": [
+            {
+              "type": "spendItem",
+              "item": "whistle"
+            },
+            {
+              "type": "setFact",
+              "fact": "loan",
+              "value": false
+            }
+          ],
+          "resolution": {
+            "type": "partyConfirmation"
+          },
+          "hint": "Give the whistle back to the vendor to close the loan."
+        },
+        {
+          "id": "clean",
+          "label": "Help the miller sweep up",
+          "requires": {
+            "all": [
+              {
+                "fact": "rescued",
+                "equals": true
+              }
+            ]
+          },
+          "effects": [
+            {
+              "type": "setFact",
+              "fact": "rescued",
+              "value": false
+            }
+          ],
+          "resolution": {
+            "type": "partyConfirmation"
+          },
+          "hint": "Sweep the mill floor to repay the rescue. Returning a tool does not settle this favor."
+        },
+        {
+          "id": "post",
+          "label": "Deliver the letter on the way home",
+          "requires": {
+            "all": [
+              {
+                "hasItem": "letter"
+              }
+            ]
+          },
+          "effects": [
+            {
+              "type": "spendItem",
+              "item": "letter"
+            },
+            {
+              "type": "setFact",
+              "fact": "delivered",
+              "value": true
+            }
+          ],
+          "resolution": {
+            "type": "partyConfirmation"
+          },
+          "hint": "Finish the delivery before the celebration begins."
+        }
+      ],
+      "exits": [
+        {
+          "to": "festival",
+          "label": "Hang the bell and ring it for the festival",
+          "requires": {
+            "all": [
+              {
+                "hasItem": "bell"
+              }
+            ]
+          }
+        }
+      ],
+      "updates": [],
+      "goal": "Settle outstanding promises, then ask the DM to hang and ring the bell.",
+      "location": {
+        "name": "Village square",
+        "x": 34,
+        "y": 83
+      },
+      "sceneMap": {
+        "width": 20,
+        "height": 15,
+        "ground": [
+          "00000006666660000000",
+          "00000006666660000000",
+          "00000006666660000000",
+          "00000006666660000000",
+          "00000006666660000000",
+          "66666666666666666666",
+          "66666666666666666666",
+          "66666666666666666666",
+          "66666666666666666666",
+          "66666666666666666666",
+          "66666666666666666666",
+          "00000006666660000000",
+          "00000006666660000000",
+          "00000006666660000000",
+          "00000006666660000000"
+        ],
+        "build": [
+          "00000000000000000000",
+          "00000000000000000000",
+          "00000000000000000000",
+          "00000000000000000000",
+          "00000000000000000000",
+          "00000000000000000000",
+          "00000000000000000000",
+          "00000000000000000000",
+          "00000000000000000000",
+          "00000000000000000000",
+          "00000000000000000000",
+          "00000000000000000000",
+          "00000000000000000000",
+          "00000000000000000000",
+          "00000000000000000000"
+        ],
+        "pieces": [
+          {
+            "sprite": "House",
+            "x": 1,
+            "y": 1,
+            "id": "ga692fbd4-e49d-4908-8cb8-775289d7ae8c",
+            "w": 5,
+            "h": 4,
+            "name": "Inn",
+            "hidden": false,
+            "notes": "",
+            "description": "Warm light spills from the windows of a broad building with a sign over the entrance.",
+            "movable": false,
+            "rotation": 0
+          },
+          {
+            "sprite": "House",
+            "x": 14,
+            "y": 0,
+            "id": "g0922d337-8d56-4c7a-9ed9-4c62c3e01370",
+            "w": 5,
+            "h": 5,
+            "name": "Tower",
+            "hidden": false,
+            "notes": "",
+            "description": "A narrow stone tower rises above the rooftops. Tall openings face out from the belfry.",
+            "movable": false,
+            "rotation": 0
+          },
+          {
+            "sprite": "Villager",
+            "x": 6,
+            "y": 6,
+            "id": "ge98dcd7c-f7ca-4f48-9d99-72289b1b2848",
+            "w": 1,
+            "h": 1,
+            "name": "Fiddler",
+            "hidden": false,
+            "notes": "",
+            "description": "The fiddler holds a slender bow. Pale rosin dust clings to the strings near the bridge.",
+            "movable": true,
+            "rotation": 0
+          },
+          {
+            "sprite": "Lamp",
+            "x": 9,
+            "y": 7,
+            "id": "g4608bb9f-12d5-4114-ac9e-b45f9a357474",
+            "w": 2,
+            "h": 2,
+            "name": "Lamp",
+            "hidden": false,
+            "notes": "",
+            "description": "",
+            "movable": true,
+            "rotation": 0
+          },
+          {
+            "sprite": "Tree",
+            "x": 2,
+            "y": 11,
+            "id": "gf8eaf57d-8621-4150-bf22-112a628b897c",
+            "w": 3,
+            "h": 4,
+            "name": "Tree",
+            "hidden": false,
+            "notes": "",
+            "description": "",
+            "movable": false,
+            "rotation": 0
+          },
+          {
+            "sprite": "Tree",
+            "x": 15,
+            "y": 11,
+            "id": "g251681c5-676f-4214-ad3f-6ca0e929ec7a",
+            "w": 3,
+            "h": 4,
+            "name": "Tree",
+            "hidden": false,
+            "notes": "",
+            "description": "",
+            "movable": false,
+            "rotation": 0
+          }
+        ],
+        "starts": [
+          {
+            "x": 7,
+            "y": 12
+          },
+          {
+            "x": 8,
+            "y": 12
+          },
+          {
+            "x": 9,
+            "y": 12
+          },
+          {
+            "x": 10,
+            "y": 12
+          },
+          {
+            "x": 11,
+            "y": 12
+          },
+          {
+            "x": 12,
+            "y": 12
+          }
+        ]
+      }
+    },
+    {
+      "id": "festival",
+      "read": "The festival\nAt the first chime, the goose spins into a startled apprentice. The dancers cheer. Above the rooftops, a very large cup clinks against a chimney.\nParty title earned · Bellbringers",
+      "dm": {
+        "secret": "Invite each player to share a favorite moment or pass. Read the outstanding promises as hooks for another visit.",
+        "discoveries": [
+          {
+            "title": "The apprentice",
+            "actions": [],
+            "cue": "“The apprentice looks down at two hands where wings used to be. Who do they thank first?”",
+            "truth": "The chime restored the apprentice. The title is earned even with promises outstanding.",
+            "trigger": "Read the actual outstanding obligations and invite each player to name a favorite moment or pass.",
+            "states": []
+          }
+        ]
+      },
+      "actions": [],
+      "exits": [],
+      "updates": [
+        {
+          "requires": {
+            "all": [
+              {
+                "hasItem": "rope"
+              }
+            ]
+          },
+          "text": "Return the rope. The lift is still out of service."
+        },
+        {
+          "requires": {
+            "all": [
+              {
+                "fact": "loan",
+                "equals": true
+              }
+            ]
+          },
+          "text": "The market vendor is waiting for the loan."
+        },
+        {
+          "requires": {
+            "all": [
+              {
+                "fact": "rescued",
+                "equals": true
+              }
+            ]
+          },
+          "text": "You still owe the miller a cleanup."
+        },
+        {
+          "requires": {
+            "all": [
+              {
+                "hasItem": "letter"
+              }
+            ]
+          },
+          "text": "Deliver the letter to the miller."
+        },
+        {
+          "requires": {
+            "all": [
+              {
+                "not": {
+                  "hasItem": "rope"
+                }
+              },
+              {
+                "fact": "loan",
+                "equals": false
+              },
+              {
+                "fact": "rescued",
+                "equals": false
+              },
+              {
+                "not": {
+                  "hasItem": "letter"
+                }
+              }
+            ]
+          },
+          "text": "The lift hums again. Every promise is kept."
+        }
+      ],
+      "terminal": true,
+      "goal": "Celebrate the return of the bell and review any promises still open.",
+      "location": {
+        "name": "Festival green",
+        "x": 12,
+        "y": 50
+      },
+      "sceneMap": {
+        "width": 20,
+        "height": 15,
+        "ground": [
+          "00000000000000000000",
+          "00000000000000000000",
+          "00000000000000000000",
+          "00001111111111110000",
+          "00001111111111110000",
+          "00001111111111110000",
+          "00001111111111110000",
+          "00001111111111110000",
+          "00001111111111110000",
+          "00001111111111110000",
+          "00001111111111110000",
+          "00000000000000000000",
+          "00000000000000000000",
+          "00000000000000000000",
+          "00000000000000000000"
+        ],
+        "build": [
+          "00000000000000000000",
+          "00000000000000000000",
+          "00000000000000000000",
+          "00000000000000000000",
+          "00000000000000000000",
+          "00000000000000000000",
+          "00000000000000000000",
+          "00000000000000000000",
+          "00000000000000000000",
+          "00000000000000000000",
+          "00000000000000000000",
+          "00000000000000000000",
+          "00000000000000000000",
+          "00000000000000000000",
+          "00000000000000000000"
+        ],
+        "pieces": [
+          {
+            "sprite": "Bell",
+            "x": 9,
+            "y": 2,
+            "id": "g067ab695-98f0-446f-81ae-386089555b1d",
+            "w": 2,
+            "h": 3,
+            "name": "Bell",
+            "hidden": false,
+            "notes": "",
+            "description": "",
+            "movable": true,
+            "rotation": 0
+          },
+          {
+            "sprite": "Flag",
+            "x": 1,
+            "y": 1,
+            "id": "g120352ac-236c-4621-9ab5-08c95d230ba1",
+            "w": 2,
+            "h": 2,
+            "name": "Flag",
+            "hidden": false,
+            "notes": "",
+            "description": "",
+            "movable": true,
+            "rotation": 0
+          },
+          {
+            "sprite": "Villager",
+            "x": 1,
+            "y": 8,
+            "id": "gb8e34e69-7638-48f6-8866-f86b41599d0b",
+            "w": 1,
+            "h": 1,
+            "name": "Villager",
+            "hidden": false,
+            "notes": "",
+            "description": "",
+            "movable": true,
+            "rotation": 0
+          },
+          {
+            "sprite": "Table",
+            "x": 0,
+            "y": 11,
+            "id": "g09c7c416-f282-421e-9e25-6204164eaef3",
+            "w": 3,
+            "h": 2,
+            "name": "Table",
+            "hidden": false,
+            "notes": "",
+            "description": "",
+            "movable": false,
+            "rotation": 0
+          },
+          {
+            "sprite": "Flag",
+            "x": 5,
+            "y": 1,
+            "id": "g15e6b4d7-abc2-45e4-8dfe-e5bced9dc074",
+            "w": 2,
+            "h": 2,
+            "name": "Flag",
+            "hidden": false,
+            "notes": "",
+            "description": "",
+            "movable": true,
+            "rotation": 0
+          },
+          {
+            "sprite": "Villager",
+            "x": 5,
+            "y": 8,
+            "id": "g2be7c3fb-5734-4ce8-8879-6ea02e75c252",
+            "w": 1,
+            "h": 1,
+            "name": "Villager",
+            "hidden": false,
+            "notes": "",
+            "description": "",
+            "movable": true,
+            "rotation": 0
+          },
+          {
+            "sprite": "Table",
+            "x": 4,
+            "y": 11,
+            "id": "g74ad7342-fb43-4f9b-886e-70c14cfe5cc3",
+            "w": 3,
+            "h": 2,
+            "name": "Table",
+            "hidden": false,
+            "notes": "",
+            "description": "",
+            "movable": false,
+            "rotation": 0
+          },
+          {
+            "sprite": "Flag",
+            "x": 13,
+            "y": 1,
+            "id": "gb8d67b7d-f10f-45ca-8a2e-d39022aba7d4",
+            "w": 2,
+            "h": 2,
+            "name": "Flag",
+            "hidden": false,
+            "notes": "",
+            "description": "",
+            "movable": true,
+            "rotation": 0
+          },
+          {
+            "sprite": "Villager",
+            "x": 13,
+            "y": 8,
+            "id": "g3f689ec4-af9b-40dc-8771-be5c750aa35e",
+            "w": 1,
+            "h": 1,
+            "name": "Villager",
+            "hidden": false,
+            "notes": "",
+            "description": "",
+            "movable": true,
+            "rotation": 0
+          },
+          {
+            "sprite": "Table",
+            "x": 12,
+            "y": 11,
+            "id": "g25259101-0bd9-42ac-9298-e1b11e2791c4",
+            "w": 3,
+            "h": 2,
+            "name": "Table",
+            "hidden": false,
+            "notes": "",
+            "description": "",
+            "movable": false,
+            "rotation": 0
+          },
+          {
+            "sprite": "Flag",
+            "x": 17,
+            "y": 1,
+            "id": "gf85b562d-d1ce-43e2-93ce-c0ea72000b83",
+            "w": 2,
+            "h": 2,
+            "name": "Flag",
+            "hidden": false,
+            "notes": "",
+            "description": "",
+            "movable": true,
+            "rotation": 0
+          },
+          {
+            "sprite": "Villager",
+            "x": 17,
+            "y": 8,
+            "id": "g63d5e1b6-3041-4385-98e5-f3d48099a910",
+            "w": 1,
+            "h": 1,
+            "name": "Villager",
+            "hidden": false,
+            "notes": "",
+            "description": "",
+            "movable": true,
+            "rotation": 0
+          },
+          {
+            "sprite": "Table",
+            "x": 16,
+            "y": 11,
+            "id": "g86a513f1-c32a-4804-b0aa-8b0f2bce34cc",
+            "w": 3,
+            "h": 2,
+            "name": "Table",
+            "hidden": false,
+            "notes": "",
+            "description": "",
+            "movable": false,
+            "rotation": 0
+          }
+        ],
+        "starts": [
+          {
+            "x": 7,
+            "y": 12
+          },
+          {
+            "x": 8,
+            "y": 12
+          },
+          {
+            "x": 9,
+            "y": 12
+          },
+          {
+            "x": 10,
+            "y": 12
+          },
+          {
+            "x": 11,
+            "y": 12
+          },
+          {
+            "x": 12,
+            "y": 12
+          }
+        ]
+      }
+    }
+  ]
+}

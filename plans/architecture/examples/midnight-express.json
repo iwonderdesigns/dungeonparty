@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "midnight-express",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "title": "The Midnight Express",
   "entry": "carriage",
   "items": [
@@ -67,7 +67,311 @@
             }
           }
         }
-      ]
+      ],
+      "sceneMap": {
+        "width": 20,
+        "height": 15,
+        "ground": [
+          "33333333333333333333",
+          "33333333666633333333",
+          "33333333666633333333",
+          "33333333666633333333",
+          "33333333666633333333",
+          "33333333666633333333",
+          "33333333666633333333",
+          "33333333666633333333",
+          "33333333666633333333",
+          "33333333666633333333",
+          "33333333666633333333",
+          "33333333666633333333",
+          "33333333666633333333",
+          "33333333666633333333",
+          "33333333333333333333"
+        ],
+        "build": [
+          "11131113122131113111",
+          "10000000000000000001",
+          "10000000000000000001",
+          "10000000000000000001",
+          "10000000000000000001",
+          "10000000000000000001",
+          "10000000000000000001",
+          "10000000000000000001",
+          "10000000000000000001",
+          "10000000000000000001",
+          "10000000000000000001",
+          "10000000000000000001",
+          "10000000000000000001",
+          "10000000000000000001",
+          "11111111112111111111"
+        ],
+        "pieces": [
+          {
+            "sprite": "Chair",
+            "x": 2,
+            "y": 2,
+            "id": "g80e2f0e4-2fb2-426e-be61-7490737182b3",
+            "w": 2,
+            "h": 2,
+            "name": "Chair",
+            "hidden": false,
+            "notes": "",
+            "description": "",
+            "movable": true,
+            "rotation": 0
+          },
+          {
+            "sprite": "Table",
+            "x": 4,
+            "y": 2,
+            "id": "g10c53127-112c-4440-9537-d0c8e5daca77",
+            "w": 2,
+            "h": 1,
+            "name": "Table",
+            "hidden": false,
+            "notes": "",
+            "description": "",
+            "movable": false,
+            "rotation": 0
+          },
+          {
+            "sprite": "Chair",
+            "x": 2,
+            "y": 5,
+            "id": "g6d5290ee-3a45-4718-ba6a-7ce3756e2d08",
+            "w": 2,
+            "h": 2,
+            "name": "Chair",
+            "hidden": false,
+            "notes": "",
+            "description": "",
+            "movable": true,
+            "rotation": 0
+          },
+          {
+            "sprite": "Table",
+            "x": 4,
+            "y": 5,
+            "id": "g3633084a-0d3f-495e-901f-6ded5d1979aa",
+            "w": 2,
+            "h": 1,
+            "name": "Table",
+            "hidden": false,
+            "notes": "",
+            "description": "",
+            "movable": false,
+            "rotation": 0
+          },
+          {
+            "sprite": "Chair",
+            "x": 2,
+            "y": 8,
+            "id": "g104c5ad2-7e69-4710-9257-be3e46b736a3",
+            "w": 2,
+            "h": 2,
+            "name": "Chair",
+            "hidden": false,
+            "notes": "",
+            "description": "",
+            "movable": true,
+            "rotation": 0
+          },
+          {
+            "sprite": "Table",
+            "x": 4,
+            "y": 8,
+            "id": "gd696feaa-43ce-4bfc-a0ec-217d4930ea81",
+            "w": 2,
+            "h": 1,
+            "name": "Table",
+            "hidden": false,
+            "notes": "",
+            "description": "",
+            "movable": false,
+            "rotation": 0
+          },
+          {
+            "sprite": "Chair",
+            "x": 2,
+            "y": 11,
+            "id": "ga845d019-80d2-4470-bc3e-a7e6b0dba768",
+            "w": 2,
+            "h": 2,
+            "name": "Chair",
+            "hidden": false,
+            "notes": "",
+            "description": "",
+            "movable": true,
+            "rotation": 0
+          },
+          {
+            "sprite": "Table",
+            "x": 4,
+            "y": 11,
+            "id": "gc3436058-d536-47c9-8ead-4deda14dc515",
+            "w": 2,
+            "h": 1,
+            "name": "Table",
+            "hidden": false,
+            "notes": "",
+            "description": "",
+            "movable": false,
+            "rotation": 0
+          },
+          {
+            "sprite": "Chair",
+            "x": 14,
+            "y": 2,
+            "id": "g37e43a30-db0b-47b8-97b5-999b1171134a",
+            "w": 2,
+            "h": 2,
+            "name": "Chair",
+            "hidden": false,
+            "notes": "",
+            "description": "",
+            "movable": true,
+            "rotation": 0
+          },
+          {
+            "sprite": "Table",
+            "x": 16,
+            "y": 2,
+            "id": "g5a302cbe-20cd-41fb-a258-b9724bc0e7d7",
+            "w": 2,
+            "h": 1,
+            "name": "Table",
+            "hidden": false,
+            "notes": "",
+            "description": "",
+            "movable": false,
+            "rotation": 0
+          },
+          {
+            "sprite": "Chair",
+            "x": 14,
+            "y": 5,
+            "id": "gef320756-c269-4457-b1a7-e603b5caa41b",
+            "w": 2,
+            "h": 2,
+            "name": "Chair",
+            "hidden": false,
+            "notes": "",
+            "description": "",
+            "movable": true,
+            "rotation": 0
+          },
+          {
+            "sprite": "Table",
+            "x": 16,
+            "y": 5,
+            "id": "gba45ff62-44de-4dd4-a0d2-6eeb0244c00f",
+            "w": 2,
+            "h": 1,
+            "name": "Table",
+            "hidden": false,
+            "notes": "",
+            "description": "",
+            "movable": false,
+            "rotation": 0
+          },
+          {
+            "sprite": "Chair",
+            "x": 14,
+            "y": 8,
+            "id": "g3b3c8e80-5bf1-4024-afd4-504459c963da",
+            "w": 2,
+            "h": 2,
+            "name": "Chair",
+            "hidden": false,
+            "notes": "",
+            "description": "",
+            "movable": true,
+            "rotation": 0
+          },
+          {
+            "sprite": "Table",
+            "x": 16,
+            "y": 8,
+            "id": "g0c5e26a9-5e4f-4a4f-bf6e-c62b14e631a7",
+            "w": 2,
+            "h": 1,
+            "name": "Table",
+            "hidden": false,
+            "notes": "",
+            "description": "",
+            "movable": false,
+            "rotation": 0
+          },
+          {
+            "sprite": "Chair",
+            "x": 14,
+            "y": 11,
+            "id": "gc016a787-e858-464d-94ae-e3c66a03ad54",
+            "w": 2,
+            "h": 2,
+            "name": "Chair",
+            "hidden": false,
+            "notes": "",
+            "description": "",
+            "movable": true,
+            "rotation": 0
+          },
+          {
+            "sprite": "Table",
+            "x": 16,
+            "y": 11,
+            "id": "gc2df54c1-aff2-4797-bbea-777cc081211f",
+            "w": 2,
+            "h": 1,
+            "name": "Table",
+            "hidden": false,
+            "notes": "",
+            "description": "",
+            "movable": false,
+            "rotation": 0
+          },
+          {
+            "sprite": "Lamp",
+            "x": 10,
+            "y": 2,
+            "id": "g2c85a654-eae7-4b24-ab86-382892ec46fd",
+            "w": 1,
+            "h": 1,
+            "name": "Lamp",
+            "hidden": false,
+            "notes": "",
+            "description": "",
+            "movable": true,
+            "rotation": 0
+          }
+        ],
+        "starts": [
+          {
+            "x": 8,
+            "y": 11
+          },
+          {
+            "x": 9,
+            "y": 11
+          },
+          {
+            "x": 10,
+            "y": 11
+          },
+          {
+            "x": 8,
+            "y": 12
+          },
+          {
+            "x": 9,
+            "y": 12
+          },
+          {
+            "x": 10,
+            "y": 12
+          }
+        ]
+      }
     },
     {
       "id": "luggage",
@@ -75,7 +379,311 @@
       "dm": {},
       "actions": [],
       "exits": [],
-      "terminal": true
+      "terminal": true,
+      "sceneMap": {
+        "width": 20,
+        "height": 15,
+        "ground": [
+          "33333333333333333333",
+          "33333333666633333333",
+          "33333333666633333333",
+          "33333333666633333333",
+          "33333333666633333333",
+          "33333333666633333333",
+          "33333333666633333333",
+          "33333333666633333333",
+          "33333333666633333333",
+          "33333333666633333333",
+          "33333333666633333333",
+          "33333333666633333333",
+          "33333333666633333333",
+          "33333333666633333333",
+          "33333333333333333333"
+        ],
+        "build": [
+          "11131113122131113111",
+          "10000000000000000001",
+          "10000000000000000001",
+          "10000000000000000001",
+          "10000000000000000001",
+          "10000000000000000001",
+          "10000000000000000001",
+          "10000000000000000001",
+          "10000000000000000001",
+          "10000000000000000001",
+          "10000000000000000001",
+          "10000000000000000001",
+          "10000000000000000001",
+          "10000000000000000001",
+          "11111111112111111111"
+        ],
+        "pieces": [
+          {
+            "sprite": "Crate",
+            "x": 2,
+            "y": 2,
+            "id": "gf123e1ec-2467-4e8c-9a88-54ebf8871535",
+            "w": 2,
+            "h": 2,
+            "name": "Crate",
+            "hidden": false,
+            "notes": "",
+            "description": "",
+            "movable": true,
+            "rotation": 0
+          },
+          {
+            "sprite": "Chest",
+            "x": 4,
+            "y": 2,
+            "id": "gdb774e7b-8d3e-4d7f-b108-da4b54752af3",
+            "w": 2,
+            "h": 1,
+            "name": "Chest",
+            "hidden": false,
+            "notes": "",
+            "description": "",
+            "movable": true,
+            "rotation": 0
+          },
+          {
+            "sprite": "Crate",
+            "x": 2,
+            "y": 5,
+            "id": "gb9a4c623-bcf8-4c7a-95a7-46bb5ff5ecc7",
+            "w": 2,
+            "h": 2,
+            "name": "Crate",
+            "hidden": false,
+            "notes": "",
+            "description": "",
+            "movable": true,
+            "rotation": 0
+          },
+          {
+            "sprite": "Chest",
+            "x": 4,
+            "y": 5,
+            "id": "gac8a8bdc-656a-45d8-9fef-4aed83325060",
+            "w": 2,
+            "h": 1,
+            "name": "Chest",
+            "hidden": false,
+            "notes": "",
+            "description": "",
+            "movable": true,
+            "rotation": 0
+          },
+          {
+            "sprite": "Crate",
+            "x": 2,
+            "y": 8,
+            "id": "gc73246f9-8269-4a8a-9b93-812d922f8876",
+            "w": 2,
+            "h": 2,
+            "name": "Crate",
+            "hidden": false,
+            "notes": "",
+            "description": "",
+            "movable": true,
+            "rotation": 0
+          },
+          {
+            "sprite": "Chest",
+            "x": 4,
+            "y": 8,
+            "id": "gb49a33e0-7d38-411e-b12b-c5a75c782fbb",
+            "w": 2,
+            "h": 1,
+            "name": "Chest",
+            "hidden": false,
+            "notes": "",
+            "description": "",
+            "movable": true,
+            "rotation": 0
+          },
+          {
+            "sprite": "Crate",
+            "x": 2,
+            "y": 11,
+            "id": "gee9467d6-d6a8-482d-9657-2837df2b05f7",
+            "w": 2,
+            "h": 2,
+            "name": "Crate",
+            "hidden": false,
+            "notes": "",
+            "description": "",
+            "movable": true,
+            "rotation": 0
+          },
+          {
+            "sprite": "Chest",
+            "x": 4,
+            "y": 11,
+            "id": "ga6647c32-2cad-4d2d-9168-a58d1ec59660",
+            "w": 2,
+            "h": 1,
+            "name": "Chest",
+            "hidden": false,
+            "notes": "",
+            "description": "",
+            "movable": true,
+            "rotation": 0
+          },
+          {
+            "sprite": "Crate",
+            "x": 14,
+            "y": 2,
+            "id": "g7819ebc6-5972-4b20-b916-c8449cf8e505",
+            "w": 2,
+            "h": 2,
+            "name": "Crate",
+            "hidden": false,
+            "notes": "",
+            "description": "",
+            "movable": true,
+            "rotation": 0
+          },
+          {
+            "sprite": "Chest",
+            "x": 16,
+            "y": 2,
+            "id": "g91b8d888-88a8-4f9a-bab2-148a9fdc25c1",
+            "w": 2,
+            "h": 1,
+            "name": "Chest",
+            "hidden": false,
+            "notes": "",
+            "description": "",
+            "movable": true,
+            "rotation": 0
+          },
+          {
+            "sprite": "Crate",
+            "x": 14,
+            "y": 5,
+            "id": "g6516cf06-2ce2-48f7-a3eb-873c3cf5f0e1",
+            "w": 2,
+            "h": 2,
+            "name": "Crate",
+            "hidden": false,
+            "notes": "",
+            "description": "",
+            "movable": true,
+            "rotation": 0
+          },
+          {
+            "sprite": "Chest",
+            "x": 16,
+            "y": 5,
+            "id": "g1dbef66f-a4e9-4caf-a94a-f12c7dd4b5e7",
+            "w": 2,
+            "h": 1,
+            "name": "Chest",
+            "hidden": false,
+            "notes": "",
+            "description": "",
+            "movable": true,
+            "rotation": 0
+          },
+          {
+            "sprite": "Crate",
+            "x": 14,
+            "y": 8,
+            "id": "gfa714d48-538e-4391-b604-321b7317c196",
+            "w": 2,
+            "h": 2,
+            "name": "Crate",
+            "hidden": false,
+            "notes": "",
+            "description": "",
+            "movable": true,
+            "rotation": 0
+          },
+          {
+            "sprite": "Chest",
+            "x": 16,
+            "y": 8,
+            "id": "g8cc8eaab-7930-4b29-8937-7ca331b48095",
+            "w": 2,
+            "h": 1,
+            "name": "Chest",
+            "hidden": false,
+            "notes": "",
+            "description": "",
+            "movable": true,
+            "rotation": 0
+          },
+          {
+            "sprite": "Crate",
+            "x": 14,
+            "y": 11,
+            "id": "g7555551b-4958-4c64-ba43-4829a3cafafd",
+            "w": 2,
+            "h": 2,
+            "name": "Crate",
+            "hidden": false,
+            "notes": "",
+            "description": "",
+            "movable": true,
+            "rotation": 0
+          },
+          {
+            "sprite": "Chest",
+            "x": 16,
+            "y": 11,
+            "id": "g4a1d892e-6750-434d-b147-1a4987ec3d28",
+            "w": 2,
+            "h": 1,
+            "name": "Chest",
+            "hidden": false,
+            "notes": "",
+            "description": "",
+            "movable": true,
+            "rotation": 0
+          },
+          {
+            "sprite": "Lamp",
+            "x": 10,
+            "y": 2,
+            "id": "gca5c6d11-2549-4125-ab28-2259dd09b434",
+            "w": 1,
+            "h": 1,
+            "name": "Lamp",
+            "hidden": false,
+            "notes": "",
+            "description": "",
+            "movable": true,
+            "rotation": 0
+          }
+        ],
+        "starts": [
+          {
+            "x": 8,
+            "y": 11
+          },
+          {
+            "x": 9,
+            "y": 11
+          },
+          {
+            "x": 10,
+            "y": 11
+          },
+          {
+            "x": 8,
+            "y": 12
+          },
+          {
+            "x": 9,
+            "y": 12
+          },
+          {
+            "x": 10,
+            "y": 12
+          }
+        ]
+      }
     }
   ]
 }

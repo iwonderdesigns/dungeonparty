@@ -1,0 +1,374 @@
+import { expect, it } from "vitest";
+import { wheelZoom } from "../src/app/map-navigation";
+import { createDraft, draft } from "../src/contracts/adventure";
+import {
+  mapChanges,
+  eraseStroke,
+  paint,
+  footprint,
+  furnishings,
+  sceneMap,
+  layouts,
+  layout,
+  glyphAt,
+} from "../src/contracts/maps";
+import { compile } from "../src/server/compile";
+import { initial, resolve, project } from "../src/engine/game";
+import { parseCampaign } from "../src/engine/content";
+import train from "../plans/architecture/examples/midnight-express.json";
+it("zooms reversibly with pixel, line and page wheels within map limits", () => {
+  expect(wheelZoom(1, -100, 0)).toBe(1.25);
+  expect(wheelZoom(1.25, 1, 2)).toBe(1);
+  expect(wheelZoom(1, 3, 1)).toBe(wheelZoom(1, 48, 0));
+  expect(wheelZoom(1, -2, 0)).toBeGreaterThan(1);
+  expect(wheelZoom(1, -2, 0)).toBeLessThan(1.25);
+  expect(wheelZoom(11, -200, 0)).toBe(12);
+  expect(wheelZoom(0.55, 200, 0)).toBe(0.5);
+});
+it("keeps Workshop doors at one square without rewriting published map data", () => {
+  expect(footprint("Door")).toEqual([1, 1]);
+  const d = createDraft(true);
+  const map = d.scenes[0].sceneMap!;
+  const door = { ...glyphAt("Door", 3, 4, "gDoor", 1, 2), rotation: 1 };
+  const bench = glyphAt("LargeBench", 5, 4, "gBench", 3, 1);
+  map.pieces = [door, bench];
+  expect(draft.parse(d).scenes[0].sceneMap!.pieces).toEqual([
+    { ...door, w: 1, h: 1 },
+    bench,
+  ]);
+  expect(sceneMap.parse(map).pieces[0].h).toBe(2);
+});
+it("checks all starter layouts and rejects out-of-grid footprints and duplicate IDs", () => {
+  layouts.forEach((_, i) =>
+    expect(sceneMap.safeParse(layout(i)).success).toBe(true),
+  );
+  const m = layout();
+  m.pieces.push(glyphAt("Dragon", 18, 12, "g1", 2, 3));
+  sceneMap.parse(m);
+  m.pieces[0].x++;
+  expect(sceneMap.safeParse(m).success).toBe(false);
+  m.pieces[0].x--;
+  m.pieces.push(m.pieces[0]);
+  expect(sceneMap.safeParse(m).success).toBe(false);
+});
+it("persists movement between visits, with no guest secrets or gameplay side effects", () => {
+  const d = createDraft(true);
+  const p = glyphAt("Chest", 3, 4, "gSecret", 2, 2);
+  p.hidden = true;
+  p.name = "Smuggled gold";
+  p.notes = "Inside the lining";
+  d.scenes[0].sceneMap!.pieces.push(p);
+  const pkg = compile(
+    draft.parse(JSON.parse(JSON.stringify(d))),
+    crypto.randomUUID(),
+    1,
+  );
+  const start = initial(pkg);
+  const move = {
+    type: "moveMapPiece",
+    piece: p.id,
+    x: 8,
+    y: 10,
+    commandId: crypto.randomUUID(),
+    observedSeq: "0",
+    sceneVisit: 1,
+  } as const;
+  expect(resolve(pkg, start, "guest", move)).toBeNull();
+  expect(resolve(pkg, start, "dm", { ...move, x: 19 })).toBeNull();
+  expect(resolve(pkg, start, "dm", { ...move, sceneVisit: 2 })).toBeNull();
+  const moved = resolve(pkg, start, "dm", move)!;
+  expect(project(pkg, moved, "guest", 1).sceneMap).toEqual(
+    project(pkg, start, "guest", 0).sceneMap,
+  );
+  expect(JSON.stringify(project(pkg, moved, "guest", 1))).not.toContain(p.id);
+  const visible = resolve(pkg, moved, "dm", {
+    ...move,
+    type: "setMapVisibility",
+    hidden: false,
+  })!;
+  const guest = project(pkg, visible, "guest", 2);
+  expect(guest.sceneMap?.pieces.at(-1)).toMatchObject({
+    x: 8,
+    y: 10,
+    name: p.name,
+  });
+  expect(JSON.stringify(guest)).not.toContain(p.notes);
+  expect(project(pkg, visible, "dm", 2).sceneMap?.pieces.at(-1)?.notes).toBe(
+    p.notes,
+  );
+  const reset = resolve(pkg, visible, "dm", {
+    ...move,
+    type: "resetMapPositions",
+  })!;
+  expect(project(pkg, reset, "guest", 3).sceneMap?.pieces.at(-1)).toMatchObject(
+    { x: 3, y: 4 },
+  );
+  expect(reset.history).toEqual([]);
+  expect(start.maps).toEqual({});
+});
+it("supports mapless revisions and return trips", () => {
+  const pkg = parseCampaign(train);
+  const first = pkg.scenes[0];
+  const second = structuredClone(first);
+  second.id = "detour";
+  second.exits[1].to = first.id;
+  pkg.scenes.push(second);
+  first.exits[1].to = second.id;
+  const c = { commandId: crypto.randomUUID(), observedSeq: "0", sceneVisit: 1 };
+  const piece = first.sceneMap!.pieces[0].id;
+  const moved = resolve(pkg, initial(pkg), "dm", {
+    ...c,
+    type: "moveMapPiece",
+    piece,
+    x: 0,
+    y: 0,
+  })!;
+  const away = resolve(pkg, moved, "dm", { ...c, type: "advance", exit: 1 })!;
+  expect(away.scene).toBe(second.id);
+  expect(project(pkg, away, "dm", 2).sceneMap?.pieces[0].x).not.toBe(0);
+  const back = resolve(pkg, away, "dm", {
+    ...c,
+    type: "advance",
+    exit: 1,
+    sceneVisit: 2,
+  })!;
+  expect(project(pkg, back, "dm", 3).sceneMap?.pieces[0].x).toBe(0);
+  delete first.sceneMap;
+  expect(project(pkg, initial(pkg), "dm", 0).sceneMap).toBeUndefined();
+});
+
+it("labels the entire visible footprint with public copy only", async () => {
+  const { createElement } = await import("react");
+  const { renderToStaticMarkup } = await import("react-dom/server");
+  const { Art } = await import("../src/app/map-art");
+  const map = layout();
+  map.pieces.push({
+    ...glyphAt("Chest", 2, 3, "gChest", 3, 2),
+    description: "Iron bound",
+    notes: "Private key",
+  });
+  const html = renderToStaticMarkup(
+    createElement(
+      "svg",
+      null,
+      createElement(Art, { map, grid: true, coords: true, hoverLabels: true }),
+    ),
+  );
+  expect(html).toContain(
+    'x="32" y="48" width="48" height="32" fill="transparent"',
+  );
+  expect(html).toContain("<title>Chest — Iron bound</title>");
+  expect(html).not.toContain("Private key");
+});
+
+it("round trips the village as editable map data", () => {
+  const d = createDraft(true);
+  const board = layout(layouts.indexOf("Willowbrook"));
+  d.scenes[0].sceneMap = board;
+  const data = draft.parse(JSON.parse(JSON.stringify(d)));
+  const pkg = compile(data, crypto.randomUUID(), 1);
+  const map = project(pkg, initial(pkg), "guest", 0).sceneMap!;
+  expect(map.ground).toEqual(board.ground);
+  expect(map.pieces.filter((p) => p.sprite === "House")).toHaveLength(2);
+  expect(map.pieces.some((p) => p.sprite === "Footbridge" && p.w === 5)).toBe(
+    true,
+  );
+});
+
+it("erases overlapping footprints, structures and terrain without changing the undo snapshot", () => {
+  const m = layout();
+  m.pieces.push(
+    glyphAt("LargeTable", 2, 3, "gTable", 4, 2),
+    { ...glyphAt("Chest", 5, 4, "gSecret"), hidden: true, movable: false },
+    glyphAt("SmallBench", 7, 4, "gKept"),
+  );
+  paint(m.ground, 5, 4, 4);
+  paint(m.build, 5, 4, 2);
+  paint(m.build, 6, 4, 1);
+  const before = structuredClone(m);
+  const after = eraseStroke(m, [
+    [5, 4],
+    [6, 4],
+  ]);
+  expect(after.pieces.map((p) => p.id)).toEqual(["gKept"]);
+  expect(after.build[4].slice(5, 7)).toBe("00");
+  expect(after.ground[4][5]).toBe("0");
+  expect(after.starts).toEqual(before.starts);
+  expect(m).toEqual(before);
+  sceneMap.parse(after);
+});
+it("round trips each furniture preset and its footprint", () => {
+  const m = layout();
+  for (const sprite of Object.keys(furnishings) as Array<
+    keyof typeof furnishings
+  >) {
+    const [w, h] = footprint(sprite);
+    m.pieces.push(glyphAt(sprite, 0, 0, "g" + sprite, w, h));
+  }
+  expect(sceneMap.parse(m)).toEqual(m);
+  expect(footprint("LargeBench")).toEqual([3, 1]);
+  expect(footprint("LargeTable")).toEqual([4, 2]);
+});
+it("renders selectable targets covering whole movable pieces", async () => {
+  const { createElement } = await import("react");
+  const { renderToStaticMarkup } = await import("react-dom/server");
+  const { SceneMap } = await import("../src/app/scene-map");
+  const map = layout();
+  map.pieces.push(glyphAt("LargeTable", 2, 3, "gTable", 4, 2));
+  const html = renderToStaticMarkup(
+    createElement(SceneMap, { map, board: map }),
+  );
+  expect(html).toContain("A long tabletop leaves room");
+  expect(html).toContain(
+    'class="map-target" data-movable="true" x="32" y="48" width="64" height="32"',
+  );
+});
+it("rotates a movable piece at the edge, persists the footprint and resets it", () => {
+  const d = createDraft(true);
+  const m = d.scenes[0].sceneMap!;
+  m.pieces = [glyphAt("LargeTable", 16, 13, "gTable", 4, 2)];
+  const pkg = compile(d, crypto.randomUUID(), 1);
+  const start = initial(pkg);
+  const base = {
+    sceneVisit: 1,
+    commandId: crypto.randomUUID(),
+    observedSeq: "0",
+  };
+  const turn = {
+    ...base,
+    type: "rotateMapPiece",
+    piece: "gTable",
+    direction: 1,
+  } as const;
+  expect(resolve(pkg, start, "guest", turn)).toBeNull();
+  const next = resolve(pkg, start, "dm", turn)!;
+  next.maps = mapChanges.parse(JSON.parse(JSON.stringify(next.maps)));
+  const read = (state: typeof start) =>
+    project(pkg, state, "guest", 1).sceneMap!.pieces[0];
+  expect(read(next)).toMatchObject({ rotation: 1, x: 16, y: 11, w: 2, h: 4 });
+  expect(
+    resolve(pkg, next, "dm", {
+      ...base,
+      type: "moveMapPiece",
+      piece: "gTable",
+      x: 16,
+      y: 12,
+    }),
+  ).toBeNull();
+  expect(
+    read(resolve(pkg, next, "dm", { ...turn, direction: -1 })!),
+  ).toMatchObject({ rotation: 0, w: 4, h: 2 });
+  expect(
+    read(resolve(pkg, next, "dm", { ...base, type: "resetMapPositions" })!),
+  ).toEqual(read(start));
+  pkg.scenes[0].sceneMap!.pieces[0].movable = false;
+  expect(resolve(pkg, start, "dm", turn)).toBeNull();
+});
+
+it("allows only the seated hero to explore and shows adjacent public details without a roll", async () => {
+  const { createElement } = await import("react");
+  const { renderToStaticMarkup } = await import("react-dom/server");
+  const { SceneMap } = await import("../src/app/scene-map");
+  const pkg = parseCampaign(train);
+  const board = pkg.scenes[0].sceneMap!;
+  board.pieces = [
+    {
+      ...glyphAt("Chest", 2, 2, "gChest", 2, 2),
+      description: "A brass latch",
+      notes: "Trap inside",
+    },
+    {
+      ...glyphAt("Chest", 4, 4, "gHidden"),
+      hidden: true,
+      description: "Secret lock",
+    },
+  ];
+  const start = initial(pkg);
+  const context = {
+    size: 2,
+    seat: 1,
+    roll: () => {
+      throw Error("Unexpected roll");
+    },
+  };
+  const move = {
+    type: "moveMapPiece",
+    piece: "hero1",
+    x: 4,
+    y: 4,
+    observedSeq: "0",
+    sceneVisit: 1,
+    commandId: crypto.randomUUID(),
+  } as const;
+  for (const change of [
+    { piece: "hero0" },
+    { x: 3, y: 3 },
+    board.starts[0],
+    { piece: "gChest" },
+    { x: board.width },
+    { sceneVisit: 2 },
+  ])
+    expect(
+      resolve(pkg, start, "guest", { ...move, ...change }, context),
+    ).toBeNull();
+  expect(
+    resolve(pkg, start, "dm", { ...move, x: 2, y: 2 }, context),
+  ).toBeNull();
+  const moved = resolve(pkg, start, "guest", move, context)!;
+  expect(
+    resolve(
+      pkg,
+      moved,
+      "dm",
+      { ...move, piece: "gChest", x: 3, y: 3 },
+      context,
+    ),
+  ).toBeNull();
+  const revealed = resolve(
+    pkg,
+    moved,
+    "dm",
+    { ...move, type: "setMapVisibility", piece: "gHidden", hidden: false },
+    context,
+  )!;
+  const positions = (role: "dm" | "guest") =>
+    project(pkg, revealed, role, 2, context).sceneMap!.pieces.find(
+      (p) => p.id === "hero1",
+    )!;
+  expect(positions("guest")).not.toMatchObject({ x: 4, y: 4 });
+  expect(positions("dm")).toMatchObject({
+    x: positions("guest").x,
+    y: positions("guest").y,
+  });
+  expect(moved).toEqual({
+    ...start,
+    maps: { [start.scene]: { hero1: { x: 4, y: 4 } } },
+  });
+  const concealed = resolve(
+    pkg,
+    revealed,
+    "dm",
+    { ...move, type: "setMapVisibility", piece: "gHidden", hidden: true },
+    context,
+  )!;
+  expect(
+    project(pkg, concealed, "guest", 3, context).sceneMap!.pieces.find(
+      (p) => p.id === "hero1",
+    ),
+  ).toEqual(positions("guest"));
+  const render = (state: typeof start) => {
+    const map = project(pkg, state, "guest", 1, context).sceneMap!;
+    expect(map.pieces.filter((v) => v.movable).map((v) => v.id)).toEqual([
+      "hero1",
+    ]);
+    const html = renderToStaticMarkup(
+      createElement(SceneMap, { map, player: true, act: () => {} }),
+    );
+    expect(html).not.toMatch(/Secret lock|Trap inside|Reset positions/);
+    return html.split("</section>")[0];
+  };
+  expect(render(moved)).toContain("A brass latch");
+  expect(
+    render(resolve(pkg, moved, "guest", { ...move, x: 5 }, context)!),
+  ).not.toContain("A brass latch");
+});

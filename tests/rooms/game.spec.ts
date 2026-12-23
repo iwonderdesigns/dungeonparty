@@ -3,6 +3,7 @@ import { existsSync } from "node:fs";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
 import { test, expect, type Page, type Request } from "@playwright/test";
+import story from "../../campaigns/bellbringers.json";
 import tower from "../../plans/architecture/examples/copperbell.json";
 import train from "../../plans/architecture/examples/midnight-express.json";
 
@@ -115,23 +116,30 @@ for (const pkg of [tower, train])
       for (const p of pages) await p.goto("/");
       const created = dm.waitForRequest("**/api/v1/rooms");
       await click(dm, "Host · " + pkg.title);
+
       const invite = await dm.getByTestId("invite").innerText();
-      await click(dm, "I saved");
       expect((await post(await created)).status()).toBe(200);
       async function enter(page: Page, code: string) {
-        await page.getByLabel("Invitation or private").fill(code);
-        await click(page, "Join or reclaim");
+        await page.getByRole("tab", { name: "Join" }).click();
+        await page.getByLabel("Campaign code").fill(code);
+        await click(page, "Join campaign");
+        await page.getByText("Save private return code").click();
         const saved = await page.getByTestId("secret").innerText();
         await click(page, "I saved");
         return saved;
       }
       const join = a.waitForRequest("**/api/v1/join");
       const [secret] = await Promise.all([enter(a, invite), enter(b, invite)]);
-      await expect(dm.getByText(/2 guests/)).toBeVisible({ timeout: 12000 });
+      await expect(dm.getByText("Party · 2 of 2 ready")).toBeVisible({
+        timeout: 12000,
+      });
+      await expect(
+        a.getByText(/Local multiplayer|Guest · \d+ guests? ·/i),
+      ).toHaveCount(0);
       if (process.env.REQUIRE_REALTIME === "1")
-        await expect(dm.getByText(/guests · Live/)).toBeVisible({
-          timeout: 10000,
-        });
+        await expect(
+          dm.getByRole("button", { name: "Refresh room" }),
+        ).toHaveAttribute("data-connection", "Live", { timeout: 10000 });
       await click(dm, "Start adventure");
       await expect(dm.getByText(/DM only/)).toBeVisible();
       const snapshot = a.waitForResponse("**/view");
@@ -199,26 +207,34 @@ for (const pkg of [tower, train])
       stop = await boot(baseURL!);
       for (const p of [dm, a, b]) {
         await p.goto("/");
+        await p.getByRole("tab", { name: "Resume" }).click();
         await click(p, "Resume last");
         await expect(
-          p.getByText("Party pack · " + pkg.items[0], { exact: true }),
+          p
+            .getByRole("region", { name: "Party inventory" })
+            .getByText(pkg.items[0], { exact: true }),
         ).toBeVisible();
       }
       async function claim(page: Page) {
         await page.goto("/");
         const response = page.waitForResponse("**/recover");
-        await page.getByLabel("Invitation or private").fill(secret);
-        await click(page, "Join or reclaim");
+        await page.getByRole("tab", { name: "Resume" }).click();
+        await page.getByText("Use a private return code").click();
+        await page.getByLabel("Private return code").fill(secret);
+        await click(page, "Reclaim seat");
         return { page, result: await response };
       }
       const claims = await Promise.all([claim(first), claim(second)]);
       expect(claims.map((c) => c.result.status()).sort()).toEqual([200, 404]);
       const { page: replacement, result } = claims.find((c) => c.result.ok())!;
+      await replacement.getByText("Save private return code").click();
       const rotated = await replacement.getByTestId("secret").innerText();
       expect(rotated !== secret).toBeTruthy();
       await click(replacement, "I saved");
       await expect(
-        replacement.getByText("Party pack · " + pkg.items[0]),
+        replacement
+          .getByRole("region", { name: "Party inventory" })
+          .getByText(pkg.items[0]),
       ).toBeVisible();
       expect((await post(result.request())).status()).toBe(200);
       expect(
@@ -281,7 +297,11 @@ for (const pkg of [tower, train])
       });
       await click(dm, "Refresh room");
       await click(dm, "Resume game");
-      await expect(dm.getByText("Party pack · " + pkg.items[0])).toBeVisible();
+      await expect(
+        dm
+          .getByRole("region", { name: "Party inventory" })
+          .getByText(pkg.items[0]),
+      ).toBeVisible();
       await b.context().setOffline(true);
       await expect(b.getByText(/Connection interrupted/)).toBeVisible();
       await click(dm, "Continue with the item");
@@ -299,3 +319,241 @@ for (const pkg of [tower, train])
       await stop();
     }
   });
+
+test("workshop publishes once, restores and revokes staff access", async ({
+  browser,
+  baseURL,
+}) => {
+  test.skip(
+    process.env.TEST_WORKSHOP !== "1" || process.env.GITHUB_ACTIONS !== "true",
+    "Disposable CI stack only",
+  );
+  test.setTimeout(150000);
+  const { execFileSync } = await import("node:child_process");
+  const { createClient } = await import("@supabase/supabase-js");
+  const local = JSON.parse(
+    execFileSync("supabase", ["status", "-o", "json"], { encoding: "utf8" }),
+  );
+  if (
+    local.API_URL !== "http://127.0.0.1:55321" ||
+    new URL(local.DB_URL).hostname !== "127.0.0.1"
+  )
+    throw Error("Expected local stack");
+  const owner = postgres(local.DB_URL, { max: 1 });
+  const auth = createClient(
+    local.API_URL,
+    local.SERVICE_ROLE_KEY || local.SECRET_KEY,
+    { auth: { persistSession: false, autoRefreshToken: false } },
+  ).auth;
+  const email = "staff-" + crypto.randomUUID() + "@example.com";
+  const password = crypto.randomUUID();
+  let stop = await boot(baseURL!);
+  const [editor, old, recent] = await Promise.all([
+    browser.newPage(),
+    browser.newPage(),
+    browser.newPage(),
+  ]);
+  try {
+    const {
+      data: { user },
+    } = await auth.admin.createUser({ email, password, email_confirm: true });
+    if (!user) throw Error("Staff enrollment failed");
+    await owner`insert into dungeon.staff_roles(user_id,role) values(${user.id},'author'),(${user.id},'designer'),(${user.id},'publisher')`;
+    async function host(page: Page, title: string) {
+      await page.goto("/");
+      await click(page, "Host · " + title);
+      await expect(page.getByTestId("invite")).toBeVisible();
+    }
+    await host(old, tower.title);
+    await editor.goto("/admin");
+    await editor.getByLabel("Staff email").fill(email);
+    await editor.getByLabel("Password").fill(password);
+    await click(editor, "Sign in");
+    const status = editor.getByRole("status");
+    await expect(status).toHaveText("Signed in.");
+    const updated = {
+      ...tower,
+      title: "Workshop revision",
+      version: "workshop-2",
+    };
+    await editor.getByLabel("Adventure JSON").setInputFiles({
+      name: "revision.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(JSON.stringify(updated)),
+    });
+    await click(editor, "Validate and run");
+    await expect(status).toContainText("Draft saved");
+    await editor.getByLabel("Preset version").fill("workshop-2");
+    await editor.getByLabel("Minimum guests").fill("3");
+    await click(editor, "Save preset");
+    await expect(status).toHaveText("Preset saved.");
+    for (const kind of ["campaign", "preset"])
+      await editor
+        .locator('select[name="' + kind + '"]')
+        .selectOption({ index: 1 });
+    const request = editor.waitForRequest(
+      (r) =>
+        r.url().endsWith("/api/v1/admin") &&
+        r.postDataJSON().type === "publish",
+    );
+    await click(editor, "Publish selection");
+    await expect(status).toContainText("Published");
+    const original = await request;
+    await host(recent, updated.title);
+    const list = await (await post(original, { type: "list" })).json();
+    const expected = list.releases.find(
+      (r: { current: boolean }) => r.current,
+    ).id;
+    const race = await Promise.all(
+      [1, 2].map(() =>
+        post(original, {
+          ...original.postDataJSON(),
+          expected,
+          requestId: crypto.randomUUID(),
+        }),
+      ),
+    );
+    expect(race.map((r) => r.status()).sort()).toEqual([200, 409]);
+    await click(editor, "Refresh");
+    await expect(status).toHaveText("Updated.");
+    await editor
+      .getByRole("button", {
+        name: `Restore ${tower.id} ${tower.version} with practice-v1`,
+      })
+      .click();
+    await expect(status).toContainText("Restored");
+    await owner`update dungeon.staff_roles set active=false where user_id=${user.id}`;
+    expect((await post(original, { type: "list" })).status()).toBe(403);
+    // A verified creator needs no active staff grants.
+    await editor.goto("/adventures");
+    await editor.getByLabel("Email", { exact: true }).fill(email);
+    await editor.getByLabel("Password", { exact: true }).fill(password);
+    await click(editor, "Sign in");
+    await editor.getByRole("link", { name: /New adventure/ }).click();
+    await click(editor, "Starter template");
+    await editor
+      .getByLabel("Title", { exact: true })
+      .fill("Private lighthouse");
+    await expect(editor.getByText("✓ Saved")).toBeVisible();
+    await editor.reload();
+    await expect(editor.getByLabel("Title", { exact: true })).toHaveValue(
+      "Private lighthouse",
+    );
+    await click(editor, "Host privately");
+    await click(editor, "Host · Private lighthouse");
+    await expect(editor.getByTestId("invite")).toBeVisible();
+    // Disconnect the dev reload socket before restarting. Keep profile storage.
+    for (const page of [old, recent, editor]) await page.goto("about:blank");
+    await stop();
+    stop = await boot(baseURL!);
+    for (const [page, title, min] of [
+      [old, tower.title, 2],
+      [recent, updated.title, 3],
+    ] as const) {
+      await page.goto("/");
+      await expect(
+        page.getByRole("button", { name: "Host · " + tower.title }),
+      ).toBeVisible();
+      await page.getByRole("tab", { name: "Resume" }).click();
+      await click(page, "Resume last room");
+      await expect(page.getByRole("heading", { name: title })).toBeVisible();
+      await expect(
+        page.getByText(min + " more players need to join", { exact: false }),
+      ).toBeVisible();
+    }
+  } finally {
+    await owner.end();
+    await Promise.all([editor, old, recent].map((page) => page.close()));
+    await stop();
+  }
+});
+
+test("party members recover a pending crossing job after restart", async ({
+  browser,
+  baseURL,
+}) => {
+  test.setTimeout(150000);
+  const pages = await Promise.all(
+    Array.from({ length: 4 }, () => browser.newPage()),
+  );
+  const [dm, ...guests] = pages;
+  const leader = guests[0];
+  let stop = await boot(baseURL!);
+  try {
+    for (const page of pages) {
+      page.setDefaultTimeout(15000);
+      await page.goto("/");
+    }
+    await click(dm, "Host · " + story.title);
+
+    const invite = await dm.getByTestId("invite").innerText();
+    for (const guest of guests) {
+      await guest.getByRole("tab", { name: "Join" }).click();
+      await guest.getByLabel("Campaign code").fill(invite);
+      await click(guest, "Join campaign");
+      await expect(guest.getByLabel("Hero name")).toBeVisible();
+    }
+    await expect(
+      dm.getByRole("button", { name: "Start adventure" }),
+    ).toBeDisabled();
+    for (const [i, guest] of guests.entries()) {
+      await guest.getByLabel("Hero name").fill("River " + i);
+      await click(guest, "Next");
+      await click(guest, story.heroes[i].name + " ·");
+      await click(guest, "Next");
+      await click(guest, "Next");
+      await click(guest, "Ready up");
+      await expect(
+        guest.getByRole("button", { name: "Change hero" }),
+      ).toBeVisible();
+    }
+    await expect(dm.getByText(/3 of 3 ready/)).toBeVisible();
+    await click(dm, "Start adventure");
+    const confirm = async (name: string) => {
+      await click(leader, "Propose · " + name);
+      await click(dm, "Confirm proposal");
+      await expect(dm.getByText(/Awaiting confirmation/)).toHaveCount(0);
+    };
+    await confirm("Promise to find");
+    await click(dm, "Climb to the belfry");
+    await confirm("Borrow the rope");
+    await click(dm, "Follow the mill road");
+    await confirm("Rig the borrowed rope");
+    await click(leader, "Propose · Plot a safe path");
+    await expect(dm.getByText(/Awaiting confirmation/)).toBeVisible();
+    await click(dm, "Pause game");
+    await expect(dm.getByText("Game paused")).toBeVisible();
+    for (const page of pages) await page.goto("about:blank");
+    await stop();
+    stop = await boot(baseURL!);
+    for (const page of pages) {
+      await page.goto("/");
+      await page.getByRole("tab", { name: "Resume" }).click();
+      await click(page, "Resume last room");
+      await expect(page.getByText("Game paused")).toBeVisible();
+    }
+    await click(dm, "Resume game");
+    await expect(
+      dm.getByText("Progress 1/5 · Setbacks 0/3", { exact: true }),
+    ).toBeVisible();
+    await expect(leader.getByText(/Awaiting confirmation/)).toBeVisible();
+    const pending = dm.waitForRequest("**/commands");
+    await click(dm, "Confirm proposal");
+    await expect(dm.getByRole("status")).toContainText("d20");
+    const result = await dm.getByRole("status").innerText();
+    expect((await (await post(await pending)).json()).replayed).toBe(true);
+    await click(dm, "Refresh room");
+    for (const guest of guests)
+      await expect(guest.getByRole("status")).toHaveText(result, {
+        useInnerText: true,
+      });
+    await click(leader, "Action trail");
+    const trail = leader.getByRole("dialog");
+    await expect(trail.getByText(/Plot a safe path/)).toHaveCount(1);
+    await expect(trail.getByText(/Gained rope/)).toBeVisible();
+    await expect(trail.getByText(/Sun up and Moon down/)).toHaveCount(0);
+  } finally {
+    await Promise.all(pages.map((p) => p.close()));
+    await stop();
+  }
+});

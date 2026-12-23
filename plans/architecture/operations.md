@@ -1,6 +1,6 @@
 # Delivery, testing and operations
 
-This is a runbook for the implementation session. The hosted Supabase Dungeon Party project is reserved for production by owner decision. Keep practice, testing and seeding local. No hosted migration or deployment has run. Start offline using the [build guide](build.md). Do not run future npm scripts until they exist.
+This is a runbook for the implementation session. The hosted Supabase Dungeon Party project is reserved for production by owner decision. Keep practice, testing and seeding local. No hosted migration or deployment has run. Start offline using the [build guide](build.md). Use Bun for installs and scripts.
 
 ## Environment topology
 
@@ -27,8 +27,8 @@ Keep an .env.example of empty names. At bootstrap verify CLI login and project l
 
 ## Deployment path
 
-1. Establish package manager and lockfile, lint, typecheck, unit tests, production build and a smoke page. Record actual scripts in root README. Verify the app builds with a fixture injected for tests but rejects live room operations if required credentials are missing.
-2. Connect the repository to Vercel under the chosen team. Choose the correct root and a supported Node version. Scope preview, development and production variables separately. Ensure preview deployments cannot access the production project. Do not expose public environment diagnostics beyond a minimal health indicator.
+1. Preserve the pinned Bun package manager and existing preview/test scripts. Commit bun.lock when adding dependencies, then add lint, typecheck, unit tests, production build and a smoke page. Use bun run --bun next dev and bun run --bun next build for framework scripts. Record actual scripts in root README. Verify the app builds with a fixture injected for tests but rejects live room operations if required credentials are missing.
+2. Connect the repository to Vercel under the chosen team. Choose the correct root and retain bunVersion: "1.4.x" in vercel.json. Verify the beta Bun runtime with the selected Next.js version in a preview before production. Use bun install --frozen-lockfile as the install command and bun run build as the build command once those inputs exist. Scope preview, development and production variables separately. Ensure preview deployments cannot access the production project. Do not expose public environment diagnostics beyond a minimal health indicator.
 3. Choose one SQL migration history. Use Drizzle generation for tables and reviewed SQL for roles, grants, RLS, triggers and functions. Stage them in one ordered migration directory. Never run two migration ledgers against the same schema. No schema push or seeding on app startup or preview build. Test from empty and upgrade a copy of the previous schema. Verify policy behavior through end-user connections.
 4. Enable anonymous auth with rate limiting and abuse protection. Create scoped staff roles through a trusted bootstrap operation. Configure private Realtime and Storage buckets, then prove that an ordinary auth token cannot access private data. Configure cleanup and backup retention before external trials.
 5. Deploy a preview and run the three-browser flow. Run compatible add-only migrations before releasing dependent code. Gate production promotion until checks pass. Coordinate Git auto-deploy with migration order, using a staged change or explicit promotion. Remove obsolete columns only after all supported revisions and rollback builds no longer need them.
@@ -36,9 +36,9 @@ Keep an .env.example of empty names. At bootstrap verify CLI login and project l
 
 ## Test pyramid
 
-Today: run the root README Node commands. The two Python baselines use Python 3.10+ standard library. For comparisons write to new scratch files. Avoid replacing tracked CSV evidence during exploration. The 123,000 combat trials and 63,000 three-fight runs measure different outcomes.
+Today: run the root README Bun commands. The two Python baselines use Python 3.10+ standard library. For comparisons write to new scratch files. Avoid replacing tracked CSV evidence during exploration. The 123,000 combat trials and 63,000 three-fight runs measure different outcomes.
 
-Proposed CI after scaffolding: npm ci, npm run lint, npm run typecheck, npm test, npm run build. Add npm run test:db against isolated Postgres plus real Supabase policy checks. Run npm run test:e2e against a protected preview with synthetic identities. No privileged service keys in browser tests. Keep heavy simulations on demand outside request handlers.
+Proposed CI after scaffolding: bun install --frozen-lockfile, bun run lint, bun run typecheck, bun run test, bun run build. Add bun run test:db against isolated Postgres plus real Supabase policy checks. Run bun run test:e2e against a protected preview with synthetic identities. No privileged service keys in browser tests. Keep heavy simulations on demand outside request handlers.
 
 | Test | Setup and required observation |
 |---|---|

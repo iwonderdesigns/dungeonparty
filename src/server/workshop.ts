@@ -1,0 +1,124 @@
+import { sql } from "drizzle-orm";
+import { z } from "zod";
+import { draft } from "../contracts/adventure";
+import { command } from "../contracts/game";
+import { db, Denied } from "./rooms";
+import { compile } from "./compile";
+import { Rehearsal } from "./local";
+import { simulate } from "./publishing/practice";
+import { reply } from "./player-api";
+const sessions = new Map<string, Rehearsal>();
+const request = z.strictObject({
+  op: z.enum([
+    "list",
+    "get",
+    "create",
+    "save",
+    "archive",
+    "check",
+    "host",
+    "play",
+  ]),
+  id: z.uuid().optional(),
+  revision: z.int().positive().optional(),
+  draft: draft.optional(),
+  tab: z.uuid().optional(),
+  body: z.unknown().optional(),
+});
+export async function workshop(owner: string, raw: unknown, subject?: string) {
+  const parsed = request.safeParse(raw);
+  if (!parsed.success) throw new Denied(400);
+  const { op, id, revision, draft: doc, body, tab } = parsed.data;
+  const store = db();
+  if (op === "list")
+    return reply(
+      await store.execute(
+        sql`select id,revision,updated,draft->>'title' as title,jsonb_array_length(draft->'scenes') as count from dungeon.adventures where owner_id=${owner} and not archived order by updated desc`,
+      ),
+    );
+  if (op === "create" && doc)
+    return reply(
+      (
+        await store.execute(
+          sql`insert into dungeon.adventures(owner_id,draft) values(${owner},${JSON.stringify(doc)}::jsonb) returning id`,
+        )
+      )[0],
+    );
+  if (!id) throw new Denied(400);
+  const where = sql`owner_id=${owner} and id=${id} and not archived`;
+  if (op === "archive" || op === "save") {
+    if (!revision || (op === "save" && !doc)) throw new Denied(400);
+    const [saved] = await store.execute(
+      sql`update dungeon.adventures set ${op === "archive" ? sql`archived=true` : sql`draft=${JSON.stringify(doc)}::jsonb`},revision=revision+1,updated=now() where ${where} and revision=${revision} returning revision`,
+    );
+    if (!saved) throw new Denied(409);
+    return reply(saved);
+  }
+  const [row] = await store.execute(
+    sql`select draft,revision from dungeon.adventures where ${where}`,
+  );
+  if (!row) throw new Denied(404);
+  if (op === "get") return reply({ ...row, draft: draft.parse(row.draft) });
+  if (row.revision !== revision) throw new Denied(409);
+  let pkg;
+  try {
+    pkg = compile(draft.parse(row.draft), id, revision!);
+  } catch (e) {
+    const issue = e instanceof z.ZodError ? e.issues[0] : null;
+    return reply(
+      {
+        message: issue
+          ? issue.path.join(".") + " · " + issue.message
+          : (e as Error).message,
+      },
+      422,
+    );
+  }
+  if (op === "check") return reply({ valid: true });
+  if (op === "host" && subject) {
+    const code = "pass" + crypto.randomUUID();
+    await store.transaction(async (tx) => {
+      await tx.execute(
+        sql`delete from dungeon.host_passes where expires<now()`,
+      );
+      await tx.execute(
+        sql`insert into dungeon.campaigns(slug) values(${"private:" + id}) on conflict do nothing`,
+      );
+      await tx.execute(
+        sql`insert into dungeon.campaign_revisions(campaign_id,version,manifest) select id,${pkg.version},${JSON.stringify(pkg)}::jsonb from dungeon.campaigns where slug=${"private:" + id} on conflict do nothing`,
+      );
+      await tx.execute(
+        sql`insert into dungeon.host_passes(code,subject,revision) select ${code},${subject},r.id from dungeon.campaign_revisions r join dungeon.campaigns c on c.id=r.campaign_id where c.slug=${"private:" + id} and r.version=${pkg.version}`,
+      );
+    });
+    return reply({ code });
+  }
+  if (op === "play" && tab) {
+    const key = [owner, id, revision, tab].join("/");
+    const input = z
+      .union([
+        z.object({ start: z.string() }),
+        z.object({ simulate: z.string() }),
+        z.object({ switchTo: z.enum(["guest", "dm"]) }),
+        z.object({ view: z.enum(["guest", "dm"]) }),
+        z.object({ role: z.enum(["guest", "dm"]), command }),
+      ])
+      .safeParse(body);
+    if (!input.success) throw new Denied(400);
+    const b = input.data;
+    if ("start" in b) {
+      if (sessions.size >= 64) sessions.delete(sessions.keys().next().value!);
+      sessions.set(key, new Rehearsal(pkg));
+    }
+    const room = sessions.get(key);
+    if (!room) throw new Denied(404);
+    if ("switchTo" in b) room.role = b.switchTo;
+    if ("command" in b && (room.role !== b.role || !room.execute(b.command)))
+      throw new Denied(409);
+    return reply({
+      view: room.view(),
+      simulation: "simulate" in b ? simulate(room.pkg, room.state) : undefined,
+    });
+  }
+  throw new Denied(400);
+}

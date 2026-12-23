@@ -12,5 +12,11 @@ test("production refuses the local flag", async ({ request, baseURL }) => {
 });
 
 test("production refuses local practice rooms", async ({ request }) => {
+  expect((await request.post("/api/practice/session")).status()).toBe(404);
   expect((await request.post("/api/v1/rooms")).status()).toBe(404);
+});
+
+test("production hides practice publishing", async ({ request }) => {
+  expect((await request.get("/admin")).status()).toBe(404);
+  expect((await request.post("/api/v1/admin")).status()).toBe(404);
 });

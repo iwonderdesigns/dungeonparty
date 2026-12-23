@@ -1,0 +1,656 @@
+import { useId } from "react";
+import {
+  furnishings,
+  sprites,
+  structures,
+  type MapView,
+} from "../contracts/maps";
+
+// Each row is an eight-pixel strip. Dots are transparent.
+const atlas = [
+  [
+    "..1111..",
+    ".155551.",
+    ".155551.",
+    ".134431.",
+    "..1331..",
+    ".155551.",
+    "15155151",
+    ".11..11.",
+  ],
+  [
+    "..1111..",
+    ".122221.",
+    ".123321.",
+    ".134431.",
+    "..1331..",
+    ".166661.",
+    "16666661",
+    ".11..11.",
+  ],
+  [
+    "1.1111.1",
+    "11666611",
+    "16666661",
+    ".141141.",
+    ".167761.",
+    "..1111..",
+    ".122221.",
+    "11....11",
+  ],
+  [
+    "1..11..1",
+    "71177117",
+    "17777771",
+    ".174471.",
+    "11777711",
+    "71733717",
+    "..1771..",
+    ".11..11.",
+  ],
+  [
+    "........",
+    ".111111.",
+    "13333331",
+    "12222221",
+    "14411441",
+    "12244221",
+    "12222221",
+    "11111111",
+  ],
+  [
+    "11111111",
+    "13333331",
+    "12222221",
+    "13333331",
+    "12222221",
+    "11111111",
+    "12....21",
+    "11....11",
+  ],
+  [
+    ".111111.",
+    ".133331.",
+    ".122221.",
+    ".111111.",
+    ".133331.",
+    ".122221.",
+    ".12..21.",
+    ".11..11.",
+  ],
+  [
+    "...11...",
+    "..1661..",
+    ".166561.",
+    "..1651..",
+    ".166561.",
+    "16665551",
+    "..1221..",
+    "..1111..",
+  ],
+  [
+    "........",
+    "...111..",
+    "..18881.",
+    ".1888991",
+    "18889991",
+    "19999991",
+    ".111111.",
+    "........",
+  ],
+  [
+    "....7...",
+    "...77...",
+    "..773.7.",
+    ".733377.",
+    ".734437.",
+    "..3333..",
+    ".122221.",
+    "12211221",
+  ],
+  [
+    "..1111..",
+    ".133331.",
+    ".188881.",
+    ".122321.",
+    ".122321.",
+    ".188881.",
+    ".122221.",
+    "..1111..",
+  ],
+  [
+    "...44...",
+    "..1331..",
+    ".143331.",
+    ".143331.",
+    ".143331.",
+    "14444441",
+    "...33...",
+    "........",
+  ],
+  [
+    "..11111.",
+    ".1777771",
+    ".177771.",
+    ".1777771",
+    ".211111.",
+    ".2......",
+    ".2......",
+    "111.....",
+  ],
+  [
+    "11111111",
+    "13333331",
+    "13222231",
+    "12322321",
+    "12233221",
+    "12322321",
+    "13333331",
+    "11111111",
+  ],
+  [
+    "...11...",
+    "..1221..",
+    ".111111.",
+    ".134431.",
+    ".134431.",
+    ".133331.",
+    ".111111.",
+    "...22...",
+  ],
+  [
+    "..1111..",
+    ".132231.",
+    "13211231",
+    "12133121",
+    "12133121",
+    "13211231",
+    ".132231.",
+    "..1111..",
+  ],
+  [
+    "...11...",
+    "..1771..",
+    ".177771.",
+    "17777771",
+    "13333331",
+    "13411241",
+    "13312231",
+    "11111111",
+  ],
+  [
+    "...2....",
+    "...24...",
+    "...244..",
+    "...2444.",
+    "...2....",
+    "13333331",
+    ".122221.",
+    "..1111..",
+  ],
+];
+const palette = [
+  "",
+  "#181525",
+  "#824834",
+  "#e09849",
+  "#ffe798",
+  "#529cc5",
+  "#87bf57",
+  "#d24944",
+  "#b5aec2",
+  "#645c78",
+];
+const floors = [
+  "#506e43",
+  "#956346",
+  "#68647b",
+  "#995939",
+  "#2c658a",
+  "#c79d60",
+  "#887264",
+];
+const lines = [
+  "#749558",
+  "#b47b54",
+  "#91899a",
+  "#bd784a",
+  "#54a6b5",
+  "#e4bd7c",
+  "#aa9076",
+];
+const details = [
+  "M2 4h1v2H2zM4 3h1v2H4zM11 11h2v1h-2z",
+  "M3 6h3v1H3zM9 12h2v2H9z",
+  "M0 0h16v1H0zM0 8h16v1H0zM7 1h1v7H7zM2 9h1v7H2z",
+  "M0 1h16v1H0zM0 9h16v1H0zM2 5h6v1H2zM9 13h5v1H9z",
+  "M1 4h5v1H1zM6 3h3v1H6zM8 11h5v1H8zM13 10h2v1h-2z",
+  "M2 2h2v1H2zM9 9h4v1H9z",
+  "M1 2h8v4H1zM6 9h9v4H6z",
+];
+export function StructureTile({ name }: { name: (typeof structures)[number] }) {
+  switch (name) {
+    case "Clear":
+      return <path d="M3 3L13 13M3 13L13 3" stroke="#fff1d2" strokeWidth="2" />;
+    case "Wall":
+      return (
+        <>
+          <rect width="16" height="16" fill="#282537" />
+          <path fill="#878198" d="M0 0h15v6H0zM0 8h7v5H0zM8 8h8v5H8z" />
+          <path stroke="#cec3ba" d="M0 1h15M0 9h7M8 9h8" />
+        </>
+      );
+    case "Door":
+      return (
+        <>
+          <rect width="16" height="16" fill="#382338" />
+          <path fill="#bf7346" d="M2 2h12v14H2z" />
+          <path stroke="#75402e" d="M5 2v14M9 2v14" />
+          <rect x="11" y="9" width="2" height="2" fill="#ffe584" />
+        </>
+      );
+    case "Window":
+      return (
+        <>
+          <StructureTile name="Wall" />
+          <path
+            fill="#9edbec"
+            stroke="#352f45"
+            d="M2 3h12v10H2zM8 3v10M2 8h12"
+          />
+        </>
+      );
+    case "Fence":
+      return (
+        <>
+          <path
+            fill="#d89858"
+            stroke="#462a25"
+            d="M0 6h16v5H0zM2 2h3v12H2zM11 2h3v12h-3z"
+          />
+        </>
+      );
+    case "Bridge":
+      return (
+        <>
+          <FloorTile tile={3} />
+          <path strokeWidth="2" stroke="#532f2a" d="M2 0v16M14 0v16" />
+        </>
+      );
+    case "Stairs":
+      return (
+        <>
+          {[0, 1, 2, 3].map((n) => (
+            <rect
+              key={n}
+              y={4 * n}
+              width="16"
+              height="4"
+              fill="#aaa1a3"
+              stroke="#433c53"
+            />
+          ))}
+        </>
+      );
+  }
+}
+
+export function FloorTile({ tile }: { tile: number }) {
+  return (
+    <>
+      <rect width="16" height="16" fill={floors[tile]} />
+      <path fill={lines[tile]} d={details[tile]} />
+    </>
+  );
+}
+
+// Trace connected tile centers so neighboring path and water cells share a bank.
+function strips(rows: string[], tile: string) {
+  const segments: string[] = [];
+  rows.forEach((row, y) =>
+    Array.from(row).forEach((v, x) => {
+      if (v !== tile) return;
+      const start = "M" + (x * 16 + 8) + " " + (y * 16 + 8);
+      segments.push(start + "h" + (row[x + 1] === tile ? 16 : 0.01));
+      if (rows[y + 1]?.[x] === tile) segments.push(start + "v16");
+      if (
+        tile === "4" &&
+        row[x + 1] === tile &&
+        rows[y + 1]?.slice(x, x + 2) === "44"
+      )
+        segments.push(start + "l16 16");
+    }),
+  );
+  return segments.join("");
+}
+const illustrations: Record<string, string> = {
+  ...Object.fromEntries(
+    Object.entries(furnishings).map(([key, [file]]) => [key, file]),
+  ),
+  Table: "medium-table",
+  Chair: "wood-chair",
+  Tree: "canopy-v2",
+  House: "roof-v2",
+  Footbridge: "bridge",
+  Flowers: "flowers",
+};
+export function SpriteArt({ sprite }: { sprite: (typeof sprites)[number] }) {
+  const file = illustrations[sprite];
+  if (file)
+    return (
+      <image
+        href={"/maps/" + file + ".png"}
+        width="8"
+        height="8"
+        preserveAspectRatio="none"
+      />
+    );
+  const rows = atlas[sprites.indexOf(sprite)];
+  return (
+    <>
+      {palette.map(
+        (fill, n) =>
+          n > 0 && (
+            <path
+              key={n}
+              fill={fill}
+              d={rows
+                .map((row, y) =>
+                  Array.from(row, (c, x) =>
+                    c === String(n) ? "M" + x + " " + y + "h1v1h-1z" : "",
+                  ).join(""),
+                )
+                .join("")}
+            />
+          ),
+      )}
+    </>
+  );
+}
+export function Art({
+  map,
+  grid,
+  coords,
+  selected,
+  cursor,
+  animateHeroes = false,
+  hoverLabels = false,
+}: {
+  map: MapView;
+  grid: boolean;
+  coords: boolean;
+  selected?: string;
+  cursor?: number[];
+  animateHeroes?: boolean;
+  hoverLabels?: boolean;
+}) {
+  const prefix = useId().replace(/:/g, "");
+  const ref = (k: string) => "#" + prefix + k;
+  return (
+    <>
+      <defs>
+        <filter
+          id={prefix + "bend"}
+          x="-30%"
+          y="-30%"
+          width="160%"
+          height="160%"
+        >
+          <feGaussianBlur stdDeviation="5.5" />
+          <feComponentTransfer>
+            <feFuncA type="linear" slope="15" intercept="-6" />
+          </feComponentTransfer>
+        </filter>
+        {["grass", "path", "stone", "water"].map((name) => (
+          <pattern
+            key={name}
+            id={prefix + name}
+            width="96"
+            height="96"
+            patternUnits="userSpaceOnUse"
+          >
+            <image href={"/maps/" + name + ".png"} width="96" height="96" />
+          </pattern>
+        ))}
+        {sprites.map((sprite) => (
+          <g key={sprite} id={prefix + sprite}>
+            <SpriteArt sprite={sprite} />
+          </g>
+        ))}
+        {floors.map((_, i) => (
+          <g key={i} id={prefix + "f" + i}>
+            <FloorTile tile={i} />
+          </g>
+        ))}
+        {structures.map(
+          (name, i) =>
+            i > 0 && (
+              <g key={name} id={prefix + "b" + i}>
+                <StructureTile name={name} />
+              </g>
+            ),
+        )}
+        <pattern
+          id={prefix + "grid"}
+          width="16"
+          height="16"
+          patternUnits="userSpaceOnUse"
+        >
+          <path d="M0 16V0H16" fill="none" stroke="#171326" opacity=".16" />
+        </pattern>
+      </defs>
+      <rect width="100%" height="100%" fill={"url(" + ref("grass") + ")"} />
+      {map.ground.map((row, y) =>
+        Array.from(row, (v, x) => {
+          if (["0", "1", "4"].includes(v)) return null;
+          return v === "2" ? (
+            <rect
+              key={x}
+              x={x * 16}
+              y={y * 16}
+              width="16"
+              height="16"
+              fill={"url(" + ref("stone") + ")"}
+            />
+          ) : (
+            <use key={x} x={x * 16} y={y * 16} href={ref("f" + v)} />
+          );
+        }),
+      )}
+      {["1", "4"].map((tile) => {
+        const path = strips(map.ground, tile);
+        if (!path) return null;
+        return (
+          <g
+            key={tile}
+            fill="none"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            {[true, false].map((bank) => {
+              const key = "bank" + tile + Number(bank);
+              return (
+                <g key={key}>
+                  <mask
+                    id={prefix + key}
+                    maskUnits="userSpaceOnUse"
+                    x="0"
+                    y="0"
+                    width="100%"
+                    height="100%"
+                  >
+                    <g filter={"url(" + ref("bend") + ")"}>
+                      <rect width="100%" height="100%" fill="transparent" />
+                      <path
+                        d={path}
+                        stroke="white"
+                        strokeWidth={bank ? (tile === "1" ? 20 : 22) : 17}
+                      />
+                    </g>
+                  </mask>
+                  <rect
+                    width="100%"
+                    height="100%"
+                    mask={"url(" + ref(key) + ")"}
+                    fill={
+                      bank
+                        ? tile === "1"
+                          ? "#d2a767"
+                          : "#96634a"
+                        : "url(" + ref(tile === "1" ? "path" : "water") + ")"
+                    }
+                  />
+                </g>
+              );
+            })}
+          </g>
+        );
+      })}
+      {map.build.map((row, y) =>
+        Array.from(row, (v, x) =>
+          v === "0" ? null : (
+            <use key={x} href={ref("b" + v)} x={16 * x} y={16 * y} />
+          ),
+        ),
+      )}
+      {grid && (
+        <rect width="100%" height="100%" fill={"url(" + ref("grid") + ")"} />
+      )}
+      {map.pieces.map((p) => (
+        <g
+          key={p.id}
+          className={
+            animateHeroes && p.id.startsWith("hero")
+              ? "walking-hero"
+              : undefined
+          }
+          transform={"translate(" + p.x * 16 + " " + p.y * 16 + ")"}
+        >
+          {p.sprite === "House" || p.sprite === "Tree" ? (
+            <image
+              href={"/maps/" + illustrations[p.sprite] + ".png"}
+              width={(p.rotation % 2 ? p.h : p.w) * 16}
+              height={(p.rotation % 2 ? p.w : p.h) * 16}
+              x={-(p.rotation % 2 ? p.h : p.w) * 8}
+              y={-(p.rotation % 2 ? p.w : p.h) * 8}
+              transform={
+                "translate(" +
+                p.w * 8 +
+                " " +
+                p.h * 8 +
+                ") rotate(" +
+                p.rotation * 90 +
+                ")"
+              }
+              opacity={p.hidden ? 0.48 : 1}
+            />
+          ) : (
+            <use
+              href={ref(p.sprite)}
+              opacity={p.hidden ? 0.48 : 1}
+              transform={
+                "scale(" +
+                p.w * 2 +
+                " " +
+                p.h * 2 +
+                ") rotate(" +
+                p.rotation * 90 +
+                " 4 4)"
+              }
+            />
+          )}
+          {(p.mine || p.id === selected || p.hidden) && (
+            <rect
+              x=".5"
+              y=".5"
+              width={16 * p.w - 1}
+              height={16 * p.h - 1}
+              fill="none"
+              stroke={
+                p.id === selected ? "#fff17b" : p.mine ? "#62fff0" : "#ed9eff"
+              }
+              strokeDasharray={p.hidden ? "2 1" : undefined}
+            />
+          )}
+          {p.id.startsWith("hero") && (
+            <text
+              x="15"
+              y="15"
+              textAnchor="end"
+              fontSize="7"
+              fontWeight="bold"
+              fill="white"
+              stroke="#171326"
+              strokeWidth="2"
+              paintOrder="stroke"
+            >
+              {Number(p.id.slice(4)) + 1}
+            </text>
+          )}
+          {p.hidden && (
+            <path
+              fill="#f8cbff"
+              stroke="#211733"
+              strokeWidth=".5"
+              d="M1 4h6v5H1zM2 4V1h4v3"
+            />
+          )}
+        </g>
+      ))}
+      {coords && (
+        <g
+          fontSize="5"
+          fill="white"
+          stroke="#141323"
+          strokeWidth="1"
+          paintOrder="stroke"
+        >
+          {Array.from({ length: map.width }, (_, x) => (
+            <text key={x} x={x * 16 + 6} y="5">
+              {column(x)}
+            </text>
+          ))}
+          {map.ground.map((_, y) => (
+            <text key={y} x="1" y={y * 16 + 13}>
+              {y + 1}
+            </text>
+          ))}
+        </g>
+      )}
+      {cursor && (
+        <rect
+          className="grid-cursor"
+          x={cursor[0] * 16 + 0.5}
+          y={cursor[1] * 16 + 0.5}
+          width="15"
+          height="15"
+          stroke="white"
+          fill="none"
+        />
+      )}
+      {/* Keep hit areas above the grid and match the selection order, including transparent sprite pixels. */}
+      {hoverLabels &&
+        map.pieces.map((piece) => (
+          <rect
+            key={piece.id}
+            x={piece.x * 16}
+            y={piece.y * 16}
+            width={piece.w * 16}
+            height={piece.h * 16}
+            fill="transparent"
+            pointerEvents="all"
+          >
+            <title>
+              {[piece.name, piece.description].filter(Boolean).join(" — ")}
+            </title>
+          </rect>
+        ))}
+    </>
+  );
+}
+export function column(x: number): string {
+  return (
+    (x >= 26 ? column(Math.floor(x / 26) - 1) : "") +
+    String.fromCharCode(65 + (x % 26))
+  );
+}

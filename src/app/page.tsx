@@ -1,21 +1,55 @@
+import { workshopOrigin } from "../server/workshop-origin";
+import { embeddedEnabled } from "../server/embedded";
 import { catalog, enabled } from "../server/local";
-import { roomsEnabled } from "../server/rooms";
+import { roomsEnabled, publishedCatalog } from "../server/rooms";
 import Rooms from "./rooms";
 import Table from "./table";
-export default function Home() {
+export default async function Home() {
+  const workshop = await workshopOrigin();
   return (
     <main className="mx-auto max-w-3xl px-5 py-10">
       <header className="flex items-center justify-between gap-3">
         <strong>◆ Dungeon Party</strong>
-        {roomsEnabled() ? (
-          <small>Practice rooms</small>
+        {workshop ? (
+          <small>
+            <a href={workshop.origin + "/adventures"} className="underline">
+              My adventures
+            </a>{" "}
+            {!workshop.tunnel && (
+              <>
+                ·{" "}
+                <a className="underline" href={workshop.origin + "/admin"}>
+                  Staff
+                </a>
+              </>
+            )}
+          </small>
         ) : (
-          enabled() && <small>Solo rehearsal</small>
+          enabled() && (
+            <small>
+              {embeddedEnabled() ? "Practice rooms" : "Solo rehearsal"}
+            </small>
+          )
         )}
       </header>
       <div className="landscape" aria-hidden="true" />
-      {roomsEnabled() && <Rooms catalog={catalog} />}
-      {enabled() ? (
+      {roomsEnabled() && <Rooms catalog={await publishedCatalog()} />}
+      {embeddedEnabled() ? (
+        <Rooms
+          practice
+          catalog={catalog
+            .filter((c) => c.party)
+            .map(({ id, title }) => ({ id, title, minimum: 1 }))}
+          solo={
+            <details className="mt-6">
+              <summary className="cursor-pointer">
+                Solo rehearsal · Play both roles
+              </summary>
+              <Table catalog={catalog} />
+            </details>
+          }
+        />
+      ) : enabled() ? (
         <Table catalog={catalog} />
       ) : roomsEnabled() ? null : (
         <section>

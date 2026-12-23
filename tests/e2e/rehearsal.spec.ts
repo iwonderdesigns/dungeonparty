@@ -50,13 +50,36 @@ for (const pkg of [tower, train])
       ).status(),
     ).toBe(409);
     await click("Switch to guest");
-    await expect(page.getByText("Party pack · " + pkg.items[0])).toBeVisible();
+    await expect(
+      page
+        .getByRole("region", { name: "Party inventory" })
+        .getByText(pkg.items[0]),
+    ).toBeVisible();
     await expect(page.getByText(secret, { exact: false })).toHaveCount(0);
     await click("Switch to DM");
     await click("Continue with the item");
     await expect(page.getByText(pkg.scenes[1].read)).toBeVisible();
     await click("Reset adventure");
-    await expect(page.getByText("Party pack · Empty")).toBeVisible();
+    await expect(
+      page.getByRole("region", { name: "Party inventory" }).getByText("Empty"),
+    ).toBeVisible();
     await click("Continue without it");
     await expect(page.getByText("Rehearsal complete")).toBeVisible();
   });
+
+test("solo rehearsal accepts only the matching HTTPS tunnel origin off loopback", async ({
+  request,
+}) => {
+  const host = "macmini.karim.cloud";
+  const start = (origin: string, target = host) =>
+    request.post(api, {
+      headers: { host: target, origin },
+      data: { start: tower.id },
+    });
+  const response = await start(`https://${host}`);
+  expect(response.status()).toBe(200);
+  expect(response.headers()["set-cookie"]).toContain("Secure");
+  expect((await start(`http://${host}`)).status()).toBe(403);
+  expect((await start("https://example.org")).status()).toBe(403);
+  expect((await start(`https://${host}`, "localhost:3197")).status()).toBe(403);
+});
