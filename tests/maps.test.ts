@@ -6,6 +6,10 @@ import {
   eraseStroke,
   paint,
   footprint,
+  itemSizing,
+  turnPiece,
+  resizedFootprint,
+  sprites,
   furnishings,
   sceneMap,
   layouts,
@@ -25,6 +29,78 @@ it("zooms reversibly with pixel, line and page wheels within map limits", () => 
   expect(wheelZoom(11, -200, 0)).toBe(12);
   expect(wheelZoom(0.55, 200, 0)).toBe(0.5);
 });
+it("keeps chairs fixed, extends plain tables and links detailed art dimensions across rotation", () => {
+  for (const sprite of ["Chair", "WoodChair", "PlushChair", "Door"] as const) {
+    const piece = glyphAt(sprite, 0, 0, "g1");
+    expect(itemSizing(sprite)).toBe("fixed");
+    expect(resizedFootprint(piece, "w", 4)).toBeUndefined();
+    expect(resizedFootprint(piece, "h", 3)).toBeUndefined();
+  }
+  const table = glyphAt("MediumTable", 0, 0, "gTable", 2, 2);
+  expect({ ...table, ...resizedFootprint(table, "w", 6) }).toMatchObject({
+    w: 6,
+    h: 2,
+  });
+  const feast = glyphAt("LargeTable", 0, 0, "gFeast", 4, 2);
+  expect(resizedFootprint(feast, "w", 6)).toEqual({ w: 6, h: 3 });
+  expect(resizedFootprint({ ...feast, rotation: 1 }, "w", 3)).toEqual({
+    w: 3,
+    h: 6,
+  });
+  expect(resizedFootprint({ ...feast, rotation: 3 }, "h", 6)).toEqual({
+    w: 3,
+    h: 6,
+  });
+  expect(resizedFootprint(feast, "w", 0)).toBeUndefined();
+});
+
+it("renders all extended surfaces with tiled borders and preserves the aspect ratio of existing art", async () => {
+  const { createElement } = await import("react");
+  const { renderToStaticMarkup } = await import("react-dom/server");
+  const { Art } = await import("../src/app/map-art");
+  const map = layout();
+  const surfaces = sprites.filter((s) => itemSizing(s) === "extend");
+  map.pieces = surfaces.map((sprite, i) =>
+    glyphAt(sprite, 0, i, "g" + i, 7, 2),
+  );
+  map.pieces.push(glyphAt("WoodChair", 0, 9, "gOld", 3, 1));
+  const html = renderToStaticMarkup(
+    createElement(
+      "svg",
+      null,
+      createElement(Art, { map, grid: false, coords: false }),
+    ),
+  );
+  expect(html).toContain(
+    'href="/maps/wood-chair.png" width="48" height="16" preserveAspectRatio="xMidYMid meet"',
+  );
+  expect(html).not.toContain('preserveAspectRatio="none"');
+  expect(html.match(/<pattern [^>]*viewBox=/g)).toHaveLength(
+    surfaces.length * 9,
+  );
+});
+
+it("keeps a double door together through rotation, draft save and publication", () => {
+  const d = createDraft(true);
+  const map = d.scenes[0].sceneMap!;
+  const door = glyphAt("DoubleDoor", 18, 14, "gGrand");
+  expect(footprint(door.sprite)).toEqual([2, 1]);
+  expect(door).toMatchObject({ w: 2, h: 1 });
+  expect(resizedFootprint(door, "w", 4)).toBeUndefined();
+  map.pieces = [door];
+  expect(draft.parse(d).scenes[0].sceneMap!.pieces).toEqual([door]);
+  expect(
+    sceneMap.safeParse({ ...map, pieces: [{ ...door, w: 1 }] }).success,
+  ).toBe(false);
+  const rotated = { ...door, ...turnPiece(map, door, 1) };
+  expect(rotated).toMatchObject({ w: 1, h: 2, y: 13, rotation: 1 });
+  map.pieces = [rotated];
+  const campaign = compile(draft.parse(d), crypto.randomUUID(), 1);
+  expect(
+    project(campaign, initial(campaign), "guest", 1).sceneMap?.pieces[0],
+  ).toMatchObject({ sprite: "DoubleDoor", w: 1, h: 2, rotation: 1 });
+});
+
 it("keeps Workshop doors at one square without rewriting published map data", () => {
   expect(footprint("Door")).toEqual([1, 1]);
   const d = createDraft(true);

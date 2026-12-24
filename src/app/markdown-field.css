@@ -1,0 +1,146 @@
+dialog.markdown-field[open] {
+  display: flex;
+  flex-direction: column;
+  position: static;
+  margin: 14px 0;
+  padding: 0;
+  width: 100%;
+  min-width: 0;
+  border: none;
+  background: transparent;
+  color: #e4dafb;
+  overflow: visible;
+}
+body:has(.markdown-field:modal) {
+  overflow: hidden;
+}
+dialog.markdown-field[open]:modal {
+  position: fixed;
+  inset: 0;
+  margin: 0;
+  height: 100dvh;
+  max-height: none;
+  max-width: none;
+  background: #151427;
+  padding: clamp(12px, 3vw, 40px) max(12px, calc((100vw - 880px) / 2));
+  overflow: auto;
+}
+dialog.markdown-field label {
+  margin: 0 0 6px;
+  display: block;
+  color: #e4dafb;
+}
+.md-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 4px;
+  background: #302943;
+  border-radius: 7px 7px 0 0;
+  border: 1px solid #71658c;
+  border-bottom: none;
+}
+dialog.markdown-field .md-tools button {
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: 0;
+  width: 30px;
+  height: 30px;
+  background: transparent;
+  color: #e4dafb;
+  border: 0;
+  border-radius: 4px;
+}
+dialog.markdown-field .md-tools button:hover,
+dialog.markdown-field .md-tools button:focus-visible {
+  color: #151427;
+  background: #8ee3cc;
+}
+dialog.markdown-field .md-tools button:last-child,
+dialog.markdown-field .md-tools button.md-expand {
+  margin-left: auto;
+  color: #ffcf79;
+}
+dialog.markdown-field:not(:modal) button.md-collapse,
+dialog.markdown-field:modal button.md-expand {
+  display: none;
+}
+.md-source {
+  position: relative;
+  background: #151427;
+  border: 1px solid #71658c;
+  border-radius: 0 0 7px 7px;
+}
+.md-source:focus-within {
+  outline: 2px solid #8ee3cc;
+}
+dialog.markdown-field[open] .md-source > :is(div, textarea) {
+  box-sizing: border-box;
+  display: block;
+  margin: 0;
+  width: 100%;
+  padding: 10px;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: #fff1d2;
+  font:
+    16px/1.55 ui-monospace,
+    monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  overflow: auto;
+  scrollbar-gutter: stable;
+  tab-size: 4;
+}
+dialog.markdown-field[open] .md-source > div {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+dialog.markdown-field[open] .md-source > textarea {
+  position: relative;
+  color: transparent;
+  caret-color: white;
+  resize: vertical;
+}
+.markdown-field:modal .md-source {
+  flex: 1;
+  min-height: 120px;
+}
+dialog.markdown-field[open]:modal .md-source > textarea {
+  height: 100%;
+  resize: none;
+  position: absolute;
+  inset: 0;
+}
+.md-source textarea::selection {
+  background: #856bcf88;
+  color: white;
+}
+.md-heading,
+.md-strong {
+  color: #ffcf79;
+}
+.md-emphasis,
+.md-blockquote {
+  color: #d3acff;
+}
+.md-link,
+.md-listItem {
+  color: #8ee3cc;
+}
+.md-inlineCode,
+.md-code {
+  color: #ffafac;
+}
+@media (forced-colors: active) {
+  .md-source > div {
+    visibility: hidden;
+  }
+  dialog.markdown-field[open] .md-source > textarea {
+    color: CanvasText;
+  }
+}

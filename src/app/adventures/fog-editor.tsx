@@ -5,6 +5,32 @@ import { arrive, atlasView, layoutFor } from "../../engine/fog";
 import { VertexHandles } from "./vertex-handles";
 import { AtlasLayer } from "../atlas-layer";
 
+// Place the number in the widest interior span near the top of the region.
+// The top-left of a bounding box can lie outside a sloped or concave shape.
+function numberPosition(polygon: Point[], zoom: number) {
+  const inset = 24 / zoom;
+  const ys = polygon.map((p) => p.y);
+  const top = Math.min(...ys);
+  const y = Math.min(top + inset, (top + Math.max(...ys)) / 2);
+  const crossings: number[] = [];
+  polygon.forEach((a, i) => {
+    const b = polygon[(i + 1) % polygon.length];
+    if (a.y > y !== b.y > y)
+      crossings.push(a.x + ((y - a.y) * (b.x - a.x)) / (b.y - a.y));
+  });
+  crossings.sort((a, b) => a - b);
+  let x = polygon[0].x;
+  let widest = 0;
+  for (let i = 0; i + 1 < crossings.length; i += 2) {
+    const width = crossings[i + 1] - crossings[i];
+    if (width > widest) {
+      widest = width;
+      x = crossings[i] + Math.min(inset, width / 2);
+    }
+  }
+  return { left: x, top: y };
+}
+
 // Split a nearby edge in polygon order. Else continue from the last corner.
 function insertionIndex(points: Point[], p: Point, tolerance: number) {
   let index = points.length;
@@ -65,8 +91,12 @@ export function useFogEditor(
   function toggle() {
     setActive(!active);
     travel([]);
-    begin(!active && !regions.length ? "new" : undefined);
+    begin();
     pick(0);
+  }
+  function selectRegion(i: number) {
+    selectCorner(undefined);
+    pick(i);
   }
   function add(point: Point) {
     if (!drawing || vertices.length >= 64) return;
@@ -127,32 +157,65 @@ export function useFogEditor(
       map={map}
       shade={preview ? "player" : "gm"}
       vertices={drawing ? vertices : undefined}
-      selected={drawing === "new" ? undefined : index}
+      editor={{
+        selected: drawing === "new" ? undefined : index,
+        select: drawing ? undefined : selectRegion,
+      }}
     />
   );
   const handles = !preview && (
-    <VertexHandles
-      points={vertices}
-      zoom={zoom}
-      selected={corner}
-      select={(i) => {
-        if (!drawing) begin("replace");
-        selectCorner(i);
-      }}
-      move={(i, p, finish) => {
-        const next = points.map((q, n) => (n === i ? p : q));
-        if (!finish) setMoving(next);
-        else if (points[i].x !== p.x || points[i].y !== p.y) edit(next);
-        else setMoving(undefined);
-      }}
-      remove={remove}
-      cancel={() => setMoving(undefined)}
-    />
+    <>
+      {regions.map((r, i) => (
+        <button
+          key={i}
+          className="fog-number"
+          aria-label={`Region ${i + 1} · ${r.name}`}
+          aria-pressed={drawing !== "new" && i === index}
+          disabled={!!drawing}
+          title={r.name}
+          style={{
+            ...numberPosition(r.polygon, zoom),
+            transform: `translate(-50%,-50%) scale(${1 / zoom})`,
+          }}
+          onClick={(e) => {
+            e.stopPropagation();
+            selectRegion(i);
+          }}
+        >
+          {i + 1}
+        </button>
+      ))}
+      <VertexHandles
+        points={vertices}
+        zoom={zoom}
+        selected={corner}
+        select={(i) => {
+          if (!drawing) begin("replace");
+          selectCorner(i);
+        }}
+        move={(i, p, finish) => {
+          const next = points.map((q, n) => (n === i ? p : q));
+          if (!finish) setMoving(next);
+          else if (points[i].x !== p.x || points[i].y !== p.y) edit(next);
+          else setMoving(undefined);
+        }}
+        remove={remove}
+        cancel={() => setMoving(undefined)}
+      />
+    </>
   );
   const panel = (
     <div className="fog-tools">
       <div className="story-inspector-heading">
-        <strong>{preview ? "Player preview" : "Fog of war"}</strong>
+        <strong>
+          {preview
+            ? "Player preview"
+            : drawing === "new"
+              ? "New region"
+              : region
+                ? `Region ${index + 1}`
+                : "Fog of war"}
+        </strong>
         {!drawing && <button onClick={toggle}>Done</button>}
       </div>
       {preview ? (
@@ -177,12 +240,14 @@ export function useFogEditor(
         </>
       ) : drawing ? (
         <>
-          <small>{drawing === "new" ? "New region" : "Redraw region"}</small>
+          <p>
+            {drawing === "new"
+              ? "Click the map to outline the new region. Choose Finish region to name it."
+              : "Editing the outline of " + region.name + "."}
+          </p>
           <p>
             Drag a corner to move it or select it to delete it.{" "}
-            {drawing === "replace"
-              ? "Click an edge to insert a corner."
-              : "Click the map to add a corner."}
+            {drawing === "replace" ? "Click an edge to insert a corner." : ""}
           </p>
           <strong>{vertices.length} / 64 corners</strong>
           <div>
@@ -227,36 +292,23 @@ export function useFogEditor(
         </>
       ) : (
         <>
-          <button
-            className="gold"
-            disabled={regions.length >= 100}
-            onClick={() => begin("new")}
-          >
-            Draw region
-          </button>
-          <button
-            disabled={!regions.length}
-            onClick={() => travel([draft.entry])}
-          >
-            Preview as player
-          </button>
-          {!regions.length ? (
+          {regions.length > 0 && (
+            <button onClick={() => travel([draft.entry])}>
+              Preview as player
+            </button>
+          )}
+          {!regions.length && (
             <p>
-              Draw a region to enable fog. Everything outside revealed regions
-              stays hidden.
-            </p>
-          ) : (
-            <p>
-              Bright areas are visible on arrival at the opening scene. Dim
-              areas start hidden.
+              Choose New region above the map to draw an area. Everything
+              outside revealed regions stays hidden.
             </p>
           )}
           {regions.length > 0 && (
             <label>
-              Region
+              Selected region
               <select
                 value={index}
-                onChange={(e) => pick(Number(e.target.value))}
+                onChange={(e) => selectRegion(Number(e.target.value))}
               >
                 {regions.map((r, i) => (
                   <option key={i} value={i}>
@@ -276,6 +328,11 @@ export function useFogEditor(
                   onChange={(e) => update({ name: e.target.value })}
                 />
               </label>
+              <p>
+                {fog.visible[index]
+                  ? "Bright · Visible at the start"
+                  : "Dim · Hidden at the start"}
+              </p>
               <label>
                 Reveal
                 <select
@@ -334,5 +391,16 @@ export function useFogEditor(
       )}
     </div>
   );
-  return { active, toggle, add, layer, handles, panel, drawing, preview };
+  return {
+    active,
+    toggle,
+    add,
+    layer,
+    handles,
+    panel,
+    drawing,
+    preview,
+    index,
+    newRegion: () => begin("new"),
+  };
 }

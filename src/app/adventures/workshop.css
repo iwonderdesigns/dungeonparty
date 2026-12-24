@@ -142,6 +142,7 @@
   border-radius: 6px;
   resize: vertical;
 }
+.work .piece-panel button.delete-selection { color: #ffabb6; border-color: #ac6377; }
 .piece-actions { display: flex; gap: 5px; flex-wrap: wrap }
 .work .atlas :is(.piece-panel,.map-options) .map-action,
 .work .story-tools .map-action {
@@ -376,10 +377,28 @@ label > .editor-dropdown { margin-top: 6px }
 .story-atlas {
   position: relative;
   transform-origin: top left;
-  background: url("./valley.svg") repeat, #e9d5a0;
+  background-color: #e9d5a0;
   box-shadow: inset 0 0 36px #80502566;
 }
+.story-atlas[data-background="default"] { background-image: url("./valley.svg"); }
+.story-atlas[data-background="placeholder"] {
+  background: conic-gradient(#d3d1d6 25%, #e4e2e6 0 50%, #d3d1d6 0 75%, #e4e2e6 0) 0 0 / 32px 32px;
+}
 .story-atlas svg { position:absolute; pointer-events:none; }
+.story-route-tip {
+  max-width: min(300px, calc(100vw - 16px));
+  overflow-wrap: anywhere;
+  padding: 9px 12px;
+  box-shadow: 0 3px 10px #15142755;
+}
+.story-route-tip strong { display: block; color: #ffcf79; margin-bottom: 2px; }
+.story-route { color: #672e22; cursor: pointer; }
+.story-route:is(:hover, :focus-visible, [aria-pressed=true]) .story-route-line {
+  stroke-dasharray: none;
+  stroke-width: 4px;
+  filter: drop-shadow(0 0 2px #fff6ce);
+}
+.story-route[aria-pressed=true] { color: #006055; }
 .work .story-atlas-pin {
   position:absolute; transform: translate(-50%, -50%);
   margin:0; width:140px; height:56px; padding:4px 8px;
@@ -481,6 +500,24 @@ label > .editor-dropdown { margin-top: 6px }
 .work .fog-tools .fog-scene input { width:17px; height:17px; flex:none; accent-color:#8ee3cc; }
 .work .fog-tools fieldset { max-height:180px; overflow:auto; padding:8px; border:1px solid #71658c; }
 .work .fog-tools button { padding:7px 10px; font-size:14px; }
+.story-atlas .fog-region { pointer-events: all; cursor: pointer; }
+.story-atlas .fog-region:hover { fill: #ffce7926; }
+.work button.fog-number {
+  position: absolute;
+  margin: 0;
+  padding: 0;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 2px solid #ffce79;
+  background: #242239;
+  color: #fff1d2;
+  font: bold 14px system-ui;
+  box-shadow: 0 1px 4px #15142788;
+}
+.work button.fog-number[aria-pressed=true] { color: #242239; background: #ffce79; border-color: #242239; }
+.work button.fog-number:disabled { pointer-events: none; }
+.work button.fog-number:is(:hover, :focus-visible) { outline: 3px solid #8ee3cc; }
 .work button.fog-vertex {
   position: absolute;
   margin: 0;

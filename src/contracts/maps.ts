@@ -39,6 +39,7 @@ export const sprites = [
   "Flowers",
   "Footbridge",
   "Door",
+  "DoubleDoor",
   "SmallTable",
   "MediumTable",
   "LargeTable",
@@ -55,19 +56,28 @@ export const sprites = [
 const coord = z.int().min(0).max(59);
 const point = { x: coord, y: coord };
 const size = z.int().min(1).max(60);
-const glyph = z.strictObject({
-  ...point,
-  id: z.string().regex(/^g[a-zA-Z0-9_-]{1,60}$/),
-  sprite: z.enum(sprites),
-  name: z.string().max(90),
-  description: z.string().max(500),
-  notes: z.string().max(500),
-  hidden: z.boolean(),
-  movable: z.boolean(),
-  w: size,
-  h: size,
-  rotation: z.int().min(0).max(3),
-});
+const glyph = z
+  .strictObject({
+    ...point,
+    id: z.string().regex(/^g[a-zA-Z0-9_-]{1,60}$/),
+    sprite: z.enum(sprites),
+    name: z.string().max(90),
+    description: z.string().max(500),
+    notes: z.string().max(500),
+    hidden: z.boolean(),
+    movable: z.boolean(),
+    w: size,
+    h: size,
+    rotation: z.int().min(0).max(3),
+  })
+  .refine(
+    (piece) =>
+      piece.sprite !== "DoubleDoor" ||
+      (piece.rotation % 2
+        ? piece.w === 1 && piece.h === 2
+        : piece.w === 2 && piece.h === 1),
+    "Double doors must span two squares along their orientation",
+  );
 const dimension = size.min(5);
 const layer = z.array(z.string().regex(/^[0-6]{5,60}$/)).max(60);
 export const sceneMap = z
@@ -122,7 +132,7 @@ export function glyphAt(
   x: number,
   y: number,
   id: string,
-  w = 1,
+  w = sprite === "DoubleDoor" ? 2 : 1,
   h = 1,
 ): Glyph {
   return {
@@ -301,6 +311,7 @@ function village(): Board {
 
 export const furnishings = {
   Door: ["door", 1, 1],
+  DoubleDoor: ["double-door", 2, 1],
   Chest: ["chest", 2, 1],
   SmallTable: ["small-table", 1, 1],
   MediumTable: ["medium-table", 2, 2],
@@ -390,4 +401,51 @@ export function overlapsHero(
         p.y < candidate.y + candidate.h,
     )
   );
+}
+
+// Authoring policy only. Saved footprints, including custom sizes in old maps,
+// stay authoritative for movement, rotation and hit testing.
+export function itemSizing(sprite: Glyph["sprite"]) {
+  switch (sprite) {
+    case "Chair":
+    case "WoodChair":
+    case "PlushChair":
+    case "Door":
+    case "DoubleDoor":
+    case "Chest":
+    case "Bed":
+    case "Plant":
+    case "Well":
+    case "Lamp":
+    case "Barrel":
+    case "Crate":
+    case "Bell":
+    case "Wheel":
+    case "Flag":
+      return "fixed";
+    case "Table":
+    case "MediumTable":
+    case "SmallBench":
+    case "MediumBench":
+    case "LargeBench":
+    case "Footbridge":
+      return "extend";
+    default:
+      return "proportional";
+  }
+}
+
+export function resizedFootprint(
+  piece: Pick<Glyph, "sprite" | "rotation">,
+  axis: "w" | "h",
+  value: number,
+) {
+  const sizing = itemSizing(piece.sprite);
+  if (sizing === "fixed" || !Number.isInteger(value) || value < 1) return;
+  if (sizing === "extend") return { [axis]: value };
+  const [width, height] = footprint(piece.sprite);
+  const ratio = piece.rotation % 2 ? height / width : width / height;
+  return axis === "w"
+    ? { w: value, h: Math.max(1, Math.round(value / ratio)) }
+    : { w: Math.max(1, Math.round(value * ratio)), h: value };
 }

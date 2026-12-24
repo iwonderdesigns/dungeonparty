@@ -1,4 +1,5 @@
 "use client";
+import { MarkdownField } from "../markdown-field";
 import StoryMap from "./story-map";
 import { Dropdown } from "./dropdown";
 import { TabControl } from "../tab-control";
@@ -112,10 +113,11 @@ export default function Editor({
         commit();
       },
     };
+    if (long) return <MarkdownField label={label} {...props} />;
     return (
       <label>
         {label}
-        {long ? <textarea rows={4} {...props} /> : <input {...props} />}
+        <input {...props} />
       </label>
     );
   }
@@ -178,31 +180,31 @@ export default function Editor({
       </>
     );
   }
+  function routeEditor(s: SceneDraft, n: number, close?: () => void) {
+    const e = s.exits[n];
+    return (
+      <article key={n}>
+        {field("Route label", e.label, (v) => (e.label = v))}
+        {pick("Destination", e.to, (v) => (e.to = v), scenes, "Choose scene")}
+        {pick("Requires", e.when, (v) => (e.when = v))}
+        <button
+          onClick={() => {
+            s.exits.splice(n, 1);
+            close?.();
+            commit();
+          }}
+        >
+          Remove route
+        </button>
+      </article>
+    );
+  }
   function routeFields(s: SceneDraft) {
     return (
       <>
         <h2>Routes</h2>
-        {s.exits.map((e, n) => (
-          <article key={n}>
-            {field("Route label", e.label, (v) => (e.label = v))}
-            {pick(
-              "Destination",
-              e.to,
-              (v) => (e.to = v),
-              scenes,
-              "Choose scene",
-            )}
-            {pick("Requires", e.when, (v) => (e.when = v))}
-            <button
-              onClick={() => {
-                s.exits.splice(n, 1);
-                commit();
-              }}
-            >
-              Remove route
-            </button>
-          </article>
-        ))}
+        {s.exits.map((_, n) => routeEditor(s, n))}
+
         <button
           onClick={() => {
             s.exits.push({ label: "", to: "", when: "" });
@@ -420,6 +422,7 @@ export default function Editor({
               select={select}
               draft={d}
               reached={reached}
+              routeEditor={routeEditor}
               inspector={(scene) => (
                 <>
                   {sceneFields(scene)}

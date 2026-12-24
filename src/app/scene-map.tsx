@@ -1,4 +1,5 @@
 "use client";
+import { MarkdownField } from "./markdown-field";
 import { Dropdown } from "./adventures/dropdown";
 import { ArrowsOutCardinalIcon } from "@phosphor-icons/react/dist/csr/ArrowsOutCardinal";
 import { EyeIcon } from "@phosphor-icons/react/dist/csr/Eye";
@@ -44,6 +45,8 @@ import { Art, column, FloorTile, StructureTile, SpriteArt } from "./map-art";
 import {
   turnPiece,
   footprint,
+  itemSizing,
+  resizedFootprint,
   spriteLabel,
   eraseStroke,
   layout,
@@ -88,6 +91,7 @@ const featured = [
   "House",
   "Footbridge",
   "Door",
+  "DoubleDoor",
   "Chest",
   "MediumTable",
   "WoodChair",
@@ -110,7 +114,7 @@ function Palette({
         return (
           <button
             key={item}
-            title={spriteLabel(item) + " · " + w + " × " + h}
+            title={`${spriteLabel(item)} · ${w} × ${h} · ${itemSizing(item) === "fixed" ? "Fixed size" : "Resizable"}`}
             aria-pressed={active === item}
             onClick={() => onPick(item)}
           >
@@ -133,6 +137,8 @@ const obviousDetails: Record<Glyph["sprite"], string> = {
   Boat: "Curved sides rise above the water on either side of a narrow hull.",
   Flowers: "Small blossoms cluster together among the green leaves.",
   Footbridge: "Rows of planks form a narrow crossing between the banks.",
+  DoubleDoor:
+    "Two heavy wooden doors meet beneath a stone lintel. A brass ring hangs on each side of the seam.",
   Door: "A narrow gap traces the edge of the door where it meets the frame.",
   SmallTable: "A compact tabletop with room for a plate and a cup.",
   MediumTable: "A square tabletop with space to sit on each side.",
@@ -248,7 +254,7 @@ export function SceneMap({
       )
     : [];
   const [tool, setTool] = useState("Select"),
-    [selected, setSelected] = useState(""),
+    [selection, setSelection] = useState<string[]>([]),
     [tiles, setTiles] = useState({ ground: 0, build: 1 }),
     [layer, setLayer] = useState<"ground" | "build">("ground"),
     [sprite, setSprite] = useState<Glyph["sprite"]>("Chest"),
@@ -267,12 +273,14 @@ export function SceneMap({
   const { scroll, zoom, setZoom, space } = useMapNavigation();
   const [panning, setPanning] = useState(false);
   const [ghost, setGhost] = useState<{ id: string; x: number; y: number }>();
+  const [boxStart, setBoxStart] = useState<Cell>();
   const stroke = useRef<
     | {
         start: Cell;
         last: Cell;
         points: Cell[];
         pan: boolean;
+        additive: boolean;
         piece?: { id: string; offset: Cell };
         left: number;
         top: number;
@@ -284,6 +292,7 @@ export function SceneMap({
     setPanning(false);
     setTrail([]);
     setGhost(undefined);
+    setBoxStart(undefined);
   }
   useEffect(() => {
     window.addEventListener("blur", cancelStroke);
@@ -302,8 +311,52 @@ export function SceneMap({
     : map.pieces;
   const [hint, setHint] = useState<{ id: string; anchor: DOMRect }>();
   const hinted = hint && pieces.find((v) => v.id === hint.id);
-  const p = pieces.find((v) => v.id === selected);
+  const byId = new Map(pieces.map((v) => [v.id, v]));
+  const selectedIds = selection.filter((id) => byId.has(id));
+  const selected = selectedIds[0];
+  const group = editable && selectedIds.length > 1;
+  const p = byId.get(selected);
+  function setSelected(id: string) {
+    setSelection(id ? [id] : []);
+  }
+  function toggleItem(at: Cell) {
+    const item = hit(at);
+    if (!item) return;
+    setError("");
+    setSelection(
+      selectedIds.includes(item.id)
+        ? selectedIds.filter((id) => id !== item.id)
+        : [...selectedIds, item.id],
+    );
+    setHint(undefined);
+  }
+  function selectBox(start: Cell, end: Cell, additive: boolean) {
+    const left = Math.min(start[0], end[0]),
+      right = Math.max(start[0], end[0]);
+    const top = Math.min(start[1], end[1]),
+      bottom = Math.max(start[1], end[1]);
+    const next = new Set(additive ? selectedIds : []);
+    for (const v of board?.pieces ?? []) {
+      if (v.x <= right && v.x + v.w > left && v.y <= bottom && v.y + v.h > top)
+        next.add(v.id);
+    }
+    setError("");
+    setSelection([...next]);
+  }
+  // Preview and commit the same translation, anchored on the grabbed object.
+  function translated(origin: VisiblePiece, x: number, y: number) {
+    const members =
+      group && selectedIds.includes(origin.id)
+        ? selectedIds.map((id) => byId.get(id)!)
+        : [origin];
+    return members.map((v) => ({
+      ...v,
+      x: v.x + x - origin.x,
+      y: v.y + y - origin.y,
+    }));
+  }
   const hero = p?.id.startsWith("hero");
+  const sizing = p && itemSizing(p.sprite);
   function update(fn: (m: Board) => void) {
     if (!board || !save) return;
     const m = structuredClone(board);
@@ -317,6 +370,16 @@ export function SceneMap({
     setError("");
     save(m);
   }
+  function deleteSelection() {
+    if (!editable || !p || hero || stroke.current) return;
+    const remove = new Set(selectedIds);
+    update((m) => {
+      m.pieces = m.pieces.filter((item) => !remove.has(item.id));
+    });
+    setSelection([]);
+    setHint(undefined);
+    setMove(false);
+  }
   function change(patch: Partial<Glyph>) {
     update((m) =>
       Object.assign(
@@ -326,11 +389,16 @@ export function SceneMap({
     );
   }
   function place(id: string, [x, y]: Cell) {
-    const v = pieces.find((a) => a.id === id);
+    const v = byId.get(id);
     if (!v || (!editable && !act)) return;
     if (!editable && !v.movable) return setError("This piece is fixed.");
-    if (!fits(map, { ...v, x, y }))
-      return setError("That piece extends beyond the grid.");
+    const moved = translated(v, x, y);
+    if (moved.some((item) => !fits(map, item)))
+      return setError(
+        moved.length > 1
+          ? "Keep the entire group inside the grid."
+          : "That piece extends beyond the grid.",
+      );
     if (!editable && overlapsHero(pieces, { ...v, x, y }))
       return setError("That square is occupied. Choose an empty square.");
     setMove(false);
@@ -338,11 +406,16 @@ export function SceneMap({
     if (editable)
       update((m) => {
         if (id.startsWith("hero")) m.starts[Number(id.slice(4))] = { x, y };
-        else
-          Object.assign(
-            m.pieces.find((v) => v.id === id)!,
-            { x, y },
-          );
+        else {
+          const targets = new Map(moved.map((item) => [item.id, item]));
+          for (const item of m.pieces) {
+            const target = targets.get(item.id);
+            if (target) {
+              item.x = target.x;
+              item.y = target.y;
+            }
+          }
+        }
       });
     else act?.({ type: "moveMapPiece", piece: id, x, y });
   }
@@ -358,6 +431,7 @@ export function SceneMap({
     if (mine && !hit(at)) return place(mine.id, at);
     if (!editable || tool === "Select") {
       const item = hit(at);
+      if (editable) setError("");
       setSelected(item?.id ?? "");
       const target =
         item &&
@@ -385,7 +459,6 @@ export function SceneMap({
       v.name = spriteLabel(sprite);
       update((m) => m.pieces.push(v));
       setSelected(v.id);
-      setTool("Select");
       return;
     }
     if (tool === "Party") {
@@ -451,6 +524,7 @@ export function SceneMap({
   }
   function choose(k: string) {
     setLibraryOpen(false);
+    setError("");
     setTool(k);
     setMove(false);
     setSelected("");
@@ -464,8 +538,10 @@ export function SceneMap({
   function pickObject(item: Sprite) {
     setSprite(item);
     choose("Glyph");
+    scroll.current?.querySelector("svg")?.focus({ preventScroll: true });
   }
-  const canRotate = !player && p && !hero && (editable || (!!act && p.movable));
+  const canRotate =
+    !group && !player && p && !hero && (editable || (!!act && p.movable));
   function rotate(direction: 1 | -1) {
     if (!canRotate || !p) return;
     const next = turnPiece(map, p, direction);
@@ -496,19 +572,21 @@ export function SceneMap({
       </>
     ) : null;
   const erasing = editable && tool === "Erase";
-  const original = ghost && pieces.find((v) => v.id === ghost.id);
-  const previewPiece =
-    original && ghost ? { ...original, ...ghost } : undefined;
+  const original = ghost && byId.get(ghost.id);
+  const preview =
+    original && ghost ? translated(original, ghost.x, ghost.y) : [];
+  const previewById = new Map(preview.map((item) => [item.id, item]));
+  const previewPiece = ghost && previewById.get(ghost.id);
   const occupied =
     !editable && previewPiece && overlapsHero(pieces, previewPiece);
-  const dropAllowed = previewPiece && fits(map, previewPiece) && !occupied;
+  const dropAllowed = preview.every((v) => fits(map, v)) && !occupied;
   const drawing =
     erasing && trail.length
       ? eraseStroke(board, trail)
       : {
           ...map,
           pieces: previewPiece
-            ? [...pieces.filter((v) => v.id !== previewPiece.id), previewPiece]
+            ? [...pieces.filter((v) => !previewById.has(v.id)), ...preview]
             : pieces,
         };
   const selecting = tool === "Select" && !move;
@@ -544,6 +622,16 @@ export function SceneMap({
           }
           if (libraryOpen) {
             setLibraryOpen(false);
+            return;
+          }
+          if (tool === "Glyph") {
+            setTool("Select");
+            return;
+          }
+          if (group) {
+            if (move) setMove(false);
+            else setSelected("");
+            setError("");
             return;
           }
           setFull(false);
@@ -599,7 +687,10 @@ export function SceneMap({
         <div className="map-stage">
           {previewPiece && (
             <div className="dock map-drop" data-valid={dropAllowed}>
-              {previewPiece.name} ·{" "}
+              {preview.length > 1
+                ? `${preview.length} items`
+                : previewPiece.name}{" "}
+              ·{" "}
               {dropAllowed
                 ? address([previewPiece.x, previewPiece.y])
                 : occupied
@@ -730,9 +821,11 @@ export function SceneMap({
                   {panMode
                     ? "Pan · drag map"
                     : tool === "Select"
-                      ? "Select · drag to move"
+                      ? group
+                        ? `${selectedIds.length} items · drag to move`
+                        : "Select · drag to move"
                       : tool === "Glyph"
-                        ? "Place " + spriteLabel(sprite)
+                        ? `Place ${spriteLabel(sprite)} · Esc to stop`
                         : tool === "Erase"
                           ? "Erase all layers"
                           : tool}
@@ -829,7 +922,7 @@ export function SceneMap({
             <svg
               role="application"
               data-selecting={selecting && !panMode}
-              aria-label="Scene grid. Arrow keys move the cursor. Enter selects or applies the tool. Hold Space and drag to pan. Control or Command and wheel zooms."
+              aria-label="Scene grid. Arrow keys move the cursor. Enter selects or applies the tool. Shift+Enter toggles an item in editor Select mode. Hold Space and drag to pan. Control or Command and wheel zooms."
               tabIndex={0}
               shapeRendering="crispEdges"
               style={{
@@ -846,8 +939,23 @@ export function SceneMap({
               }}
               viewBox={"0 0 " + map.width * 16 + " " + map.height * 16}
               onKeyDown={(e) => {
+                if (
+                  editable &&
+                  selecting &&
+                  !libraryOpen &&
+                  !panMode &&
+                  (e.key === "Delete" || e.key === "Backspace")
+                ) {
+                  e.preventDefault();
+                  if (!e.repeat) deleteSelection();
+                  return;
+                }
                 if (e.key === "Enter") {
                   e.preventDefault();
+                  if (editable && selecting && e.shiftKey) {
+                    toggleItem(cursor);
+                    return;
+                  }
                   if (tool === "Rectangle") {
                     if (!anchor) {
                       setAnchor(cursor);
@@ -897,6 +1005,10 @@ export function SceneMap({
                 const canDrag = target && (editable || (act && target.movable));
                 stroke.current = {
                   pan: panMode,
+                  additive:
+                    editable &&
+                    selecting &&
+                    (e.shiftKey || e.ctrlKey || e.metaKey),
                   start,
                   last: start,
                   points: [start],
@@ -952,6 +1064,12 @@ export function SceneMap({
                   return;
                 }
                 if (!inside(map, at)) return;
+                if (editable && selecting) {
+                  setBoxStart(drag.start);
+                  drag.last = at;
+                  setCursor(at);
+                  return;
+                }
                 drag.points.push(...cells(drag.last, at, false));
                 drag.last = at;
                 setCursor(at);
@@ -983,8 +1101,21 @@ export function SceneMap({
                 if (!inside(map, at) || tool === "Pan") return;
                 if (drag.piece && address(at) !== address(drag.start)) {
                   const { id, offset } = drag.piece;
-                  setSelected(id);
+                  if (!selectedIds.includes(id)) setSelected(id);
                   place(id, [at[0] - offset[0], at[1] - offset[1]]);
+                  return;
+                }
+                if (
+                  editable &&
+                  selecting &&
+                  !drag.piece &&
+                  address(at) !== address(drag.start)
+                ) {
+                  selectBox(drag.start, at, drag.additive);
+                  return;
+                }
+                if (drag.additive) {
+                  toggleItem(at);
                   return;
                 }
                 apply(
@@ -1000,24 +1131,39 @@ export function SceneMap({
                 animateHeroes={!board && !previewPiece}
                 grid={grid}
                 coords={coords}
-                selected={previewPiece ? undefined : selected}
+                selected={previewPiece ? undefined : new Set(selectedIds)}
                 hoverLabels={!selecting && !board}
                 cursor={previewPiece || panMode ? undefined : cursor}
               />
-              {previewPiece && (
+              {boxStart && (
                 <rect
+                  pointerEvents="none"
+                  x={Math.min(boxStart[0], cursor[0]) * 16}
+                  y={Math.min(boxStart[1], cursor[1]) * 16}
+                  width={(Math.abs(boxStart[0] - cursor[0]) + 1) * 16}
+                  height={(Math.abs(boxStart[1] - cursor[1]) + 1) * 16}
+                  fill="#64f5b52b"
+                  stroke="#60ffbb"
+                  strokeDasharray="5 3"
+                  strokeWidth="2"
+                  vectorEffect="non-scaling-stroke"
+                />
+              )}
+              {preview.map((item) => (
+                <rect
+                  key={item.id}
                   data-drop-preview=""
                   pointerEvents="none"
-                  x={previewPiece.x * 16}
-                  y={previewPiece.y * 16}
-                  width={previewPiece.w * 16}
-                  height={previewPiece.h * 16}
+                  x={item.x * 16}
+                  y={item.y * 16}
+                  width={item.w * 16}
+                  height={item.h * 16}
                   fill={dropAllowed ? "#64f5b528" : "#fa536e50"}
                   stroke={dropAllowed ? "#60ffbb" : "#ff4d66"}
                   strokeWidth="3"
                   vectorEffect="non-scaling-stroke"
                 />
-              )}
+              ))}
               {selecting &&
                 !panMode &&
                 !ghost &&
@@ -1138,14 +1284,15 @@ export function SceneMap({
               {
                 {
                   Select:
-                    "Hover to highlight a whole object. Drag to move or select to edit.",
+                    "Shift-click items or drag a box from an empty square to select several. Drag any selected item to move them together.",
                   Brush: "Drag to paint a trail of tiles.",
                   Rectangle: "Drag from one corner to the opposite corner.",
                   Fill: "Replace connected tiles of the same kind.",
                   Erase:
                     "Drag to remove all objects and structures you touch and restore grass. Undo restores the whole stroke.",
                   Party: "Place the starting squares for the party.",
-                  Glyph: "Choose a glyph and tap its top-left square.",
+                  Glyph:
+                    "Tap each square to place another copy. Choose Select or press Escape to stop.",
                   Pan: "Drag to pan the zoomed map.",
                 }[tool]
               }
@@ -1194,7 +1341,32 @@ export function SceneMap({
             </p>
           )}
           {!mine && error && <p role="alert">{error}</p>}
-          {p && (
+          {group && p && (
+            <div className="inspector">
+              <strong role="status">{selectedIds.length} items selected</strong>
+              <p className="map-hint">
+                {move
+                  ? `Choose the new top-left square for ${p.name} at ${address([p.x, p.y])}. The other items move with it.`
+                  : "Drag any selected item to move the group. Shift-click to add or remove items."}
+              </p>
+              <button
+                aria-pressed={move}
+                onClick={() => {
+                  setMove(!move);
+                  scroll.current
+                    ?.querySelector("svg")
+                    ?.focus({ preventScroll: true });
+                }}
+              >
+                {move ? "Cancel move" : "Move group"}
+              </button>
+              <button onClick={() => choose("Select")}>Clear selection</button>
+              <button className="delete-selection" onClick={deleteSelection}>
+                Delete {selectedIds.length} items
+              </button>
+            </div>
+          )}
+          {!group && p && (
             <div className="inspector">
               <strong>
                 {p.name} · {address([p.x, p.y])} · {p.w} × {p.h}
@@ -1261,15 +1433,7 @@ export function SceneMap({
                       <IconButton
                         label="Delete glyph"
                         info="Delete item"
-                        onClick={() => {
-                          update(
-                            (m) =>
-                              (m.pieces = m.pieces.filter(
-                                (v) => v.id !== selected,
-                              )),
-                          );
-                          setSelected("");
-                        }}
+                        onClick={deleteSelection}
                       >
                         <TrashIcon />
                       </IconButton>
@@ -1314,46 +1478,50 @@ export function SceneMap({
                       onChange={(e) => change({ name: e.target.value })}
                     />
                   </label>
-                  <label>
-                    Description <small>Players</small>
-                    <textarea
-                      rows={3}
-                      maxLength={500}
-                      value={p.description}
-                      onChange={(e) => change({ description: e.target.value })}
-                    />
-                  </label>
-                  <label>
-                    GM notes <small>Private</small>
-                    <textarea
-                      rows={3}
-                      maxLength={500}
-                      value={p.notes}
-                      onChange={(e) => change({ notes: e.target.value })}
-                    />
-                  </label>
                   <div className="atlas-tools">
-                    {p.sprite === "Door" ? (
-                      <small>Door · 1 × 1</small>
-                    ) : (
+                    <small>
+                      {sizing === "fixed"
+                        ? `Fixed size · ${p.w} × ${p.h}`
+                        : sizing === "extend"
+                          ? "Resizable · Independent width and height"
+                          : "Resizable · Proportional"}
+                    </small>
+                    {sizing !== "fixed" &&
                       (["w", "h"] as const).map((k) => (
                         <label key={k}>
                           {k === "w" ? "Width" : "Height"}
                           <input
                             type="number"
                             min={1}
-                            max={60}
+                            max={k === "w" ? map.width - p.x : map.height - p.y}
                             value={p[k]}
                             onChange={(e) => {
-                              const n = +e.target.value;
-                              if (Number.isInteger(n) && n > 0)
-                                change({ [k]: n });
+                              const size = resizedFootprint(
+                                p,
+                                k,
+                                e.target.valueAsNumber,
+                              );
+                              if (size) change(size);
                             }}
                           />
                         </label>
-                      ))
-                    )}
+                      ))}
                   </div>
+                  <MarkdownField
+                    label="Description · Players"
+                    rows={3}
+                    maxLength={500}
+                    value={p.description}
+                    onChange={(e) => change({ description: e.target.value })}
+                  />
+
+                  <MarkdownField
+                    label="GM notes · Private"
+                    rows={3}
+                    maxLength={500}
+                    value={p.notes ?? ""}
+                    onChange={(e) => change({ notes: e.target.value })}
+                  />
                 </>
               ) : (
                 <>

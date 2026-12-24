@@ -47,7 +47,11 @@ export function useStoryBackground(
     });
     return () => {
       cancelled = true;
-      if (url) URL.revokeObjectURL(url);
+      // Undo can request this ID again after its object URL has been revoked.
+      if (url) {
+        URL.revokeObjectURL(url);
+        setArt(undefined);
+      }
     };
   }, [id, request]);
   async function upload(file: File) {

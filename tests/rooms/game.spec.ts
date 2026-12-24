@@ -480,11 +480,22 @@ test("workshop publishes once, restores and revokes staff access", async ({
     await editor
       .getByLabel("Title", { exact: true })
       .fill("Private lighthouse");
+    const intro = editor.getByRole("textbox", { name: /^Introduction/ });
+    await intro.fill("Wind rises");
+    await intro.selectText();
+    await editor.getByRole("button", { name: /^Expand Introduction/ }).click();
+    const expanded = editor.locator("dialog:modal");
+    await expanded.getByRole("button", { name: "Bold" }).click();
+    await expect(expanded.locator(".md-strong")).toHaveText("**Wind rises**");
+    await intro.press("Escape");
+    await expect(expanded).toHaveCount(0);
+    await expect(intro).toHaveValue("**Wind rises**");
     await expect(editor.getByText("✓ Saved")).toBeVisible();
     await editor.reload();
     await expect(editor.getByLabel("Title", { exact: true })).toHaveValue(
       "Private lighthouse",
     );
+    await expect(intro).toHaveValue("**Wind rises**");
     await editor.getByRole("tab", { name: "Story Map" }).click();
     const atlas = editor.locator(".story-atlas");
     expect(
@@ -519,10 +530,28 @@ test("workshop publishes once, restores and revokes staff access", async ({
     await pins.first().press("ArrowRight");
     await expect(editor.getByText("✓ Saved")).toBeVisible();
     await editor.reload();
-    await editor.getByRole("tab", { name: "Story Map" }).click();
+    let releaseBackground!: () => void;
+    const pendingBackground = new Promise<void>((resolve) => {
+      releaseBackground = resolve;
+    });
+    await editor.route(
+      "**/api/v1/story-background/*/*",
+      async (route) => {
+        await pendingBackground;
+        await route.continue();
+      },
+      { times: 1 },
+    );
+    try {
+      await editor.getByRole("tab", { name: "Story Map" }).click();
+      await expect(atlas).toHaveCSS("background-image", /^conic-gradient/);
+    } finally {
+      releaseBackground();
+    }
     await expect(pins.first()).toHaveCSS("left", "122px");
     await expect(atlas).toHaveCSS("background-size", "1500px 800px");
     await click(editor, "Reset background");
+    await expect(atlas).toHaveCSS("background-image", /^url\(/);
     await expect(atlas).not.toHaveCSS("background-image", /blob:/);
     await editor.getByRole("button", { name: "Undo", exact: true }).click();
     await expect(atlas).toHaveCSS("background-size", "1500px 800px");
@@ -557,6 +586,86 @@ test("workshop publishes once, restores and revokes staff access", async ({
     await name.fill("Cliff path");
     await expect(pins.last()).toContainText("Cliff path");
     await click(editor, "Full editor");
+    await editor.getByRole("tab", { name: "Scene map", exact: true }).click();
+    const sceneGrid = editor.getByRole("application", { name: /Scene grid/ });
+    const objects = sceneGrid.locator("[data-piece]");
+    const originalCount = await objects.count();
+    await click(editor, "All objects");
+    await editor
+      .getByRole("group", { name: "Map objects" })
+      .getByRole("button", { name: "Door", exact: true })
+      .click();
+    await expect(sceneGrid).toBeFocused();
+    const size = (await sceneGrid.boundingBox())!;
+    for (const fraction of [0.4, 0.6]) {
+      await sceneGrid.click({
+        position: { x: size.width * fraction, y: size.height * 0.5 },
+      });
+      await expect(
+        editor.locator(".piece-panel .inspector strong").first(),
+      ).toContainText("Door");
+    }
+    await sceneGrid.press("Escape");
+    await expect(objects).toHaveCount(originalCount + 2);
+    const firstDoor = objects.nth(originalCount);
+    const secondDoor = objects.nth(originalCount + 1);
+    await firstDoor.click();
+    await secondDoor.click({ modifiers: ["Shift"] });
+    const countLabel = editor.getByText("2 items selected", { exact: true });
+    await expect(countLabel).toBeVisible();
+    const firstX = Number(await firstDoor.getAttribute("x"));
+    const secondX = Number(await secondDoor.getAttribute("x"));
+    const firstY = Number(await firstDoor.getAttribute("y"));
+    const dragCells = async (x: number, y: number, dx: number, dy: number) => {
+      const rect = (await sceneGrid.boundingBox())!;
+      const cell = rect.width / 20;
+      const startX = rect.x + (x + 0.5) * cell;
+      const startY = rect.y + (y + 0.5) * cell;
+      await editor.mouse.move(startX, startY);
+      await editor.mouse.down();
+      await editor.mouse.move(startX + dx * cell, startY + dy * cell, {
+        steps: 4,
+      });
+      await editor.mouse.up();
+    };
+    await dragCells(secondX / 16, firstY / 16, 1, -1);
+    await expect(firstDoor).toHaveAttribute("x", String(firstX + 16));
+    await expect(secondDoor).toHaveAttribute("x", String(secondX + 16));
+    await expect(firstDoor).toHaveAttribute("y", String(firstY - 16));
+    await expect(secondDoor).toHaveAttribute("y", String(firstY - 16));
+    await click(editor, "Undo map edit");
+    await expect(firstDoor).toHaveAttribute("x", String(firstX));
+    await expect(secondDoor).toHaveAttribute("x", String(secondX));
+    await sceneGrid.press("Escape");
+    await expect(countLabel).toBeHidden();
+    await dragCells(
+      firstX / 16 - 1,
+      firstY / 16 - 1,
+      (secondX - firstX) / 16 + 2,
+      2,
+    );
+    await expect(countLabel).toBeVisible();
+    await dragCells(firstX / 16, firstY / 16, 18 - firstX / 16, 0);
+    await expect(
+      editor.getByText("Keep the entire group inside the grid."),
+    ).toBeVisible();
+    await expect(firstDoor).toHaveAttribute("x", String(firstX));
+    await expect(secondDoor).toHaveAttribute("x", String(secondX));
+    await click(editor, "Delete 2 items");
+    await expect(objects).toHaveCount(originalCount);
+    await expect(countLabel).toBeHidden();
+    await click(editor, "Undo map edit");
+    await expect(objects).toHaveCount(originalCount + 2);
+    await firstDoor.click();
+    await secondDoor.click({ modifiers: ["Shift"] });
+    await sceneGrid.press("Backspace");
+    await expect(objects).toHaveCount(originalCount);
+    await click(editor, "Undo map edit");
+    await expect(objects).toHaveCount(originalCount + 2);
+    await click(editor, "Undo map edit");
+    await expect(objects).toHaveCount(originalCount + 1);
+    await click(editor, "Undo map edit");
+    await expect(objects).toHaveCount(originalCount);
     await click(editor, "Back to Story Map");
     await expect(name).toHaveValue("Cliff path");
     await editor.getByRole("tab", { name: "Items & Facts" }).click();
@@ -579,11 +688,59 @@ test("workshop publishes once, restores and revokes staff access", async ({
     await expect(editor.getByLabel("Route label").last()).toHaveValue(
       "Go to Cliff path",
     );
+    await pins.last().click();
+    await click(editor, "Connect route");
+    await pins.first().click();
+    const detail = editor.getByRole("complementary", {
+      name: "Selected route",
+    });
+    const outward = atlas.getByRole("button", {
+      name: /Route from The lighthouse to Cliff path/,
+    });
+    const back = atlas.getByRole("button", {
+      name: /Route from Cliff path to The lighthouse/,
+    });
+    for (const [arrow, label] of [
+      [outward, "Go to Cliff path"],
+      [back, "Go to The lighthouse"],
+    ] as const) {
+      const point = await arrow.locator(".story-route-line").evaluate((el) => {
+        const path = el as SVGPathElement;
+        const p = path.getPointAtLength(path.getTotalLength() * 0.6);
+        const screen = p.matrixTransform(path.getScreenCTM()!);
+        return { x: screen.x, y: screen.y };
+      });
+      await editor.mouse.move(point.x, point.y);
+      const hint = editor.getByRole("tooltip").filter({ hasText: label });
+      await expect(hint).toContainText("No requirements");
+      await editor.mouse.click(point.x, point.y);
+      await expect(hint).toBeHidden();
+      await expect(arrow).toHaveAttribute("aria-pressed", "true");
+      await expect(detail.getByLabel("Route label")).toHaveValue(label);
+    }
+    await editor.mouse.move(0, 0);
+    const beacon = atlas.getByRole("button", {
+      name: /Route from .*Light the beacon/,
+    });
+    await beacon.press("Tab");
+    await editor.keyboard.press("Shift+Tab");
+    const required = editor
+      .getByRole("tooltip")
+      .filter({ hasText: "Light the beacon" });
+    await expect(required).toContainText("Requires Spare lens");
+    await editor.keyboard.press("Escape");
+    await expect(required).toBeHidden();
+    await outward.press("Enter");
+    await detail.getByLabel("Route label").fill("Take the path");
+    await expect(outward).toHaveAccessibleName(/Take the path/);
+    await click(editor, "Undo");
+    await click(editor, "Undo");
     await click(editor, "Undo");
     await click(editor, "Undo");
     await click(editor, "Undo");
     await expect(pins).toHaveCount(3);
     await click(editor, "Fog of war");
+    await click(editor, "New region");
     for (const [x, y] of [
       [15, 15],
       [210, 15],
@@ -593,6 +750,37 @@ test("workshop publishes once, restores and revokes staff access", async ({
       await atlas.click({ position: { x, y } });
     await click(editor, "Finish region");
     await editor.getByLabel("Region name").fill("Harbour");
+    await click(editor, "New region");
+    for (const [x, y] of [
+      [215, 15],
+      [425, 15],
+      [425, 220],
+      [215, 220],
+    ])
+      await atlas.click({ position: { x, y } });
+    await click(editor, "Finish region");
+    const regionName = editor.getByLabel("Region name");
+    await regionName.fill("Docks");
+    await editor
+      .getByRole("combobox", { name: "Reveal" })
+      .selectOption("manual");
+    const numbers = atlas.locator(".fog-number");
+    await expect(numbers).toHaveText(["1", "2"]);
+    await expect(numbers.last()).toHaveAttribute("aria-pressed", "true");
+    await atlas.click({ position: { x: 112, y: 116 } });
+    await expect(regionName).toHaveValue("Harbour");
+    await expect(numbers.first()).toHaveAttribute("aria-pressed", "true");
+    await numbers.last().click();
+    await expect(regionName).toHaveValue("Docks");
+    await expect(editor.getByRole("combobox", { name: "Reveal" })).toHaveValue(
+      "manual",
+    );
+    await numbers.first().press("Enter");
+    await expect(regionName).toHaveValue("Harbour");
+    await atlas.click({ position: { x: 300, y: 95 } });
+    await expect(regionName).toHaveValue("Docks");
+    await click(editor, "Delete region");
+    await expect(regionName).toHaveValue("Harbour");
     const corners = atlas.locator(".fog-vertex");
     await click(editor, "Redraw");
     await expect(corners).toHaveCount(4);
@@ -602,6 +790,10 @@ test("workshop publishes once, restores and revokes staff access", async ({
     await expect(corners).toHaveCount(4);
     await click(editor, "Cancel");
     await click(editor, "Zoom out");
+    const initialCorner = await corners.nth(2).evaluate((el) => ({
+      x: parseFloat(el.style.left),
+      y: parseFloat(el.style.top),
+    }));
     const handleBox = (await corners.nth(2).boundingBox())!;
     const cx = handleBox.x + handleBox.width / 2,
       cy = handleBox.y + handleBox.height / 2;
@@ -609,14 +801,14 @@ test("workshop publishes once, restores and revokes staff access", async ({
     await editor.mouse.down();
     await editor.mouse.move(cx + 40, cy + 8, { steps: 5 });
     await editor.mouse.up();
-    await expect(corners.nth(2)).toHaveCSS("left", "260px");
-    await expect(corners.nth(2)).toHaveCSS("top", "230px");
+    await expect(corners.nth(2)).toHaveCSS("left", `${initialCorner.x + 50}px`);
+    await expect(corners.nth(2)).toHaveCSS("top", `${initialCorner.y + 10}px`);
     await click(editor, "Delete corner");
     await expect(corners).toHaveCount(3);
     await click(editor, "Undo edit");
     await click(editor, "Finish region");
     await click(editor, "Redraw");
-    await expect(corners.nth(2)).toHaveCSS("left", "260px");
+    await expect(corners.nth(2)).toHaveCSS("left", `${initialCorner.x + 50}px`);
     await click(editor, "Cancel");
     await expect(editor.getByLabel("Region name")).toHaveValue("Harbour");
     await click(editor, "Preview as player");

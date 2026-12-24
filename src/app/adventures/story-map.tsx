@@ -1,3 +1,4 @@
+import { StoryRoutes } from "./story-routes";
 import {
   useStoryBackground,
   type BackgroundRequest,
@@ -34,6 +35,7 @@ export default function StoryMap({
   select,
   reached,
   inspector,
+  routeEditor,
   commit,
   open,
 }: {
@@ -46,6 +48,11 @@ export default function StoryMap({
   selected: string;
   select: (id: string) => void;
   reached: Set<string>;
+  routeEditor: (
+    scene: SceneDraft,
+    index: number,
+    close: () => void,
+  ) => ReactNode;
   inspector: (scene: SceneDraft) => ReactNode;
   commit: () => void;
   open: (id: string) => void;
@@ -74,6 +81,13 @@ export default function StoryMap({
     scenes.find((s) => s.id === selected) ??
     scenes.find((s) => s.id === draft.entry) ??
     scenes[0];
+  const [exitIndex, setExitIndex] = useState<number>();
+  const activeExit =
+    exitIndex === undefined ? undefined : current.exits[exitIndex];
+  function selectScene(id: string) {
+    setExitIndex(undefined);
+    select(id);
+  }
   const { scroll, zoom, setZoom, space } = useMapNavigation(0.05, 4);
   const fog = useFogEditor(draft, current.id, zoom, changeRegions);
   const pan = useRef<
@@ -123,7 +137,7 @@ export default function StoryMap({
     for (const other of scenes) other.storyPosition ??= points.get(other.id);
     if (!scenes.includes(s)) scenes.push(s);
     s.storyPosition = p;
-    select(s.id);
+    selectScene(s.id);
     setMode("select");
     commit();
   }
@@ -138,12 +152,12 @@ export default function StoryMap({
       when: "",
     });
     warn("");
-    select(source.id);
+    selectScene(source.id);
     commit();
   }
   function choose(s: SceneDraft) {
     if (mode === "connect") connect(current, s);
-    else select(s.id);
+    else selectScene(s.id);
     setMode("select");
   }
   function routeTarget(x: number, y: number, source: string) {
@@ -205,10 +219,22 @@ export default function StoryMap({
       <div role="group" aria-label="Story map tools" className="story-tools">
         {!fog.drawing && !fog.preview && (
           <>
-            <IconButton label="Undo" onClick={undo}>
+            <IconButton
+              label="Undo"
+              onClick={() => {
+                setExitIndex(undefined);
+                undo();
+              }}
+            >
               <ArrowUUpLeftIcon />
             </IconButton>
-            <IconButton label="Redo" onClick={redo}>
+            <IconButton
+              label="Redo"
+              onClick={() => {
+                setExitIndex(undefined);
+                redo();
+              }}
+            >
               <ArrowUUpRightIcon />
             </IconButton>
             <span className="tool-divider" aria-hidden="true" />
@@ -221,7 +247,10 @@ export default function StoryMap({
               info="Place scene · Choose a spot on the map"
               aria-pressed={mode === "place"}
               disabled={scenes.length >= 100}
-              onClick={() => setMode(mode === "place" ? "select" : "place")}
+              onClick={() => {
+                setExitIndex(undefined);
+                setMode(mode === "place" ? "select" : "place");
+              }}
             >
               <MapPinPlusIcon />
             </IconButton>
@@ -230,7 +259,10 @@ export default function StoryMap({
               info="Connect route · Select a destination"
               aria-pressed={mode === "connect"}
               disabled={current.ending || current.exits.length >= 100}
-              onClick={() => setMode(mode === "connect" ? "select" : "connect")}
+              onClick={() => {
+                setExitIndex(undefined);
+                setMode(mode === "connect" ? "select" : "connect");
+              }}
             >
               <PathIcon />
             </IconButton>
@@ -242,11 +274,21 @@ export default function StoryMap({
           onClick={() => {
             setMode("select");
             warn("");
+            setExitIndex(undefined);
             fog.toggle();
           }}
         >
           Fog of war
         </button>
+        {fog.active && !fog.preview && !fog.drawing && (
+          <button
+            className="gold"
+            disabled={(draft.regions?.length ?? 0) >= 100}
+            onClick={fog.newRegion}
+          >
+            New region
+          </button>
+        )}
         <IconButton
           label="Zoom out"
           disabled={zoom <= 0.05}
@@ -340,14 +382,18 @@ export default function StoryMap({
         )}
         <span role="status">
           {fog.active
-            ? fog.drawing
-              ? "Drag corners to adjust. Delete or Backspace removes a corner."
-              : "Space + drag to pan the map."
+            ? fog.preview
+              ? "Space + drag to pan the map."
+              : fog.drawing
+                ? "Click to add corners. Finish or cancel before switching regions."
+                : draft.regions?.length
+                  ? "Click a region or its number to edit it. Gold marks your selection."
+                  : "Choose New region to start drawing."
             : mode === "place"
               ? "Click open ground to add a scene."
               : mode === "connect"
                 ? "Choose a destination from " + current.name + "."
-                : "Drag a scene to move it or drag a handle to connect it."}
+                : "Select an arrow for route details. Drag a scene to move it or a handle to connect it."}
         </span>
       </div>
       {error && <p role="alert">{error}</p>}
@@ -393,6 +439,13 @@ export default function StoryMap({
             <div
               ref={canvas}
               className="story-atlas"
+              data-background={
+                draft.storyBackground
+                  ? art
+                    ? "custom"
+                    : "placeholder"
+                  : "default"
+              }
               style={{
                 width: `max(100cqw, ${width}px)`,
                 height: `max(100cqh, ${height}px)`,
@@ -419,52 +472,46 @@ export default function StoryMap({
                 place(scene, bound(point.x, point.y));
               }}
             >
-              <svg aria-hidden="true" width="100%" height="100%">
+              <svg
+                aria-hidden={fog.active || mode !== "select"}
+                width="100%"
+                height="100%"
+              >
                 <defs>
-                  <marker
-                    id="route-tip"
-                    viewBox="0 0 10 10"
-                    refX="9"
-                    refY="5"
-                    markerWidth="5"
-                    markerHeight="5"
-                    orient="auto"
-                  >
-                    <path fill="#672e22" d="M0 0L10 5L0 10Z" />
-                  </marker>
+                  {["route-tip", "selected-tip"].map((id) => (
+                    <marker
+                      key={id}
+                      id={id}
+                      viewBox="0 0 10 10"
+                      refX="9"
+                      refY="5"
+                      markerWidth="5"
+                      markerHeight="5"
+                      orient="auto"
+                    >
+                      <path
+                        fill={id === "selected-tip" ? "#006055" : "#672e22"}
+                        d="M0 0L10 5L0 10Z"
+                      />
+                    </marker>
+                  ))}
                 </defs>
-                {fog.active
-                  ? fog.layer
-                  : scenes.map((s) => {
-                      const a = points.get(s.id)!;
-                      return [...new Set(s.exits.map((e) => e.to))].map(
-                        (to) => {
-                          const b = points.get(to);
-                          if (!b) return null;
-                          const dx = b.x - a.x,
-                            dy = b.y - a.y;
-                          const scale = Math.max(
-                            Math.abs(dx) / 75,
-                            Math.abs(dy) / 32,
-                          );
-                          const path =
-                            scale > 1
-                              ? `M${a.x} ${a.y} L${b.x - dx / scale} ${b.y - dy / scale}`
-                              : `M${a.x - 25} ${a.y} c-95 85 110 85 60 32`;
-                          return (
-                            <path
-                              key={to}
-                              d={path}
-                              stroke="#672e22"
-                              strokeWidth="3"
-                              strokeDasharray="7 4"
-                              fill="none"
-                              markerEnd="url(#route-tip)"
-                            />
-                          );
-                        },
-                      );
-                    })}
+                {fog.active ? (
+                  fog.layer
+                ) : (
+                  <StoryRoutes
+                    draft={draft}
+                    points={points}
+                    active={activeExit}
+                    selectable={
+                      mode === "select" && !space && !route && !moving
+                    }
+                    onSelect={(source, index) => {
+                      select(source);
+                      setExitIndex(index);
+                    }}
+                  />
+                )}
                 {route && (
                   <line
                     x1={route.start.x}
@@ -492,7 +539,7 @@ export default function StoryMap({
                       data-linking={route?.source === s.id}
                       style={{ left: p.x, top: p.y }}
                       title={s.name}
-                      aria-pressed={s === current}
+                      aria-pressed={!activeExit && s === current}
                       onClick={(e) => {
                         if (!e.detail || !drag.current?.moved) choose(s);
                         drag.current = null;
@@ -584,11 +631,35 @@ export default function StoryMap({
         </div>
         <aside
           className="story-inspector"
-          aria-label={fog.active ? "Fog of war" : "Selected scene"}
-          key={current.id}
+          aria-label={
+            fog.active
+              ? "Fog of war"
+              : activeExit
+                ? "Selected route"
+                : "Selected scene"
+          }
+          key={
+            fog.active
+              ? `fog-${fog.index}-${fog.drawing ?? "view"}`
+              : current.id + ":" + (exitIndex ?? "scene")
+          }
         >
           {fog.active ? (
             fog.panel
+          ) : activeExit && exitIndex !== undefined ? (
+            <>
+              <div className="story-inspector-heading">
+                <strong>Route details</strong>
+                <button onClick={() => selectScene(current.id)}>
+                  View source
+                </button>
+              </div>
+              <p>
+                From {current.name || "Untitled"} · Scene{" "}
+                {scenes.indexOf(current) + 1}
+              </p>
+              {routeEditor(current, exitIndex, () => setExitIndex(undefined))}
+            </>
           ) : (
             <>
               <div className="story-inspector-heading">

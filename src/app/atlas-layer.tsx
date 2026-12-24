@@ -5,17 +5,18 @@ import { polygonPoints } from "../engine/fog";
 export function AtlasLayer({
   map,
   shade,
-  selected,
+  editor,
   vertices,
   thumbnail = false,
 }: {
   map: AtlasView;
   shade?: "player" | "gm";
-  selected?: number;
+  editor?: { selected?: number; select?: (index: number) => void };
   vertices?: Point[];
   thumbnail?: boolean;
 }) {
   const mask = useId();
+  const selected = editor?.selected;
   return (
     <>
       {shade && (
@@ -61,10 +62,20 @@ export function AtlasLayer({
                 i === selected ? "#ffce79" : r.visible ? "#80ffe0" : "#e3d9ff"
               }
               strokeWidth={i === selected ? 5 : 2}
-              strokeDasharray={r.visible ? undefined : "8 5"}
+              strokeDasharray={editor || r.visible ? undefined : "8 5"}
+              fillRule="evenodd"
+              className={editor?.select ? "fog-region" : undefined}
+              onClick={
+                editor?.select
+                  ? (e) => {
+                      e.stopPropagation();
+                      editor.select?.(i);
+                    }
+                  : undefined
+              }
               fill="none"
             />
-            {i !== selected && (
+            {!editor && (
               <>
                 <circle
                   cx={r.polygon[0].x}

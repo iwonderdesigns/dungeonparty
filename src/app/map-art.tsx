@@ -1,6 +1,9 @@
 import { useId } from "react";
 import {
   furnishings,
+  footprint,
+  itemSizing,
+  type VisiblePiece,
   sprites,
   structures,
   type MapView,
@@ -342,7 +345,7 @@ export function SpriteArt({ sprite }: { sprite: (typeof sprites)[number] }) {
         href={"/maps/" + file + ".png"}
         width="8"
         height="8"
-        preserveAspectRatio="none"
+        preserveAspectRatio="xMidYMid meet"
       />
     );
   const rows = atlas[sprites.indexOf(sprite)];
@@ -367,6 +370,122 @@ export function SpriteArt({ sprite }: { sprite: (typeof sprites)[number] }) {
     </>
   );
 }
+// Source pixels: width, height and the borders to keep at the four sides.
+// The repeating center avoids scaling wood grain, bolts or bridge posts.
+const slices: Record<
+  string,
+  readonly [number, number, number, number, number, number]
+> = {
+  "medium-table": [143, 144, 26, 26, 37, 46],
+  "small-bench": [144, 110, 48, 48, 28, 48],
+  "medium-bench": [144, 76, 34, 34, 20, 27],
+  "large-bench": [144, 42, 19, 19, 11, 15],
+  bridge: [192, 130, 34, 34, 40, 40],
+};
+
+function ExtendedArt({
+  file,
+  width,
+  height,
+  unit,
+}: {
+  file: string;
+  width: number;
+  height: number;
+  unit: number;
+}) {
+  const prefix = useId();
+  const [w, h, left, right, top, bottom] = slices[file];
+  // Shrink all borders uniformly if the piece is smaller than its corners.
+  const scale = Math.min(
+    unit,
+    width / (left + right + 1),
+    height / (top + bottom + 1),
+  );
+  function strips(source: number, target: number, start: number, end: number) {
+    return [
+      { offset: 0, length: start, at: 0, size: start * scale },
+      {
+        offset: start,
+        length: source - start - end,
+        at: start * scale,
+        size: target - (start + end) * scale,
+      },
+      {
+        offset: source - end,
+        length: end,
+        at: target - end * scale,
+        size: end * scale,
+      },
+    ];
+  }
+  const columns = strips(w, width, left, right);
+  return strips(h, height, top, bottom).map((row) =>
+    columns.map((col) => {
+      const id = prefix + "-" + col.offset + "-" + row.offset;
+      return (
+        <g key={id} transform={`translate(${col.at} ${row.at})`}>
+          <defs>
+            <pattern
+              id={id}
+              patternUnits="userSpaceOnUse"
+              width={col.length * scale}
+              height={row.length * scale}
+              viewBox={`${col.offset} ${row.offset} ${col.length} ${row.length}`}
+            >
+              <image href={`/maps/${file}.png`} width={w} height={h} />
+            </pattern>
+          </defs>
+          <rect width={col.size} height={row.size} fill={`url(#${id})`} />
+        </g>
+      );
+    }),
+  );
+}
+
+function PieceArt({ piece, symbol }: { piece: VisiblePiece; symbol: string }) {
+  const { sprite, rotation } = piece;
+  const file = illustrations[sprite];
+  // Work in the object's unrotated frame, then turn around its center.
+  const width = (rotation % 2 ? piece.h : piece.w) * 16;
+  const height = (rotation % 2 ? piece.w : piece.h) * 16;
+  const [baseW, baseH] = footprint(sprite === "Table" ? "MediumTable" : sprite);
+  const extend =
+    itemSizing(sprite) === "extend" &&
+    (width !== baseW * 16 || height !== baseH * 16);
+  const side = Math.min(width, height);
+  return (
+    <g
+      opacity={piece.hidden ? 0.48 : 1}
+      transform={`translate(${piece.w * 8} ${piece.h * 8}) rotate(${rotation * 90}) translate(${-width / 2} ${-height / 2})`}
+    >
+      {extend ? (
+        <ExtendedArt
+          file={file}
+          width={width}
+          height={height}
+          unit={Math.min(
+            (baseW * 16) / slices[file][0],
+            (baseH * 16) / slices[file][1],
+          )}
+        />
+      ) : file ? (
+        <image
+          href={`/maps/${file}.png`}
+          width={width}
+          height={height}
+          preserveAspectRatio="xMidYMid meet"
+        />
+      ) : (
+        <use
+          href={symbol}
+          transform={`translate(${(width - side) / 2} ${(height - side) / 2}) scale(${side / 8})`}
+        />
+      )}
+    </g>
+  );
+}
+
 export function Art({
   map,
   grid,
@@ -379,7 +498,7 @@ export function Art({
   map: MapView;
   grid: boolean;
   coords: boolean;
-  selected?: string;
+  selected?: ReadonlySet<string>;
   cursor?: number[];
   animateHeroes?: boolean;
   hoverLabels?: boolean;
@@ -412,11 +531,13 @@ export function Art({
             <image href={"/maps/" + name + ".png"} width="96" height="96" />
           </pattern>
         ))}
-        {sprites.map((sprite) => (
-          <g key={sprite} id={prefix + sprite}>
-            <SpriteArt sprite={sprite} />
-          </g>
-        ))}
+        {sprites
+          .filter((sprite) => !illustrations[sprite])
+          .map((sprite) => (
+            <g key={sprite} id={prefix + sprite}>
+              <SpriteArt sprite={sprite} />
+            </g>
+          ))}
         {floors.map((_, i) => (
           <g key={i} id={prefix + "f" + i}>
             <FloorTile tile={i} />
@@ -526,40 +647,8 @@ export function Art({
           }
           transform={"translate(" + p.x * 16 + " " + p.y * 16 + ")"}
         >
-          {p.sprite === "House" || p.sprite === "Tree" ? (
-            <image
-              href={"/maps/" + illustrations[p.sprite] + ".png"}
-              width={(p.rotation % 2 ? p.h : p.w) * 16}
-              height={(p.rotation % 2 ? p.w : p.h) * 16}
-              x={-(p.rotation % 2 ? p.h : p.w) * 8}
-              y={-(p.rotation % 2 ? p.w : p.h) * 8}
-              transform={
-                "translate(" +
-                p.w * 8 +
-                " " +
-                p.h * 8 +
-                ") rotate(" +
-                p.rotation * 90 +
-                ")"
-              }
-              opacity={p.hidden ? 0.48 : 1}
-            />
-          ) : (
-            <use
-              href={ref(p.sprite)}
-              opacity={p.hidden ? 0.48 : 1}
-              transform={
-                "scale(" +
-                p.w * 2 +
-                " " +
-                p.h * 2 +
-                ") rotate(" +
-                p.rotation * 90 +
-                " 4 4)"
-              }
-            />
-          )}
-          {(p.mine || p.id === selected || p.hidden) && (
+          <PieceArt piece={p} symbol={ref(p.sprite)} />
+          {(p.mine || selected?.has(p.id) || p.hidden) && (
             <rect
               x=".5"
               y=".5"
@@ -567,7 +656,7 @@ export function Art({
               height={16 * p.h - 1}
               fill="none"
               stroke={
-                p.id === selected ? "#fff17b" : p.mine ? "#62fff0" : "#ed9eff"
+                selected?.has(p.id) ? "#fff17b" : p.mine ? "#62fff0" : "#ed9eff"
               }
               strokeDasharray={p.hidden ? "2 1" : undefined}
             />
