@@ -15,7 +15,7 @@ export default async function Home() {
             <a href={workshop.origin + "/adventures"} className="underline">
               My adventures
             </a>{" "}
-            {!workshop.tunnel && (
+            {workshop.staff && (
               <>
                 ·{" "}
                 <a className="underline" href={workshop.origin + "/admin"}>

@@ -2,14 +2,20 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 type Anchor = { x: number; y: number; left: number; top: number };
 
-export function wheelZoom(zoom: number, deltaY: number, mode: number) {
+export function wheelZoom(
+  zoom: number,
+  deltaY: number,
+  mode: number,
+  min = 0.5,
+  max = 12,
+) {
   const pixels = deltaY * (mode === 1 ? 16 : mode === 2 ? 100 : 1);
   const steps = Math.max(-1, Math.min(1, -pixels / 100));
-  return Math.min(12, Math.max(0.5, zoom * 1.25 ** steps));
+  return Math.min(max, Math.max(min, zoom * 1.25 ** steps));
 }
 
 // Keep the same map point under the cursor across changes in SVG size.
-export function useMapNavigation() {
+export function useMapNavigation(min = 0.5, max = 12) {
   const scroll = useRef<HTMLDivElement>(null);
   const [zoom, setZoom] = useState(1);
   const [space, setSpace] = useState(false);
@@ -31,7 +37,7 @@ export function useMapNavigation() {
         top: e.clientY,
       };
       const { deltaY, deltaMode } = e;
-      setZoom((current) => wheelZoom(current, deltaY, deltaMode));
+      setZoom((current) => wheelZoom(current, deltaY, deltaMode, min, max));
     }
     function down(e: KeyboardEvent) {
       if (
@@ -68,7 +74,7 @@ export function useMapNavigation() {
       window.removeEventListener("keyup", up);
       window.removeEventListener("blur", release);
     };
-  }, []);
+  }, [min, max]);
 
   useLayoutEffect(() => {
     const pt = anchor.current;
@@ -80,9 +86,22 @@ export function useMapNavigation() {
     box.scrollTop += rect.top + rect.height * pt.y - pt.top;
   }, [zoom]);
 
-  function changeZoom(next: number) {
+  function changeZoom(next: number, center = false) {
     anchor.current = null;
-    setZoom(next);
+    const box = scroll.current;
+    if (center && box) {
+      const rect = box.querySelector("svg")!.getBoundingClientRect();
+      const frame = box.getBoundingClientRect();
+      const left = frame.left + frame.width / 2,
+        top = frame.top + frame.height / 2;
+      anchor.current = {
+        left,
+        top,
+        x: (left - rect.left) / rect.width,
+        y: (top - rect.top) / rect.height,
+      };
+    }
+    setZoom(Math.max(min, Math.min(max, next)));
   }
   return { scroll, zoom, setZoom: changeZoom, space };
 }

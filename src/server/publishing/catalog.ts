@@ -2,11 +2,29 @@ import { sql } from "drizzle-orm";
 import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
 import { z } from "zod";
 import { parseCampaign } from "../../engine/content";
+import { pageSizes } from "../../contracts/admin";
 import { preset, simulate } from "./practice";
 
 const change = { requestId: z.uuid(), expected: z.uuid().nullable() };
 export const staffCommand = z.discriminatedUnion("type", [
-  z.strictObject({ type: z.literal("list") }),
+  z.strictObject({
+    type: z.literal("list"),
+    view: z.enum(["adventures", "campaigns"]).optional(),
+    page: z.int().positive().optional(),
+    size: z.literal(pageSizes).optional(),
+  }),
+  z.strictObject({
+    type: z.literal("deleteCampaign"),
+    roomId: z.uuid(),
+    observedSeq: z.string().regex(/^(0|[1-9]\d{0,15})$/),
+    epoch: z.string().regex(/^[1-9]\d{0,18}$/),
+    phase: z.enum(["active", "paused", "lobby"]),
+  }),
+  z.strictObject({
+    type: z.literal("deleteAdventure"),
+    id: z.uuid(),
+    revision: z.int().positive(),
+  }),
   z.strictObject({
     type: z.literal("draft"),
     requestId: z.uuid(),
@@ -57,6 +75,12 @@ export function validateDraft(kind: "campaign" | "preset", raw: unknown) {
     );
   }
 }
+const openRoom = sql`r.phase <> 'ended' and (r.phase <> 'lobby' or exists (
+  select 1 from dungeon.invites i where i.room_id=r.id and i.expires_at > now()
+))`;
+const openRooms = sql`from dungeon.rooms r where ${openRoom}`;
+const roomPhase = sql`case when r.dm_deadline <= now() then 'paused' else r.phase end`;
+
 export async function staff(db: PostgresJsDatabase, user: string, c: Command) {
   return db.transaction(async (tx) => {
     const roles = (
@@ -66,14 +90,85 @@ export async function staff(db: PostgresJsDatabase, user: string, c: Command) {
     ).map((r) => String(r.role));
     if (!roles.length) deny();
     if (c.type === "list") {
-      const drafts =
-        await tx.execute(sql`select id,kind,document->>'id' as slug,document->>'title' as title,document->>'version' as version,
+      if (c.view && !roles.includes("operator")) deny();
+      const publishing = roles.some((role) => role !== "operator");
+      const drafts = !publishing
+        ? []
+        : await tx.execute(sql`select id,kind,document->>'id' as slug,document->>'title' as title,document->>'version' as version,
  document->>'minimumGuests' as minimum from dungeon.drafts order by created_at desc`);
-      const releases =
-        await tx.execute(sql`select l.id,c.slug,r.version,p.version as preset,c.current_release=l.id as current
+      const releases = !publishing
+        ? []
+        : await tx.execute(sql`select l.id,c.slug,r.version,p.version as preset,c.current_release=l.id as current
  from dungeon.releases l join dungeon.campaigns c on c.id=l.campaign_id
  join dungeon.campaign_revisions r on r.id=l.revision join dungeon.rule_revisions p on p.id=l.rules order by l.created_at desc`);
-      return { roles, drafts, releases };
+      const catalog = { roles, drafts, releases };
+      if (!roles.includes("operator")) return catalog;
+      const view = c.view ?? "adventures";
+      const size = c.size ?? 25;
+      const [count] = await tx.execute(sql`select count(*) as total
+        ${view === "campaigns" ? openRooms : sql`from dungeon.adventures`}`);
+      const total = Number(count.total);
+      const page = Math.min(c.page ?? 1, Math.max(1, Math.ceil(total / size)));
+      const paging = { view, size, page, total };
+      const limit = sql`limit ${size} offset ${(page - 1) * size}`;
+      if (view === "campaigns") {
+        // Only project operational metadata. Never load snapshots or seat identities.
+        const campaigns = await tx.execute(sql`
+          select r.id as "roomId", r.seq::text as "observedSeq", r.channel_epoch::text as epoch,
+            c.manifest->>'title' as title, c.version,
+            ${roomPhase} as phase,
+            (select count(*)::int from dungeon.seats s where s.room_id=r.id and s.slot>0) as players,
+            r.created_at, (select a.created_at from dungeon.actions a where a.room_id=r.id
+              order by a.seq desc limit 1) as last_action
+          from (select r.id,r.seq,r.channel_epoch,r.campaign_revision,r.phase,r.dm_deadline,r.created_at
+            ${openRooms} order by r.created_at desc,r.id ${limit}) r
+          join dungeon.campaign_revisions c on c.id=r.campaign_revision
+          order by r.created_at desc,r.id`);
+        return { ...catalog, paging, campaigns };
+      }
+      const adventures = await tx.execute(sql`select d.* from
+        (select id,updated from dungeon.adventures order by updated desc,id ${limit}) a
+        join dungeon.adventure_directory d on d.id=a.id order by a.updated desc,a.id`);
+      return { ...catalog, paging, adventures };
+    }
+    if (c.type === "deleteCampaign") {
+      if (!roles.includes("operator")) deny();
+      // Match the precise room and version shown before confirmation. A join,
+      // seat recovery, gameplay change or expired lease requires a fresh review.
+      const [deleted] = await tx.execute(sql`delete from dungeon.rooms r
+        where r.id=${c.roomId} and ${openRoom} and ${roomPhase}=${c.phase}
+          and r.seq::text=${c.observedSeq} and r.channel_epoch::text=${c.epoch}
+        returning r.id`);
+      if (!deleted) {
+        const [existing] = await tx.execute(
+          sql`select id from dungeon.rooms where id=${c.roomId}`,
+        );
+        if (existing)
+          throw new PublishingError(
+            409,
+            "Campaign changed. Refresh and review the room before deleting.",
+          );
+      }
+      return { roomId: c.roomId };
+    }
+    if (c.type === "deleteAdventure") {
+      if (!roles.includes("operator")) deny();
+      const [deleted] = await tx.execute(sql`delete from dungeon.adventures
+        where id=${c.id} and revision=${c.revision} returning id`);
+      if (!deleted) {
+        const [changed] = await tx.execute(
+          sql`select id from dungeon.adventures where id=${c.id}`,
+        );
+        if (changed)
+          throw new PublishingError(
+            409,
+            "Adventure changed. Refresh before deleting.",
+          );
+        return { id: c.id };
+      }
+      await tx.execute(sql`delete from dungeon.host_passes h using dungeon.campaign_revisions r, dungeon.campaigns c
+        where h.revision=r.id and r.campaign_id=c.id and c.slug='private:' || ${c.id}::uuid::text`);
+      return { id: c.id };
     }
     if (c.type === "draft") {
       if (!roles.includes(c.kind === "campaign" ? "author" : "designer"))

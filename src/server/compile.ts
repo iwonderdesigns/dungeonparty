@@ -2,6 +2,16 @@ import { heroes } from "../../campaigns/bellbringers.json";
 import { narration, type Draft } from "../contracts/adventure";
 import { parseCampaign } from "../engine/content";
 export function compile(d: Draft, key: string, revision: number) {
+  for (const region of d.regions ?? []) {
+    if (!region.name.trim()) throw Error("Name each fog region");
+    if (region.trigger === "enter" || region.trigger === "complete") {
+      if (
+        !region.scenes.length ||
+        region.scenes.some((id) => !d.scenes.some((s) => s.id === id))
+      )
+        throw Error("Choose a scene for the fog region " + region.name);
+    }
+  }
   const facts: Record<string, boolean> = { always: true };
   const items: string[] = [];
   const names = new Map<string, string>();

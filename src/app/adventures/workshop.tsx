@@ -1,9 +1,9 @@
 "use client";
-import {browserSupabase} from "../../contracts/origin";
+import { browserSupabase } from "../../contracts/origin";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@supabase/supabase-js";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { createDraft, type Draft } from "../../contracts/adventure";
 import Editor from "./editor";
 import Table from "../table";
@@ -33,6 +33,30 @@ export default function Workshop({ id, mode }: { id?: string; mode: string }) {
     [error, E] = useState(""),
     [cards, C] = useState<Card[]>([]),
     [record, R] = useState<RecordDraft>();
+  const background = useCallback(
+    async (source: File | string) => {
+      const session = (await auth.getSession()).data.session;
+      if (!session || !id) throw Error("Sign in again.");
+      const upload = typeof source !== "string";
+      const response = await fetch(
+        "/api/v1/story-background/" + id + (upload ? "" : "/" + source),
+        {
+          headers: { Authorization: "Bearer " + session.access_token },
+          ...(upload ? { method: "POST", body: source } : {}),
+        },
+      );
+      if (!response.ok)
+        throw Error(
+          response.status === 422
+            ? "Choose a still PNG, JPEG or WebP up to 32 megapixels. Try a smaller image."
+            : "Could not " +
+                (upload ? "upload" : "load") +
+                " the map background. Try again.",
+        );
+      return response;
+    },
+    [auth, id],
+  );
   async function request(input: unknown, seat?: string) {
     const session = (await auth.getSession()).data.session;
     if (!session) throw Error("Sign in again");
@@ -204,7 +228,13 @@ export default function Workshop({ id, mode }: { id?: string; mode: string }) {
         </section>
       ) : record && id ? (
         mode === "edit" ? (
-          <Editor {...record} id={id} api={api} copy={create} />
+          <Editor
+            background={background}
+            {...record}
+            id={id}
+            api={api}
+            copy={create}
+          />
         ) : (
           <>
             <Link href={"/adventures/" + id + "/edit"}>← Back to editor</Link>

@@ -1,5 +1,6 @@
 import { layout, sceneMap, glyphAt, paint } from "./maps";
 import { z } from "zod";
+import { regions } from "./fog";
 import { id } from "./game";
 const text = z.string().max(1800);
 const ref = z.union([id, z.literal("")]);
@@ -15,6 +16,12 @@ const action = z.strictObject({
   loss: ref,
 });
 const scene = z.strictObject({
+  storyPosition: z
+    .strictObject({
+      x: z.int().min(80).max(2400),
+      y: z.int().min(40).max(4800),
+    })
+    .optional(),
   // Older Workshop drafts had wide doors. Keep the original anchor cell.
   // Pinned campaign packages bypass this draft-only normalization.
   sceneMap: sceneMap
@@ -34,7 +41,10 @@ const scene = z.strictObject({
   actions: z.array(action).max(50),
   exits: z.array(z.strictObject({ label: text, to: ref, when: ref })).max(100),
 });
+export const maxMapBytes = 4 * 1024 * 1024;
 export const draft = z.strictObject({
+  regions: regions.optional(),
+  storyBackground: z.uuid().optional(),
   title: text,
   intro: text,
   background: text,

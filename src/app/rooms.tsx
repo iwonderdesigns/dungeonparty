@@ -10,6 +10,7 @@ import { Invitation, Lobby, type Setup } from "./lobby";
 import { changed, follow } from "../client/follow";
 import { useState, useRef, useEffect, useEffectEvent } from "react";
 import { createClient } from "@supabase/supabase-js";
+import type { FogIntent } from "../contracts/fog";
 import type { Admission, RoomView } from "../contracts/room";
 import { Scene, type Intent } from "./table";
 
@@ -94,7 +95,7 @@ export default function Rooms({
         setRetry(undefined);
         setCodes(undefined);
         setError(
-          "Access unavailable. Use a private return code in a fresh browser profile.",
+          "Access unavailable. The room may have been deleted or your seat moved to another browser.",
         );
       },
     });
@@ -222,7 +223,7 @@ export default function Rooms({
     void send({ path: body.type, key: crypto.randomUUID(), body });
   }
   function act(
-    intent: Intent | Setup | { type: "start" | "pause" | "resume" },
+    intent: Intent | FogIntent | Setup | { type: "start" | "pause" | "resume" },
   ) {
     if (!view) return;
     void send(
@@ -232,7 +233,9 @@ export default function Rooms({
           ...intent,
           observedSeq: view.observedSeq,
           commandId: crypto.randomUUID(),
-          sceneVisit: ["start", "pause", "resume"].includes(intent.type)
+          sceneVisit: ["start", "pause", "resume", "setRegion"].includes(
+            intent.type,
+          )
             ? undefined
             : view.scene?.sceneVisit,
         },
@@ -478,7 +481,23 @@ export default function Rooms({
                     <Invitation invite={shared} />
                   )}
                   {guide ? (
-                    <FieldGuide act={act} view={guide}>
+                    <FieldGuide
+                      act={act}
+                      view={guide}
+                      atlas={
+                        view.atlas
+                          ? {
+                              map: view.atlas,
+                              roomId: view.roomId,
+                              identity,
+                              change:
+                                view.role === "dm" && view.phase === "active"
+                                  ? act
+                                  : undefined,
+                            }
+                          : undefined
+                      }
+                    >
                       {player ? character : controls}
                     </FieldGuide>
                   ) : player ? (

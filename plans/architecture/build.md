@@ -1,5 +1,11 @@
 # Implementation handoff · start here
 
+## Story Map and fog of war
+
+Apply the local migrations through `20261224000200_story_fog.sql` with Storage running. [Story Map](../../README.md#story-map) supports private custom artwork, zoom and polygon regions. Host a new private adventure to use [fog of war](../../README.md#fog-of-war) in Journey. The editor has a route preview. In-memory rehearsal retains the original Journey display.
+
+Run `bun run test` and `bun run test:publishing` for trigger, projection, authorization, replay and masked pixel checks. A two-profile Chromium walkthrough on local Supabase covered an uploaded map, author preview, manual changes and entry reveals. The full disposable-stack browser suite is CI-only. No human playtest.
+
 ## Milestone 8 · scene maps
 
 [Scene map controls](../../README.md#scene-maps) share an SVG renderer between the Workshop and Field Guide. Maps are optional in pinned campaigns. Per-scene overrides use the existing JSON snapshot and room sequence. No SQL migration. Run `bun run test` and `bun run test:publishing` for projection, revisit, stale move and pending proposal checks. Browser and human touch checks remain open.

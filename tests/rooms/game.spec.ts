@@ -422,6 +422,52 @@ test("workshop publishes once, restores and revokes staff access", async ({
       })
       .click();
     await expect(status).toContainText("Restored");
+    await expect(
+      editor.getByRole("heading", { name: /GM adventures/ }),
+    ).toHaveCount(0);
+    await owner`insert into dungeon.staff_roles(user_id,role) values(${user.id},'operator')`;
+    await owner`insert into dungeon.adventures(owner_id,draft,archived)
+      values(${user.id},'{"title":"Archived test","scenes":[]}'::jsonb,true)`;
+    await click(editor, "Refresh");
+    const entry = editor.getByRole("row").filter({ hasText: "Archived test" });
+    await expect(entry).toContainText(email);
+    await editor.reload();
+    await expect(entry).toBeVisible();
+    const disposable = await browser.newPage();
+    try {
+      await host(disposable, tower.title);
+      const reference = await disposable.evaluate(() =>
+        localStorage.getItem("dungeon.lastRoom")!.slice(0, 8),
+      );
+      await click(editor, "Running campaigns");
+      const campaign = editor.getByRole("row").filter({ hasText: reference });
+      await expect(campaign).toContainText("Open lobby");
+      const deleteRoom = campaign.getByRole("button", {
+        name: /Delete campaign/,
+      });
+      editor.once("dialog", (dialog) => dialog.dismiss());
+      await deleteRoom.click();
+      await expect(campaign).toBeVisible();
+      editor.once("dialog", (dialog) => dialog.accept());
+      await deleteRoom.click();
+      await expect(status).toHaveText("Campaign deleted.");
+      await expect(campaign).toHaveCount(0);
+      await expect(disposable.getByText(/Access unavailable/)).toBeVisible({
+        timeout: 35000,
+      });
+    } finally {
+      await disposable.close();
+    }
+    await click(editor, "Adventures");
+    await expect(entry).toBeVisible();
+    const remove = entry.getByRole("button", { name: /Delete/ });
+    editor.once("dialog", (dialog) => dialog.dismiss());
+    await remove.click();
+    await expect(entry).toBeVisible();
+    editor.once("dialog", (dialog) => dialog.accept());
+    await remove.click();
+    await expect(status).toHaveText("Adventure deleted.");
+    await expect(entry).toHaveCount(0);
     await owner`update dungeon.staff_roles set active=false where user_id=${user.id}`;
     expect((await post(original, { type: "list" })).status()).toBe(403);
     // A verified creator needs no active staff grants.
@@ -439,9 +485,171 @@ test("workshop publishes once, restores and revokes staff access", async ({
     await expect(editor.getByLabel("Title", { exact: true })).toHaveValue(
       "Private lighthouse",
     );
+    await editor.getByRole("tab", { name: "Story Map" }).click();
+    const atlas = editor.locator(".story-atlas");
+    expect(
+      await atlas.evaluate((map) => {
+        const frame = map.closest(".story-atlas-scroll")!;
+        return (
+          map.clientWidth >= frame.clientWidth &&
+          map.clientHeight >= frame.clientHeight
+        );
+      }),
+    ).toBe(true);
+    const upload = editor.getByLabel("Story map background");
+    await upload.setInputFiles({
+      name: "invalid.png",
+      mimeType: "image/png",
+      buffer: Buffer.from("invalid"),
+    });
+    await expect(editor.getByText(/Choose a still PNG/)).toBeVisible();
+    const { default: sharp } = await import("sharp");
+    const image = await sharp({
+      create: { width: 1500, height: 800, channels: 3, background: "#5795b3" },
+    })
+      .png()
+      .toBuffer();
+    await upload.setInputFiles({
+      name: "map.png",
+      mimeType: "image/png",
+      buffer: image,
+    });
+    await expect(atlas).toHaveCSS("background-size", "1500px 800px");
+    const pins = editor.locator(".story-atlas-pin");
+    await pins.first().press("ArrowRight");
+    await expect(editor.getByText("✓ Saved")).toBeVisible();
+    await editor.reload();
+    await editor.getByRole("tab", { name: "Story Map" }).click();
+    await expect(pins.first()).toHaveCSS("left", "122px");
+    await expect(atlas).toHaveCSS("background-size", "1500px 800px");
+    await click(editor, "Reset background");
+    await expect(atlas).not.toHaveCSS("background-image", /blob:/);
+    await editor.getByRole("button", { name: "Undo", exact: true }).click();
+    await expect(atlas).toHaveCSS("background-size", "1500px 800px");
+    await click(editor, "Zoom out");
+    const resetZoom = editor.getByRole("button", {
+      name: "Reset zoom to 100%",
+    });
+    await expect(resetZoom).toHaveText("80%");
+    expect((await atlas.boundingBox())!.width).toBeCloseTo(1200);
+    expect((await pins.first().boundingBox())!.width).toBeCloseTo(112);
+    await editor.getByRole("button", { name: /Place scene/ }).click();
+    await atlas.click({ position: { x: 160, y: 252 } });
+    await expect(pins).toHaveCount(4);
+    await expect(pins.last()).toHaveCSS("left", "200px");
+    await expect(pins.last()).toHaveCSS("top", "315px");
+    await click(editor, "Fit map");
+    expect(
+      await editor
+        .locator(".story-atlas-scroll")
+        .evaluate(
+          (el) =>
+            el.scrollWidth <= el.clientWidth + 1 &&
+            el.scrollHeight <= el.clientHeight + 1,
+        ),
+    ).toBe(true);
+    await resetZoom.click();
+    await expect(resetZoom).toHaveText("100%");
+    const inspector = editor.getByRole("complementary", {
+      name: "Selected scene",
+    });
+    const name = inspector.getByLabel("Scene name");
+    await name.fill("Cliff path");
+    await expect(pins.last()).toContainText("Cliff path");
+    await click(editor, "Full editor");
+    await click(editor, "Back to Story Map");
+    await expect(name).toHaveValue("Cliff path");
+    await editor.getByRole("tab", { name: "Items & Facts" }).click();
+    await editor.getByRole("tab", { name: "Story Map" }).click();
+    await expect(name).toHaveValue("Cliff path");
+    await pins.first().click();
+    await expect(name).toHaveValue("The lighthouse");
+    await pins.first().hover();
+    const handle = pins.first().locator('[data-side="bottom"]');
+    await expect(handle).toBeVisible();
+    await handle.dragTo(pins.last());
+    await expect(inspector.getByLabel("Route label").last()).toHaveValue(
+      "Go to Cliff path",
+    );
+    await expect(pins.first()).toHaveCSS("left", "122px");
+    await click(editor, "Undo");
+    await expect(inspector.getByLabel("Route label")).toHaveCount(2);
+    await click(editor, "Connect route");
+    await pins.last().click();
+    await expect(editor.getByLabel("Route label").last()).toHaveValue(
+      "Go to Cliff path",
+    );
+    await click(editor, "Undo");
+    await click(editor, "Undo");
+    await click(editor, "Undo");
+    await expect(pins).toHaveCount(3);
+    await click(editor, "Fog of war");
+    for (const [x, y] of [
+      [15, 15],
+      [210, 15],
+      [210, 220],
+      [15, 220],
+    ])
+      await atlas.click({ position: { x, y } });
+    await click(editor, "Finish region");
+    await editor.getByLabel("Region name").fill("Harbour");
+    const corners = atlas.locator(".fog-vertex");
+    await click(editor, "Redraw");
+    await expect(corners).toHaveCount(4);
+    await atlas.click({ position: { x: 115, y: 15 } });
+    await expect(corners.nth(1)).toHaveCSS("left", "115px");
+    await corners.nth(1).press("Delete");
+    await expect(corners).toHaveCount(4);
+    await click(editor, "Cancel");
+    await click(editor, "Zoom out");
+    const handleBox = (await corners.nth(2).boundingBox())!;
+    const cx = handleBox.x + handleBox.width / 2,
+      cy = handleBox.y + handleBox.height / 2;
+    await editor.mouse.move(cx, cy);
+    await editor.mouse.down();
+    await editor.mouse.move(cx + 40, cy + 8, { steps: 5 });
+    await editor.mouse.up();
+    await expect(corners.nth(2)).toHaveCSS("left", "260px");
+    await expect(corners.nth(2)).toHaveCSS("top", "230px");
+    await click(editor, "Delete corner");
+    await expect(corners).toHaveCount(3);
+    await click(editor, "Undo edit");
+    await click(editor, "Finish region");
+    await click(editor, "Redraw");
+    await expect(corners.nth(2)).toHaveCSS("left", "260px");
+    await click(editor, "Cancel");
+    await expect(editor.getByLabel("Region name")).toHaveValue("Harbour");
+    await click(editor, "Preview as player");
+    await expect(atlas.locator("text")).toHaveText("The lighthouse");
+    await click(editor, "Done");
     await click(editor, "Host privately");
     await click(editor, "Host · Private lighthouse");
     await expect(editor.getByTestId("invite")).toBeVisible();
+    const explorer = await browser.newPage();
+    try {
+      await explorer.goto("/");
+      await explorer.getByRole("tab", { name: "Join" }).click();
+      await explorer
+        .getByLabel("Campaign code")
+        .fill(await editor.getByTestId("invite").innerText());
+      await click(explorer, "Join campaign");
+      await click(explorer, "Randomize");
+      await click(explorer, "Ready up");
+      await click(editor, "Start adventure");
+      await click(editor, "Journey");
+      await click(explorer, "Journey");
+      const visibleMap = explorer.locator(".live-atlas-frame svg");
+      await expect(visibleMap.locator("text")).toHaveText("The lighthouse");
+      await expect(
+        explorer.getByRole("button", { name: "Conceal Harbour" }),
+      ).toHaveCount(0);
+      await click(editor, "Conceal Harbour");
+      await expect(visibleMap.locator("text")).toHaveCount(0);
+      await click(editor, "Reveal Harbour");
+      await expect(visibleMap.locator("text")).toHaveText("The lighthouse");
+    } finally {
+      await explorer.close();
+    }
     // Disconnect the dev reload socket before restarting. Keep profile storage.
     for (const page of [old, recent, editor]) await page.goto("about:blank");
     await stop();

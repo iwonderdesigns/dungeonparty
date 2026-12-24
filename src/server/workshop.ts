@@ -1,3 +1,4 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { sql } from "drizzle-orm";
 import { z } from "zod";
 import { draft } from "../contracts/adventure";
@@ -25,7 +26,12 @@ const request = z.strictObject({
   tab: z.uuid().optional(),
   body: z.unknown().optional(),
 });
-export async function workshop(owner: string, raw: unknown, subject?: string) {
+export async function workshop(
+  owner: string,
+  raw: unknown,
+  subject?: string,
+  client?: SupabaseClient,
+) {
   const parsed = request.safeParse(raw);
   if (!parsed.success) throw new Denied(400);
   const { op, id, revision, draft: doc, body, tab } = parsed.data;
@@ -76,8 +82,29 @@ export async function workshop(owner: string, raw: unknown, subject?: string) {
   }
   if (op === "check") return reply({ valid: true });
   if (op === "host" && subject) {
+    const doc = draft.parse(row.draft);
+    let atlas: Awaited<ReturnType<typeof import("./fog-image").pinAtlas>>;
+    if (doc.regions?.length) {
+      const { pinAtlas } = await import("./fog-image");
+      try {
+        atlas = await pinAtlas(doc, owner, client);
+      } catch {
+        return reply(
+          {
+            message:
+              "Cannot prepare the map. Check the background and try again.",
+          },
+          422,
+        );
+      }
+    }
     const code = "pass" + crypto.randomUUID();
     await store.transaction(async (tx) => {
+      // Serialize pass issuance with operator deletion and owner edits.
+      const [current] = await tx.execute(
+        sql`select id from dungeon.adventures where ${where} and revision=${revision} for share`,
+      );
+      if (!current) throw new Denied(409);
       await tx.execute(
         sql`delete from dungeon.host_passes where expires<now()`,
       );
@@ -87,6 +114,11 @@ export async function workshop(owner: string, raw: unknown, subject?: string) {
       await tx.execute(
         sql`insert into dungeon.campaign_revisions(campaign_id,version,manifest) select id,${pkg.version},${JSON.stringify(pkg)}::jsonb from dungeon.campaigns where slug=${"private:" + id} on conflict do nothing`,
       );
+      if (atlas)
+        await tx.execute(sql`insert into dungeon.story_atlases(revision,layout,artwork)
+        select r.id,${JSON.stringify(atlas.layout)}::jsonb,decode(${atlas.artwork},'base64')
+        from dungeon.campaign_revisions r join dungeon.campaigns c on c.id=r.campaign_id
+        where c.slug=${"private:" + id} and r.version=${pkg.version} on conflict do nothing`);
       await tx.execute(
         sql`insert into dungeon.host_passes(code,subject,revision) select ${code},${subject},r.id from dungeon.campaign_revisions r join dungeon.campaigns c on c.id=r.campaign_id where c.slug=${"private:" + id} and r.version=${pkg.version}`,
       );

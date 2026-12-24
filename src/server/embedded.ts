@@ -32,7 +32,7 @@ async function open() {
         .rows.length
     ) {
       await tx.exec(`create role authenticated; create role anon;create role service_role;
- create schema auth;create table auth.users(id uuid primary key);
+ create schema auth;create table auth.users(id uuid primary key,email text);
  create function auth.uid() returns uuid language sql as 'select null::uuid';
  create schema realtime;create table realtime.messages(extension text,topic text);
  create function realtime.topic() returns text language sql as 'select null::text';`);

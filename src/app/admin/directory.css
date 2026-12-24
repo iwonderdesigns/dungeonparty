@@ -1,0 +1,163 @@
+.staff {
+  padding: clamp(12px, 2.5vw, 36px);
+}
+.staff > section {
+  padding: clamp(14px, 2vw, 32px);
+}
+.staff .toolbar,
+.directory nav,
+.directory-heading,
+.directory label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.staff .toolbar {
+  justify-content: flex-end;
+}
+.staff .toolbar h1 {
+  margin-right: auto;
+  font-size: clamp(26px, 3vw, 38px);
+}
+.staff button {
+  margin: 0;
+  padding: 8px 14px;
+  font-size: 15px;
+}
+.staff button:disabled {
+  cursor: default;
+  opacity: 0.45;
+  pointer-events: none;
+}
+.directory {
+  margin-top: 12px;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+.directory nav:first-child {
+  border-bottom: 1px solid #554f72;
+  gap: 4px;
+}
+.directory button[aria-pressed] {
+  border: 0;
+  border-bottom: 3px solid transparent;
+  padding: 12px;
+}
+.directory button[aria-pressed="true"] {
+  color: #ffcf79;
+  border-color: currentColor;
+  background: #322e46;
+}
+.directory-heading {
+  justify-content: space-between;
+  margin: 20px 0 14px;
+}
+.directory h2 {
+  font: bold 24px Georgia;
+}
+.directory h2 span {
+  font: 600 15px monospace;
+  color: #8ee3cc;
+  vertical-align: middle;
+  margin-left: 6px;
+}
+.directory select,
+.directory input {
+  border: 1px solid #736b91;
+  background: #18172a;
+  padding: 6px 8px;
+}
+.directory input {
+  width: 5em;
+}
+.directory-scroll {
+  overflow: auto;
+  max-height: 65vh;
+  border: 1px solid #514c6c;
+}
+.directory table {
+  width: 100%;
+  text-align: left;
+  background: #1c1b30;
+}
+.directory th,
+.directory td {
+  padding: 12px 14px;
+  vertical-align: middle;
+}
+.directory thead th {
+  position: sticky;
+  top: 0;
+  background: #393651;
+  color: #dcd7ec;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.directory tbody tr + tr {
+  border-top: 1px solid #393651;
+}
+.directory tbody tr:hover {
+  background: #2b2943;
+}
+.directory tbody th {
+  min-width: 12rem;
+  width: 23%;
+}
+.directory td {
+  color: #ddd9ec;
+  white-space: nowrap;
+}
+.directory .creator {
+  min-width: 11rem;
+  max-width: 22rem;
+  white-space: normal;
+}
+.directory .active {
+  color: #8ee3cc;
+}
+.directory .paused {
+  color: #ffcf79;
+}
+.directory .lobby {
+  color: #b6caff;
+}
+.directory .quiet {
+  color: #bab4cb;
+}
+.directory .remove {
+  color: #ffb1b1;
+  border-color: #965765;
+  padding: 5px 12px;
+}
+.directory .remove:hover {
+  background: #642d40;
+  color: white;
+}
+.directory nav:last-child {
+  justify-content: flex-end;
+  margin-top: 14px;
+}
+.directory nav:last-child span {
+  margin-right: auto;
+}
+@media (max-width: 640px) {
+  .directory nav:last-child span {
+    width: 100%;
+  }
+  .directory nav:last-child {
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .directory label {
+    gap: 5px;
+  }
+  .directory button,
+  .directory button[aria-pressed] {
+    padding: 8px;
+    font-size: 14px;
+  }
+  .directory input {
+    width: 3.5em;
+  }
+}

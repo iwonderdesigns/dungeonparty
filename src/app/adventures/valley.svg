@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="810" height="470" viewBox="0 0 810 470">
+<defs>
+ <pattern id="grid" width="27" height="23.5" patternUnits="userSpaceOnUse"><path d="M27 0H0V23.5" fill="none" stroke="#92643a" opacity=".18"/></pattern>
+ <g id="pine" stroke="#516340" stroke-width="1.6" fill="#97a469"><path d="M0 4V-7M-9 0L-3-11H-7L0-24L7-11H3L9 0Z"/></g>
+ <g id="grove"><use href="#pine"/><use href="#pine" x="22" y="-8"/><use href="#pine" x="44" y="3"/><use href="#pine" x="64" y="-5"/><use href="#pine" x="12" y="15"/><use href="#pine" x="36" y="24"/><use href="#pine" x="58" y="16"/></g>
+ <g id="ridge" stroke="#856141" stroke-width="2" stroke-linejoin="round"><path fill="#cfae78" d="M0 0L31-48L56-12L85-66L126 0"/><path fill="#fff0c1" d="M19-29L31-48L44-29L32-35ZM68-34L85-66L106-33L85-44Z"/><path fill="#967147" d="M85-44L100-8L119-5L106-33M32-35L42-6L53-12L44-29"/></g>
+ <path id="river" d="M395-4C395 84 505 74 490 144S292 226 321 310S395 402 395 474"/>
+</defs>
+<path fill="#bcc384" opacity=".65" d="M35 251Q105 172 205 237T229 392Q160 455 77 383T35 251M529 84Q712-30 757 107T677 247Q538 210 529 84"/>
+<use href="#river" stroke="#b2b686" stroke-width="42" fill="none"/>
+<use href="#river" stroke="#73a5a3" stroke-width="19" fill="none"/>
+<use href="#river" stroke="#bdd6bb" stroke-width="2" stroke-dasharray="36 18" fill="none"/>
+<use href="#ridge" x="38" y="88"/><use href="#ridge" x="145" y="105"/><use href="#ridge" x="585" y="375"/><use href="#ridge" x="651" y="399"/>
+<use href="#grove" x="55" y="284"/><use href="#grove" x="130" y="318"/><use href="#grove" x="74" y="347"/><use href="#grove" x="594" y="102"/><use href="#grove" x="665" y="136"/><use href="#grove" x="493" y="413"/>
+<path fill="url(#grid)" d="M0 0H810V470H0Z"/>
+</svg>

@@ -18,6 +18,7 @@ it("keeps the Markdown source editable and renders the Workshop player preview",
     createElement(Editor, {
       draft,
       revision: 1,
+      background: vi.fn(),
       id: "preview",
       api: async () => {
         throw Error("unexpected save");

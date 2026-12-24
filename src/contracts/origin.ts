@@ -4,6 +4,9 @@ export function isTunnel(host: string | null) {
     !!host && /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.karim\.cloud$/.test(host)
   );
 }
+export function isStaffTunnel(host: string | null) {
+  return host === "macmini.karim.cloud";
+}
 export function tunnelBrowser() {
   return (
     typeof window !== "undefined" &&

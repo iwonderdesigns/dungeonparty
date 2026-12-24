@@ -1,4 +1,5 @@
 "use client";
+import StoryMap from "./story-map";
 import { Dropdown } from "./dropdown";
 import { TabControl } from "../tab-control";
 import { IconButton } from "../icon-button";
@@ -15,21 +16,27 @@ import {
   blankScene,
   narration,
   type Draft,
+  type SceneDraft,
 } from "../../contracts/adventure";
 import type { Api } from "./workshop";
+const adventureTabs = ["Overview", "Story Map", "Items & Facts"] as const;
+
 export default function Editor({
+  background,
   draft,
   revision,
   id,
   api,
   copy,
 }: {
+  background: (source: File | string) => Promise<Response>;
   draft: Draft;
   revision: number;
   id: string;
   api: Api;
   copy: (d: Draft) => Promise<void>;
 }) {
+  const [selected, select] = useState<string>();
   const [mapping, setMapping] = useState(false);
   const router = useRouter();
   const [doc, D] = useState(draft),
@@ -141,15 +148,91 @@ export default function Editor({
       </label>
     );
   }
+  function sceneFields(s: SceneDraft) {
+    return (
+      <>
+        {field("Scene name", s.name, (v) => patch(s, { name: v }))}
+        {field("Read aloud", s.read, (v) => patch(s, { read: v }), true)}
+        {field("Goal", s.goal, (v) => patch(s, { goal: v }), true)}
+        <aside>
+          {field("GM secret", s.secret, (v) => patch(s, { secret: v }), true)}
+          {field(
+            "Discovery cue · when players investigate",
+            s.clue,
+            (v) => patch(s, { clue: v }),
+            true,
+          )}
+        </aside>
+        <label>
+          <input
+            type="checkbox"
+            checked={s.ending}
+            disabled={!!(s.actions.length + s.exits.length)}
+            onChange={() => {
+              patch(s, { ending: !s.ending });
+              commit();
+            }}
+          />{" "}
+          Ending · requires no actions or routes
+        </label>
+      </>
+    );
+  }
+  function routeFields(s: SceneDraft) {
+    return (
+      <>
+        <h2>Routes</h2>
+        {s.exits.map((e, n) => (
+          <article key={n}>
+            {field("Route label", e.label, (v) => (e.label = v))}
+            {pick(
+              "Destination",
+              e.to,
+              (v) => (e.to = v),
+              scenes,
+              "Choose scene",
+            )}
+            {pick("Requires", e.when, (v) => (e.when = v))}
+            <button
+              onClick={() => {
+                s.exits.splice(n, 1);
+                commit();
+              }}
+            >
+              Remove route
+            </button>
+          </article>
+        ))}
+        <button
+          onClick={() => {
+            s.exits.push({ label: "", to: "", when: "" });
+            commit();
+          }}
+        >
+          ＋ Route
+        </button>
+      </>
+    );
+  }
   const i = d.scenes.findIndex((s) => s.id === page),
     s = d.scenes[i];
-  function add(duplicate = false) {
-    const next = duplicate
-      ? { ...s, id: blankScene().id, name: s.name + " copy" }
-      : blankScene("New scene");
-    d.scenes.splice(i < 0 ? d.scenes.length : i + 1, 0, next);
+  const activeTab = adventureTabs.find((tab) => tab === page) ?? "Story Map";
+  function chooseTab(tab: (typeof adventureTabs)[number]) {
+    if (s) select(s.id);
+    setMapping(false);
+    P(tab);
+  }
+  function duplicateScene() {
+    const next = {
+      ...s,
+      storyPosition: undefined,
+      id: blankScene().id,
+      name: s.name + " copy",
+    };
+    d.scenes.splice(i + 1, 0, next);
     commit();
-    P(next.id);
+    select(next.id);
+    P("Story Map");
   }
   async function check(to?: string) {
     try {
@@ -161,7 +244,7 @@ export default function Editor({
       const target =
         d.scenes.find((x) => m.includes(x.id)) ??
         d.scenes[Number(m.match(/scenes\.(\d+)/)?.[1])];
-      P(target?.id ?? (m.includes("fact") ? "Items & facts" : "Overview"));
+      P(target?.id ?? (m.includes("fact") ? "Items & Facts" : "Overview"));
       M(target ? m.replace(target.id, target.name) : m);
     }
   }
@@ -206,31 +289,41 @@ export default function Editor({
         </p>
       )}
       {msg && <p role="status">{msg}</p>}
-      <div className={mapping && s ? "desk mapping" : "desk"}>
-        <nav>
-          <small>Adventure</small>
-          {["Overview", "Story map", "Items & facts"].map((k) => (
-            <button key={k} aria-current={page === k} onClick={() => P(k)}>
-              {k}
-            </button>
-          ))}
-          <small>Scenes</small>
-          {scenes.map(([k, v], n) => (
-            <button key={k} aria-current={page === k} onClick={() => P(k)}>
-              {n + 1}. {v} {k === d.entry ? "⚑" : ""}
-            </button>
-          ))}
-          <button disabled={scenes.length >= 100} onClick={() => add()}>
-            ＋ Add scene
-          </button>
-        </nav>
-        {s && (
-          <TabControl
-            label="Scene"
-            tabs={["Scene details", "Scene map"]}
-            tab={mapping ? "Scene map" : "Scene details"}
-            onSelect={(name) => setMapping(name === "Scene map")}
+      <TabControl
+        label="Adventure"
+        tabs={adventureTabs}
+        tab={activeTab}
+        onSelect={chooseTab}
+      />
+      {adventureTabs
+        .filter((tab) => tab !== activeTab)
+        .map((tab) => (
+          <div
+            key={tab}
+            hidden
+            role="tabpanel"
+            id={"panel-" + tab.replaceAll(" ", "-")}
+            aria-labelledby={"tab-" + tab.replaceAll(" ", "-")}
           />
+        ))}
+      <div
+        role="tabpanel"
+        id={"panel-" + activeTab.replaceAll(" ", "-")}
+        aria-labelledby={"tab-" + activeTab.replaceAll(" ", "-")}
+        className={mapping && s ? "desk mapping" : "desk"}
+      >
+        {s && (
+          <div className="scene-tools">
+            <button onClick={() => chooseTab("Story Map")}>
+              ← Back to Story Map
+            </button>
+            <TabControl
+              label="Scene"
+              tabs={["Scene details", "Scene map"]}
+              tab={mapping ? "Scene map" : "Scene details"}
+              onSelect={(name) => setMapping(name === "Scene map")}
+            />
+          </div>
         )}
         <section>
           {s && (
@@ -263,9 +356,9 @@ export default function Editor({
               aria-labelledby="tab-Scene-details"
               hidden
             />
-          ) : page === "Items & facts" ? (
+          ) : page === "Items & Facts" ? (
             <>
-              <h1>Items & facts</h1>
+              <h1>Items & Facts</h1>
               <p>
                 Actions can give an item or make a fact true. Use these to
                 unlock later choices.
@@ -310,35 +403,35 @@ export default function Editor({
                 </button>
               ))}
             </>
-          ) : page === "Story map" ? (
-            <>
-              <h1>Story map</h1>
-              {d.scenes.map((x) => (
-                <article key={x.id}>
-                  <small>
-                    {!reached.has(x.id)
-                      ? "Disconnected"
-                      : x.ending
-                        ? "Ending"
-                        : x.id === d.entry
-                          ? "Start"
-                          : !x.exits.length
-                            ? "Missing route"
-                            : "Scene"}
-                  </small>
-                  <button onClick={() => P(x.id)}>{x.name}</button>
-                  {x.exits.map((e, n) => (
-                    <div key={n}>
-                      ↳ {e.label} →{" "}
-                      <button onClick={() => P(e.to || x.id)}>
-                        {scenes.find(([k]) => k === e.to)?.[1] ||
-                          "Missing destination"}
-                      </button>
-                    </div>
-                  ))}
-                </article>
-              ))}
-            </>
+          ) : page === "Story Map" ? (
+            <StoryMap
+              background={background}
+              changeRegions={(regions) => {
+                patch(d, { regions });
+                commit();
+              }}
+              changeBackground={(asset) => {
+                patch(d, { storyBackground: asset });
+                commit();
+              }}
+              undo={() => travel(undo.current, redo.current)}
+              redo={() => travel(redo.current, undo.current)}
+              selected={selected ?? d.entry}
+              select={select}
+              draft={d}
+              reached={reached}
+              inspector={(scene) => (
+                <>
+                  {sceneFields(scene)}
+                  {!scene.ending && routeFields(scene)}
+                </>
+              )}
+              commit={commit}
+              open={(id) => {
+                setMapping(false);
+                P(id);
+              }}
+            />
           ) : !s ? (
             <>
               <h1>Adventure overview</h1>
@@ -370,34 +463,7 @@ export default function Editor({
               aria-labelledby="tab-Scene-details"
             >
               <small>Scene {i + 1}</small>
-              {field("Scene name", s.name, (v) => patch(s, { name: v }))}
-              {field("Read aloud", s.read, (v) => patch(s, { read: v }), true)}
-              {field("Goal", s.goal, (v) => patch(s, { goal: v }))}
-              <aside>
-                {field(
-                  "GM secret",
-                  s.secret,
-                  (v) => patch(s, { secret: v }),
-                  true,
-                )}
-                {field(
-                  "Discovery cue · when players investigate",
-                  s.clue,
-                  (v) => patch(s, { clue: v }),
-                )}
-              </aside>
-              <label>
-                <input
-                  type="checkbox"
-                  checked={s.ending}
-                  disabled={!!(s.actions.length + s.exits.length)}
-                  onChange={() => {
-                    patch(s, { ending: !s.ending });
-                    commit();
-                  }}
-                />{" "}
-                Ending · requires no actions or routes
-              </label>
+              {sceneFields(s)}
               {!s.ending && (
                 <>
                   <h2>Actions</h2>
@@ -432,7 +498,12 @@ export default function Editor({
                           </label>
                         </>
                       )}
-                      {field("Success", a.success, (v) => (a.success = v))}
+                      {field(
+                        "Success",
+                        a.success,
+                        (v) => (a.success = v),
+                        true,
+                      )}
                       {pick(
                         "Give item or set fact",
                         a.effect,
@@ -440,7 +511,12 @@ export default function Editor({
                       )}
                       {a.ability && (
                         <>
-                          {field("Failure", a.failure, (v) => (a.failure = v))}
+                          {field(
+                            "Failure",
+                            a.failure,
+                            (v) => (a.failure = v),
+                            true,
+                          )}
                           {pick(
                             "On failure give or set",
                             a.loss,
@@ -466,36 +542,7 @@ export default function Editor({
                   >
                     ＋ Action
                   </button>
-                  <h2>Routes</h2>
-                  {s.exits.map((e, n) => (
-                    <article key={n}>
-                      {field("Route label", e.label, (v) => (e.label = v))}
-                      {pick(
-                        "Destination",
-                        e.to,
-                        (v) => (e.to = v),
-                        scenes,
-                        "Choose scene",
-                      )}
-                      {pick("Requires", e.when, (v) => (e.when = v))}
-                      <button
-                        onClick={() => {
-                          s.exits.splice(n, 1);
-                          commit();
-                        }}
-                      >
-                        Remove route
-                      </button>
-                    </article>
-                  ))}
-                  <button
-                    onClick={() => {
-                      s.exits.push({ label: "", to: "", when: "" });
-                      commit();
-                    }}
-                  >
-                    ＋ Route
-                  </button>
+                  {routeFields(s)}
                 </>
               )}
               <hr />
@@ -512,7 +559,7 @@ export default function Editor({
                   {step < 0 ? "↑ Earlier" : "↓ Later"}
                 </button>
               ))}
-              <button disabled={scenes.length >= 100} onClick={() => add(true)}>
+              <button disabled={scenes.length >= 100} onClick={duplicateScene}>
                 Duplicate
               </button>
               <button
@@ -520,11 +567,16 @@ export default function Editor({
                 onClick={() => {
                   if (confirm("Delete this scene and all incoming routes?")) {
                     d.scenes.splice(i, 1);
+                    for (const region of d.regions ?? [])
+                      patch(region, {
+                        scenes: region.scenes.filter((id) => id !== s.id),
+                      });
                     for (const x of d.scenes)
                       patch(x, { exits: x.exits.filter((e) => e.to !== s.id) });
                     if (d.entry === s.id) patch(d, { entry: d.scenes[0].id });
                     commit();
-                    P("Story map");
+                    select(d.entry);
+                    P("Story Map");
                   }
                 }}
               >
@@ -533,7 +585,7 @@ export default function Editor({
             </div>
           )}
         </section>
-        <aside>
+        <aside hidden={page === "Story Map" || (!!s && mapping)}>
           <small>Copy preview · all choices</small>
           <button aria-current={!dm} onClick={() => G(false)}>
             Player

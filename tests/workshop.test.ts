@@ -1,5 +1,5 @@
 import { it, expect } from "vitest";
-import { createDraft } from "../src/contracts/adventure";
+import { createDraft, draft } from "../src/contracts/adventure";
 import { compile } from "../src/server/compile";
 import { initial, resolve, project } from "../src/engine/game";
 it.each([true, false])("creator check branches, pass=%s", (pass) => {
@@ -59,4 +59,24 @@ it("rejects incomplete or disconnected scenes before hosting", () => {
   const d = createDraft(true);
   d.scenes[0].exits.pop();
   expect(() => compile(d, crypto.randomUUID(), 1)).toThrow(/connect entry/);
+});
+
+it("keeps story positions in workshop drafts only", () => {
+  const d = createDraft(true);
+  d.storyBackground = crypto.randomUUID();
+  d.scenes[0].storyPosition = { x: 250, y: 175 };
+  const saved = draft.parse(JSON.parse(JSON.stringify(d)));
+  expect(saved.storyBackground).toBe(d.storyBackground);
+  expect(JSON.stringify(compile(saved, crypto.randomUUID(), 1))).not.toContain(
+    d.storyBackground,
+  );
+  expect(
+    draft.safeParse({ ...d, storyBackground: "../other/map.png" }).success,
+  ).toBe(false);
+  expect(saved.scenes[0].storyPosition).toEqual(d.scenes[0].storyPosition);
+  expect(JSON.stringify(compile(saved, crypto.randomUUID(), 1))).not.toContain(
+    "storyPosition",
+  );
+  d.scenes[0].storyPosition.x = -1;
+  expect(draft.safeParse(d).success).toBe(false);
 });

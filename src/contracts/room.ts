@@ -1,3 +1,4 @@
+import type { AtlasView } from "./fog";
 import { z } from "zod";
 import {
   command,
@@ -34,6 +35,12 @@ export const move = z.union([
     profile,
   }),
   z.strictObject({ ...lobbyEnvelope, type: z.literal("edit") }),
+  z.strictObject({
+    ...lobbyEnvelope,
+    type: z.literal("setRegion"),
+    region: z.int().min(0).max(99),
+    visible: z.boolean(),
+  }),
   command.refine((c) => c.type !== "reset"),
   z.strictObject({
     type: z.enum(["start", "pause", "resume"]),
@@ -54,6 +61,7 @@ export type RoomView = RoomVersion & {
   guests: number;
   minimumGuests: number;
   scene?: View;
+  atlas?: AtlasView;
   lobby?: {
     party: NonNullable<View["party"]>;
     options: HeroSheet[];

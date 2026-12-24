@@ -7,12 +7,13 @@ import { readdirSync, readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import tower from "../../plans/architecture/examples/copperbell.json";
 import train from "../../plans/architecture/examples/midnight-express.json";
-import { staff } from "../../src/server/publishing/catalog";
+import { staff, staffCommand } from "../../src/server/publishing/catalog";
 import {
   admit,
   play,
   db as pool,
   readRoom,
+  roomAtlas,
   publishedCatalog,
 } from "../../src/server/rooms";
 
@@ -20,7 +21,7 @@ import {
 // run as dungeon_runtime through the regular PostgreSQL driver.
 const db = await PGlite.create();
 await db.exec(`create role authenticated; create role anon;create role service_role;
-create schema auth;create table auth.users(id uuid primary key);
+create schema auth;create table auth.users(id uuid primary key,email text);
 create function auth.uid() returns uuid language sql as 'select null::uuid';
 create schema realtime;create table realtime.messages(extension text,topic text);
 create function realtime.topic() returns text language sql as 'select null::text';`);
@@ -30,6 +31,8 @@ for (const file of readdirSync("supabase/migrations")
   await db.exec(readFileSync("supabase/migrations/" + file, "utf8"));
 await db.exec(`insert into auth.users select ('00000000-0000-4000-8000-00000000000'||n)::uuid from generate_series(1,6)n;
 insert into dungeon.staff_roles select id,case right(id::text,1) when '1' then 'author' when '2' then 'designer' else 'publisher' end from auth.users where right(id::text,1) in ('1','2','3');
+insert into dungeon.staff_roles(user_id,role) values ('00000000-0000-4000-8000-000000000006','operator');
+update auth.users set email='creator@example.com' where right(id::text,1)='1';
 insert into dungeon.rule_revisions(version,effective_rules,rule_sources) values('practice-v1','{}','{}');set role dungeon_runtime;`);
 const server = new PGLiteSocketServer({
   db,
@@ -294,6 +297,27 @@ try {
   assert.deepEqual(guestAfter.scene!.history, guestBefore.scene!.history);
   console.log("Published party, seats and idempotent commands passed");
   const doc = createDraft(true);
+  const box = (x: number) => [
+    { x, y: 0 },
+    { x: x + 200, y: 0 },
+    { x: x + 200, y: 260 },
+    { x, y: 260 },
+  ];
+  doc.regions = [
+    { name: "Lighthouse coast", trigger: "start", scenes: [], polygon: box(0) },
+    {
+      name: "Secret harbour",
+      trigger: "enter",
+      scenes: [doc.scenes[2].id],
+      polygon: box(400),
+    },
+    {
+      name: "Hidden cove",
+      trigger: "complete",
+      scenes: [doc.entry],
+      polygon: box(200),
+    },
+  ];
   const { id } = await (
     await workshop(subject(1), { op: "create", draft: doc })
   ).json();
@@ -327,6 +351,244 @@ try {
   assert.ok(privateRoom.roomId);
   await assert.rejects(admit(subject(2), uuid(), host), { status: 404 });
   assert.ok(!(await publishedCatalog()).some((c) => c.title === doc.title));
+  const secondPass = await (
+    await workshop(subject(1), { op: "host", id, revision: 2 }, subject(2))
+  ).json();
+  const fogRoom = String(
+    (
+      await admit(subject(2), uuid(), {
+        ...host,
+        invite: "F3GG",
+        campaign: secondPass.code,
+        secret: code(48),
+      })
+    ).roomId,
+  );
+  await admit(subject(3), uuid(), {
+    type: "join",
+    invite: "F3GG",
+    secret: code(48),
+  });
+  await assert.rejects(roomAtlas(subject(3), fogRoom), { status: 404 });
+  await play(subject(3), fogRoom, {
+    type: "ready",
+    kind: 0,
+    profile: { name: "Fog", ancestry: "Elf", appearance: "Blue robes" },
+    observedSeq: "1",
+    commandId: uuid(),
+  });
+  await play(subject(2), fogRoom, {
+    type: "start",
+    observedSeq: "2",
+    commandId: uuid(),
+  });
+  await assert.rejects(roomAtlas(subject(1), fogRoom), { status: 404 });
+  const firstMap = (await readRoom(subject(3), fogRoom)).atlas!;
+  assert.equal(firstMap.controls, undefined);
+  assert.deepEqual(
+    firstMap.pins.map((p) => p.name),
+    ["The lighthouse"],
+  );
+  assert.ok(!JSON.stringify(firstMap).includes("Secret harbour"));
+  assert.deepEqual(
+    (await readRoom(subject(2), fogRoom)).atlas!.controls?.map(
+      (r) => r.visible,
+    ),
+    [true, false, false],
+  );
+  const sharp = (await import("sharp")).default;
+  async function pixel(n: number, x: number) {
+    const response = await roomAtlas(subject(n), fogRoom);
+    assert.equal(response.headers.get("Cache-Control"), "private, no-store");
+    return [
+      ...(await sharp(await response.arrayBuffer())
+        .extract({ left: x, top: 100, width: 1, height: 1 })
+        .raw()
+        .toBuffer()),
+    ];
+  }
+  const dark = [23, 22, 39];
+  assert.deepEqual(await pixel(3, 505), dark);
+  assert.notDeepEqual(await pixel(2, 505), dark);
+  assert.notDeepEqual(await pixel(3, 115), dark);
+  const revealRegion = {
+    type: "setRegion",
+    region: 1,
+    visible: true,
+    observedSeq: "3",
+    commandId: uuid(),
+  } as const;
+  await assert.rejects(play(subject(3), fogRoom, revealRegion), {
+    status: 409,
+  });
+  await play(subject(2), fogRoom, revealRegion);
+  assert.equal((await play(subject(2), fogRoom, revealRegion)).replayed, true);
+  assert.notDeepEqual(await pixel(3, 505), dark);
+  await play(subject(2), fogRoom, {
+    ...revealRegion,
+    visible: false,
+    observedSeq: "4",
+    commandId: uuid(),
+  });
+  assert.deepEqual(await pixel(3, 505), dark);
+  await play(subject(2), fogRoom, {
+    type: "advance",
+    exit: 1,
+    sceneVisit: 1,
+    observedSeq: "5",
+    commandId: uuid(),
+  });
+  assert.deepEqual(
+    (await readRoom(subject(2), fogRoom)).atlas!.controls?.map(
+      (r) => r.visible,
+    ),
+    [true, true, true],
+  );
+  assert.deepEqual(
+    (await readRoom(subject(3), fogRoom)).atlas!.pins.map((p) => p.name),
+    ["The lighthouse", "Torchlight"],
+  );
+  console.log("Fog pixels, membership, GM controls, replay and arrival passed");
+  async function adventurePage(page = 1, size: 10 | 25 = 25) {
+    const result = await run(6, { type: "list", page, size });
+    assert.ok("adventures" in result && result.adventures);
+    return result;
+  }
+  const directory = async () => (await adventurePage()).adventures!;
+  const [entry] = await directory();
+  assert.equal(entry.creator, "creator@example.com");
+  assert.equal(entry.title, doc.title);
+  assert.equal(entry.scenes, doc.scenes.length);
+  assert.ok(entry.created_at);
+  assert.ok(!("draft" in entry));
+  const remove = { type: "deleteAdventure", id, revision: 2 } as const;
+  for (const actor of [1, 2, 3]) {
+    assert.ok(!("adventures" in (await run(actor, { type: "list" }))));
+    await assert.rejects(run(actor, remove), { status: 403 });
+  }
+  const unused = await (
+    await workshop(subject(1), { op: "host", id, revision: 2 }, subject(2))
+  ).json();
+  await workshop(subject(1), { op: "archive", id, revision: 2 });
+  assert.equal((await directory())[0].archived, true);
+  await assert.rejects(run(6, remove), { status: 409 });
+  await run(6, { ...remove, revision: 3 });
+  await run(6, { ...remove, revision: 3 });
+  assert.equal((await directory()).length, 0);
+  assert.notDeepEqual(await pixel(3, 505), dark);
+  await assert.rejects(
+    admit(subject(2), uuid(), {
+      ...host,
+      invite: "K4L9",
+      campaign: unused.code,
+    }),
+    { status: 404 },
+  );
+  assert.ok(await readRoom(subject(2), String(privateRoom.roomId)));
+  const live = { type: "list", view: "campaigns" } as const;
+  await assert.rejects(run(3, live), { status: 403 });
+  async function runningGames() {
+    const result = await run(6, live);
+    assert.ok("campaigns" in result && result.campaigns);
+    return result.campaigns;
+  }
+  const rooms = await runningGames();
+  const privateLobby = rooms.find((r) => r.roomId === privateRoom.roomId)!;
+  assert.equal(privateLobby.phase, "lobby");
+  assert.equal(privateLobby.players, 0);
+  assert.equal(privateLobby.title, doc.title);
+  assert.deepEqual(Object.keys(privateLobby).sort(), [
+    "created_at",
+    "epoch",
+    "last_action",
+    "observedSeq",
+    "phase",
+    "players",
+    "roomId",
+    "title",
+    "version",
+  ]);
+  const game = rooms.find((r) => r.roomId === room)!;
+  assert.equal(game.phase, "active");
+  assert.equal(game.players, 3);
+  const deletion = ({
+    roomId,
+    observedSeq,
+    epoch,
+    phase,
+  }: Record<string, unknown>) =>
+    staffCommand.parse({
+      type: "deleteCampaign",
+      roomId,
+      observedSeq,
+      epoch,
+      phase,
+    });
+  for (const actor of [1, 2, 3, 4])
+    await assert.rejects(run(actor, deletion(game)), { status: 403 });
+  await assert.rejects(run(6, deletion({ ...game, observedSeq: "0" })), {
+    status: 409,
+  });
+  await assert.rejects(run(6, deletion({ ...game, epoch: "99" })), {
+    status: 409,
+  });
+  await run(6, deletion(privateLobby));
+  await run(6, deletion(privateLobby));
+  await assert.rejects(readRoom(subject(2), String(privateRoom.roomId)), {
+    status: 404,
+  });
+  await assert.rejects(
+    admit(subject(3), uuid(), {
+      type: "join",
+      invite: host.invite,
+      secret: code(48),
+    }),
+    { status: 404 },
+  );
+  await assert.rejects(
+    admit(subject(3), uuid(), {
+      type: "recover",
+      previous: host.secret,
+      secret: code(48),
+    }),
+    { status: 404 },
+  );
+  assert.ok(await readRoom(subject(4), room));
+  await pool()
+    .$client`update dungeon.rooms set dm_deadline=now()-interval '1 second' where id=${room}`;
+  assert.equal(
+    (await runningGames()).find((r) => r.roomId === game.roomId)?.phase,
+    "paused",
+  );
+  await assert.rejects(run(6, deletion(game)), { status: 409 });
+  await run(6, deletion({ ...game, phase: "paused" }));
+  await assert.rejects(readRoom(subject(5), room), { status: 404 });
+  const [remaining] = await pool()
+    .$client`select count(*) as n from dungeon.actions where room_id=${room}`;
+  assert.equal(Number(remaining.n), 0);
+  const active = rooms.find((r) => r.phase === "active" && r.roomId !== room)!;
+  await run(6, deletion(active));
+  assert.ok(!(await runningGames()).some((r) => r.roomId === active.roomId));
+  const ended = rooms.find(
+    (r) => r.phase === "lobby" && r.roomId !== privateRoom.roomId,
+  )!;
+  await pool()
+    .$client`update dungeon.rooms set phase='ended',dm_deadline=null where id=${String(ended.roomId)}`;
+  await assert.rejects(run(6, deletion(ended)), { status: 409 });
+  assert.ok(!(await runningGames()).some((r) => r.roomId === ended.roomId));
+  assert.ok((await publishedCatalog()).some((c) => c.id === tower.id));
+  assert.ok(!(await runningGames()).some((r) => r.roomId === game.roomId));
+  await pool().$client`insert into dungeon.adventures(owner_id,draft)
+    select ${subject(1)},${JSON.stringify(doc)}::jsonb from generate_series(1,26)`;
+  const firstPage = await adventurePage();
+  const lastPage = await adventurePage(2);
+  assert.equal(firstPage.adventures!.length, 25);
+  assert.equal(lastPage.adventures!.length, 1);
+  const lastId = String(lastPage.adventures![0].id);
+  assert.ok(!firstPage.adventures!.some((a) => a.id === lastId));
+  await run(6, { type: "deleteAdventure", id: lastId, revision: 1 });
+  assert.equal((await adventurePage(2)).paging?.page, 1);
+  assert.equal((await adventurePage(1, 10)).adventures!.length, 10);
   console.log(
     "Workshop ownership, conflict, rehearsal and private host passed",
   );

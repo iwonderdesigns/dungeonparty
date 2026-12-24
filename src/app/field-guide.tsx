@@ -1,4 +1,6 @@
 "use client";
+import { LiveAtlas, type LiveMap } from "./live-atlas";
+import { AtlasLayer } from "./atlas-layer";
 import { useId, useState } from "react";
 import { DetailDialog, useDetailDialog } from "./detail-dialog";
 import { Art } from "./map-art";
@@ -303,10 +305,12 @@ function Trail({ view }: { view: View }) {
   );
 }
 export function FieldGuide({
+  atlas,
   view,
   act,
   children,
 }: {
+  atlas?: LiveMap;
   children?: React.ReactNode;
   view: View;
   act: (intent: Intent) => void;
@@ -401,7 +405,17 @@ export function FieldGuide({
             aria-haspopup="dialog"
             onClick={journey.show}
           >
-            <Journey route={view.route} thumbnail />
+            {atlas ? (
+              <svg
+                className="journey"
+                viewBox={`0 0 ${atlas.map.width} ${atlas.map.height}`}
+              >
+                <AtlasLayer map={atlas.map} thumbnail />
+              </svg>
+            ) : (
+              <Journey route={view.route} thumbnail />
+            )}
+            {atlas && <span>Story map</span>}
           </button>
         </div>
         <div
@@ -432,7 +446,7 @@ export function FieldGuide({
         </DetailDialog>
       )}
       <DetailDialog dialog={journey} subtitle={view.location}>
-        <Journey route={view.route} />
+        {atlas ? <LiveAtlas {...atlas} /> : <Journey route={view.route} />}
       </DetailDialog>
       {(!player || view.party) && (
         <DetailDialog dialog={characters}>

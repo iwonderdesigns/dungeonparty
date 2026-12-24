@@ -1,3 +1,5 @@
+import { fogState, atlasLayout } from "../contracts/fog";
+import { arrive, atlasView } from "../engine/fog";
 import { mapChanges } from "../contracts/maps";
 import { embedded, embeddedEnabled, type Executor } from "./embedded";
 import { randomInt } from "node:crypto";
@@ -103,16 +105,24 @@ async function createLobby(
 ) {
   const [revision] = await tx.execute(
     input.campaign.startsWith("pass") && input.campaign.length === 40
-      ? sql`with ticket as (delete from dungeon.host_passes where subject=${subject} and code=${input.campaign} and expires>now() returning revision) select r.id,r.manifest,null::uuid as rules from ticket join dungeon.campaign_revisions r on r.id=ticket.revision`
+      ? sql`with ticket as (delete from dungeon.host_passes where subject=${subject} and code=${input.campaign} and expires>now() returning revision) select r.id,r.manifest,null::uuid as rules,a.layout from ticket join dungeon.campaign_revisions r on r.id=ticket.revision left join dungeon.story_atlases a on a.revision=r.id`
       : sql`select r.id,r.manifest,l.rules from dungeon.campaigns c
     left join dungeon.releases l on l.id=c.current_release
     join dungeon.campaign_revisions r on r.id=c.current_revision where c.slug=${input.campaign}`,
   );
   if (!revision) throw new Denied(404);
-  const state = initial(parseCampaign(revision.manifest));
+  const pkg = parseCampaign(revision.manifest);
+  const state = initial(pkg);
+  const fog = revision.layout
+    ? arrive(
+        atlasLayout.parse(revision.layout).regions,
+        pkg.entry,
+        !!pkg.scenes.find((s) => s.id === pkg.entry)?.terminal,
+      )
+    : undefined;
   const [room] =
     await tx.execute(sql`insert into dungeon.rooms(campaign_revision,rule_revision,effective_rules,rule_sources,snapshot)
-    select ${revision.id},id,effective_rules,rule_sources,${JSON.stringify(state)}::jsonb from dungeon.rule_revisions
+    select ${revision.id},id,effective_rules,rule_sources,${JSON.stringify({ ...state, fog })}::jsonb from dungeon.rule_revisions
     where id=coalesce(${revision.rules}::uuid,(select id from dungeon.rule_revisions where version='practice-v1')) returning id`);
   const [reserved] = await tx.execute(
     sql`insert into dungeon.invites(room_id,verifier) values(${room.id},${digest("invite", input.invite)}) on conflict(verifier) do nothing returning room_id`,
@@ -202,6 +212,7 @@ export async function admit(subject: string, key: string, input: Admission) {
 }
 
 const snapshotV1 = z.strictObject({
+  fog: fogState.optional(),
   maps: mapChanges.default({}),
   route: z.array(id).max(100).optional(),
   history: z
@@ -230,17 +241,25 @@ async function member(tx: Tx, roomId: string, subject: string, write: boolean) {
       sql`select id from dungeon.rooms where id=${roomId} for update`,
     );
   const [row] =
-    await tx.execute(sql`select r.seq::text,r.channel_epoch::text, r.dm_deadline<=clock_timestamp() as expired,r.effective_rules,r.snapshot,r.phase,c.manifest,s.id,s.slot,s.binding,
+    await tx.execute(sql`select r.seq::text,r.channel_epoch::text, r.dm_deadline<=clock_timestamp() as expired,r.effective_rules,r.snapshot,r.campaign_revision,r.phase,c.manifest,s.id,s.slot,s.binding,
     (select count(*)::int-1 from dungeon.seats where room_id=r.id) as guests
     from dungeon.rooms r join dungeon.seats s on s.room_id=r.id
     join dungeon.campaign_revisions c on c.id=r.campaign_revision
     where r.id=${roomId} and s.owner_id=${subject} and r.engine_version=1 and r.state_version=1`);
   if (!row) throw new Denied(404);
   const role: Role = row.slot === 0 ? "dm" : "guest";
-  const snapshot = snapshotV1.parse(row.snapshot);
+  const { fog, ...snapshot } = snapshotV1.parse(row.snapshot);
+  const [atlas] = fog
+    ? await tx.execute(
+        sql`select layout from dungeon.story_atlases where revision=${row.campaign_revision}`,
+      )
+    : [];
+  const layout = fog ? atlasLayout.parse(atlas.layout) : undefined;
   const pkg = parseCampaign(row.manifest);
   return {
     pkg,
+    fog,
+    layout,
     state: {
       ...snapshot,
       route: snapshot.route ?? [snapshot.scene],
@@ -266,6 +285,8 @@ export function readRoom(subject: string, roomId: string): Promise<RoomView> {
   return store().transaction(async (tx) => {
     const {
       pkg,
+      fog,
+      layout,
       state,
       role,
       seq,
@@ -289,6 +310,10 @@ export function readRoom(subject: string, roomId: string): Promise<RoomView> {
       observedSeq: seq,
       guests,
       minimumGuests,
+      atlas:
+        phase !== "lobby" && layout && fog
+          ? atlasView(layout, fog, state.route, role === "dm")
+          : undefined,
       scene: phase === "lobby" ? undefined : projection,
       lobby:
         phase === "lobby" && projection.party && pkg.heroes
@@ -359,6 +384,8 @@ export async function play(subject: string, roomId: string, c: Move) {
   const receipt = await store().transaction(async (tx) => {
     const {
       pkg,
+      fog,
+      layout,
       state,
       role,
       seq,
@@ -398,6 +425,7 @@ export async function play(subject: string, roomId: string, c: Move) {
       if (changed) return null;
     }
     let next = state;
+    let visibility = fog;
     const setup =
       c.type === "ready" || c.type === "edit" || c.type === "reroll";
     if (setup) {
@@ -450,6 +478,19 @@ export async function play(subject: string, roomId: string, c: Move) {
           earlierOmitted: state.earlierOmitted,
         };
       }
+    } else if (c.type === "setRegion") {
+      if (
+        role !== "dm" ||
+        phase !== "active" ||
+        !fog ||
+        !layout?.regions[c.region]
+      )
+        throw new Denied(409);
+      visibility = {
+        ...fog,
+        version: fog.version + 1,
+        visible: fog.visible.map((v, i) => (i === c.region ? c.visible : v)),
+      };
     } else if (c.type === "pause" || c.type === "resume") {
       if (
         role !== "dm" ||
@@ -480,10 +521,18 @@ export async function play(subject: string, roomId: string, c: Move) {
     }
     if (c.type === "start" && next.party) delete next.party.drafts;
     const ended = pkg.scenes.find((s) => s.id === next.scene)?.terminal;
+    if (layout && fog && c.type === "advance")
+      visibility = arrive(
+        layout.regions,
+        next.scene,
+        !!ended,
+        fog,
+        state.scene,
+      );
     const [updated] =
       await tx.execute(sql`update dungeon.rooms set seq=seq+1,phase=${setup ? "lobby" : ended ? "ended" : c.type === "pause" ? "paused" : "active"},
       dm_deadline=${ended || c.type === "pause" ? sql`null` : c.type === "resume" || c.type === "start" ? sql`clock_timestamp()+interval '90 seconds'` : sql`dm_deadline`},
-      snapshot=${JSON.stringify(next)}::jsonb where id=${roomId} returning seq::text`);
+      snapshot=${JSON.stringify({ ...next, fog: visibility })}::jsonb where id=${roomId} returning seq::text`);
     await tx.execute(sql`insert into dungeon.actions(room_id,seq,command_id,seat_id,binding,fingerprint,kind)
       values(${roomId},${updated.seq},${c.commandId},${seat},${binding},${fingerprint},${c.type})`);
     return {
@@ -494,4 +543,26 @@ export async function play(subject: string, roomId: string, c: Move) {
   });
   if (!receipt) throw new Denied(409);
   return receipt;
+}
+
+export async function roomAtlas(subject: string, roomId: string) {
+  const [row] = await db()
+    .execute(sql`select s.slot,a.layout,encode(a.artwork,'base64') as artwork,r.snapshot->'fog' as fog
+    from dungeon.rooms r join dungeon.seats s on s.room_id=r.id
+    join dungeon.story_atlases a on a.revision=r.campaign_revision
+    where r.id=${roomId} and s.owner_id=${subject} and r.phase<>'lobby'`);
+  if (!row || !row.fog) throw new Denied(404);
+  const { renderAtlas } = await import("./fog-image");
+  const data = await renderAtlas(
+    atlasLayout.parse(row.layout),
+    row.artwork as string | null,
+    Number(row.slot) === 0 ? undefined : fogState.parse(row.fog).visible,
+  );
+  return new Response(new Uint8Array(data), {
+    headers: {
+      "Content-Type": "image/png",
+      "Cache-Control": "private, no-store",
+      "X-Content-Type-Options": "nosniff",
+    },
+  });
 }

@@ -1,9 +1,15 @@
 "use client";
-import { useState } from "react";
+import { browserSupabase } from "../../contracts/origin";
+import DirectoryTable from "./directory";
+import type { AdventureRow, CampaignRow, Paging } from "../../contracts/admin";
+import { useEffect, useState } from "react";
 import { createClient } from "@supabase/supabase-js";
 
 type Catalog = {
   roles: string[];
+  paging?: Paging;
+  adventures?: AdventureRow[];
+  campaigns?: CampaignRow[];
   drafts: {
     id: string;
     kind: string;
@@ -24,27 +30,31 @@ export default function Studio() {
   const [auth] = useState(
     () =>
       createClient(
-        process.env.NEXT_PUBLIC_SUPABASE_URL!,
+        browserSupabase(),
         process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
         {
           auth: {
             storageKey: "dungeon-staff",
-            persistSession: false,
+            persistSession: typeof window !== "undefined",
+            storage:
+              typeof window === "undefined" ? undefined : window.sessionStorage,
             detectSessionInUrl: false,
-            autoRefreshToken: false,
+            autoRefreshToken: true,
           },
         },
       ).auth,
   );
   const [catalog, setCatalog] = useState<Catalog>();
+  const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
-  async function post(body: unknown) {
+  async function post(body: unknown, signal?: AbortSignal) {
     const {
       data: { session },
     } = await auth.getSession();
     if (!session) throw Error("Sign in again.");
     const response = await fetch("/api/v1/admin", {
+      signal,
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -60,12 +70,54 @@ export default function Studio() {
       );
     return result;
   }
-  async function run(task: () => Promise<string>) {
+  useEffect(() => {
+    const controller = new AbortController();
+    const { signal } = controller;
+    const {
+      data: { subscription },
+    } = auth.onAuthStateChange((event) => {
+      if (event === "SIGNED_OUT") setCatalog(undefined);
+    });
+    async function restore() {
+      try {
+        const {
+          data: { session },
+        } = await auth.getSession();
+        if (session && !signal.aborted) {
+          const result = await post({ type: "list" }, signal);
+          if (!signal.aborted) setCatalog(result);
+        }
+      } catch (error) {
+        if (!signal.aborted)
+          setMessage(error instanceof Error ? error.message : "Sign in again.");
+      } finally {
+        if (!signal.aborted) setReady(true);
+      }
+    }
+    void restore();
+    return () => {
+      controller.abort();
+      subscription.unsubscribe();
+    };
+    // The staff auth client stays fixed throughout this page's lifetime.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [auth]);
+  async function run(
+    task: () => Promise<string>,
+    target: Omit<Paging, "total"> | undefined = catalog?.paging,
+  ) {
     setBusy(true);
     setMessage("");
     try {
       const note = await task();
-      setCatalog(await post({ type: "list" }));
+      setCatalog(
+        await post({
+          type: "list",
+          view: target?.view,
+          page: target?.page,
+          size: target?.size,
+        }),
+      );
       setMessage(note);
     } catch (e) {
       setMessage(e instanceof Error ? e.message : "Request failed.");
@@ -78,14 +130,17 @@ export default function Studio() {
     catalog?.releases.find((r) => r.slug === slug && r.current)?.id ?? null;
   const input = "block w-full border border-[#736b91] bg-[#141323] p-3 my-2";
   return (
-    <main className="mx-auto max-w-3xl px-5 py-10">
+    <main className={catalog ? "staff" : "mx-auto max-w-lg px-5 py-10"}>
       <header>◆ Dungeon Party</header>
       <section>
         <small>Staff · Local practice</small>
-        <h1>Adventure workshop</h1>
-        <fieldset disabled={busy}>
-          {!catalog ? (
+        {!catalog && <h1>Adventure workshop</h1>}
+        <fieldset disabled={!ready || busy}>
+          {!ready ? (
+            <p>Checking staff session…</p>
+          ) : !catalog ? (
             <form
+              method="post"
               onSubmit={(e) => {
                 e.preventDefault();
                 const data = new FormData(e.currentTarget);
@@ -116,13 +171,23 @@ export default function Studio() {
             </form>
           ) : (
             <>
-              <div className="flex justify-between">
+              <div className="toolbar">
+                <h1>Adventure workshop</h1>
                 <button onClick={() => run(async () => "Updated.")}>
                   Refresh
                 </button>
                 <button
                   onClick={() => {
-                    void auth.signOut({ scope: "local" });
+                    setBusy(true);
+                    void auth
+                      .signOut({ scope: "local" })
+                      .then(({ error }) => {
+                        if (error) {
+                          window.sessionStorage.removeItem("dungeon-staff");
+                          window.location.reload();
+                        }
+                      })
+                      .finally(() => setBusy(false));
                     setCatalog(undefined);
                     setMessage("");
                   }}
@@ -130,6 +195,57 @@ export default function Studio() {
                   Sign out
                 </button>
               </div>
+              {catalog.paging && (
+                <DirectoryTable
+                  paging={catalog.paging}
+                  adventures={catalog.adventures}
+                  campaigns={catalog.campaigns}
+                  navigate={(view, page, size) =>
+                    void run(async () => "", { view, page, size })
+                  }
+                  removeCampaign={({
+                    roomId,
+                    title,
+                    phase,
+                    players,
+                    observedSeq,
+                    epoch,
+                  }) => {
+                    if (
+                      !window.confirm(
+                        `Permanently delete “${title}” (room ${roomId.slice(0, 8)}, ${phase})?\n\nThe GM and ${players} ${players === 1 ? "player" : "players"} will lose access. All progress, history, invitations and return codes for this room will be erased. The adventure and other rooms will stay intact.\n\nThis cannot be undone.`,
+                      )
+                    )
+                      return;
+                    void run(async () => {
+                      await post({
+                        type: "deleteCampaign",
+                        roomId,
+                        phase,
+                        observedSeq,
+                        epoch,
+                      });
+                      return "Campaign deleted.";
+                    });
+                  }}
+                  remove={(a) => {
+                    if (
+                      !window.confirm(
+                        `Permanently delete “${a.title || "Untitled adventure"}” by ${a.creator}? This removes the saved draft and unused hosting passes. Existing rooms keep their copies. This cannot be undone.`,
+                      )
+                    )
+                      return;
+                    void run(async () => {
+                      await post({
+                        type: "deleteAdventure",
+                        id: a.id,
+                        revision: a.revision,
+                      });
+                      return "Adventure deleted.";
+                    });
+                  }}
+                />
+              )}
               {has("author") && (
                 <form
                   className="mt-6"
@@ -262,34 +378,36 @@ export default function Studio() {
                   <button className="choice">Publish selection</button>
                 </form>
               )}
-              <footer>
-                <small>Release history</small>
-                {catalog.releases.map((r) => (
-                  <div className="my-3" key={r.id}>
-                    {r.slug} · {r.version} · {r.preset}{" "}
-                    {r.current
-                      ? " · Current"
-                      : has("publisher") && (
-                          <button
-                            aria-label={`Restore ${r.slug} ${r.version} with ${r.preset}`}
-                            onClick={() =>
-                              run(async () => {
-                                await post({
-                                  type: "restore",
-                                  release: r.id,
-                                  requestId: crypto.randomUUID(),
-                                  expected: expected(r.slug),
-                                });
-                                return "Restored for new rooms.";
-                              })
-                            }
-                          >
-                            Restore
-                          </button>
-                        )}
-                  </div>
-                ))}
-              </footer>
+              {catalog.roles.some((role) => role !== "operator") && (
+                <footer>
+                  <small>Release history</small>
+                  {catalog.releases.map((r) => (
+                    <div className="my-3" key={r.id}>
+                      {r.slug} · {r.version} · {r.preset}{" "}
+                      {r.current
+                        ? " · Current"
+                        : has("publisher") && (
+                            <button
+                              aria-label={`Restore ${r.slug} ${r.version} with ${r.preset}`}
+                              onClick={() =>
+                                run(async () => {
+                                  await post({
+                                    type: "restore",
+                                    release: r.id,
+                                    requestId: crypto.randomUUID(),
+                                    expected: expected(r.slug),
+                                  });
+                                  return "Restored for new rooms.";
+                                })
+                              }
+                            >
+                              Restore
+                            </button>
+                          )}
+                    </div>
+                  ))}
+                </footer>
+              )}
             </>
           )}
         </fieldset>
