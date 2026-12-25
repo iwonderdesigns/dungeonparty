@@ -1,5 +1,6 @@
 "use client";
 
+import { ModalLayout } from "./modal-layout";
 import {
   useId,
   useLayoutEffect,
@@ -45,18 +46,21 @@ export function DetailDialog({
         if (event.target === event.currentTarget) event.currentTarget.close();
       }}
     >
-      <div className="guide-body">
-        <div className="guide-heading">
-          <div>
-            {subtitle && <small>{subtitle}</small>}
-            <h2 id={heading}>{dialog.title}</h2>
+      <ModalLayout
+        heading={
+          <div className="guide-heading">
+            <div>
+              {subtitle && <small>{subtitle}</small>}
+              <h2 id={heading}>{dialog.title}</h2>
+            </div>
+            <button type="button" onClick={() => ref.current?.close()}>
+              Close
+            </button>
           </div>
-          <button type="button" onClick={() => ref.current?.close()}>
-            Close
-          </button>
-        </div>
+        }
+      >
         {dialog.visible && <div className="guide-page">{children}</div>}
-      </div>
+      </ModalLayout>
     </dialog>
   );
 }

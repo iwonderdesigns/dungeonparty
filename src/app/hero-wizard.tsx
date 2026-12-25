@@ -1,4 +1,5 @@
 "use client";
+import { ModalLayout } from "./modal-layout";
 import { useEffect, useRef, useState } from "react";
 import { ancestry, appearance, type Profile } from "../contracts/game";
 import type { RoomView } from "../contracts/room";
@@ -55,7 +56,7 @@ export function HeroWizard({
   }, []);
   useEffect(() => {
     heading.current?.focus({ preventScroll: true });
-    modal.current?.scrollTo(0, 0);
+    modal.current?.querySelector(".modal-body")?.scrollTo(0, 0);
   }, [step]);
   useEffect(() => {
     if (error) modal.current?.close();
@@ -99,144 +100,153 @@ export function HeroWizard({
             }
           }}
         >
-          <div className="flex items-center justify-between">
-            <small>Hero creation · {step + 1} / 4</small>
-            <button
-              type="button"
-              aria-label="Close hero creator"
-              onClick={() => modal.current?.close()}
-            >
-              ×
-            </button>
-          </div>
-          <ol className="wizard-steps">
-            {steps.map((name, i) => (
-              <li key={name} aria-current={i === step ? "step" : undefined}>
-                {name}
-              </li>
-            ))}
-          </ol>
-          <h2 id="hero-title" ref={heading} tabIndex={-1}>
-            {titles[step]}
-          </h2>
-          {step === 0 && (
-            <>
-              <label>
-                Hero name
-                <input
-                  required
-                  maxLength={28}
-                  pattern="[\p{L}\p{N}][\p{L}\p{M}\p{N} ’'\-]*"
-                  title="Start with a letter or number. Spaces, apostrophes and hyphens are welcome."
-                  value={profile.name}
-                  onChange={(e) => change({ ...profile, name: e.target.value })}
-                />
-              </label>
-              <div className="grid grid-cols-2 gap-3">
-                {(["ancestry", "appearance"] as const).map((key) => (
-                  <label key={key} className="capitalize">
-                    {key}
-                    <select
-                      value={profile[key]}
-                      onChange={(e) =>
-                        change({ ...profile, [key]: e.target.value })
-                      }
-                    >
-                      {(key === "ancestry" ? ancestry : appearance).map(
-                        (value) => (
-                          <option key={value}>{value}</option>
-                        ),
-                      )}
-                    </select>
-                  </label>
-                ))}
+          <ModalLayout
+            heading={
+              <div className="flex items-center justify-between">
+                <small>Hero creation · {step + 1} / 4</small>
+                <button
+                  type="button"
+                  aria-label="Close hero creator"
+                  onClick={() => modal.current?.close()}
+                >
+                  ×
+                </button>
               </div>
-              <p>
-                Ancestry and appearance are cosmetic. Choose Randomize for a
-                complete hero you can review before joining.
-              </p>
-            </>
-          )}
-          {step === 1 && (
-            <>
-              <div className="grid grid-cols-2 gap-x-3">
-                {options.map((o, i) => (
-                  <button
-                    key={i}
-                    className="text-left"
-                    type="button"
-                    aria-pressed={kind === i}
-                    onClick={() => choose(i)}
-                  >
-                    {o.name} · {o.hp} HP
-                    <span className="block text-sm font-normal">
-                      {o.attack}
-                    </span>
+            }
+            actions={
+              <div className="wizard-actions">
+                {step > 0 && (
+                  <button type="button" onClick={() => go(step - 1)}>
+                    Back
                   </button>
-                ))}
+                )}
+                <button type="button" onClick={randomize}>
+                  Randomize
+                </button>
+                <button type="submit">{summary ? "Ready up" : "Next"} →</button>
               </div>
-              <p>
-                {card.name} · Armor class {card.ac}
-                <br />
-                Trained in{" "}
-                {card.trained
-                  .map((t) => t.replace(/([a-z])([A-Z])/g, "$1 $2"))
-                  .join(", ")}
-              </p>
-            </>
-          )}
-          {step === 2 && (
-            <>
-              <p>
-                {card.name} · Add these modifiers to your d20 checks. Dexterity
-                also affects who acts first in combat.
-              </p>
-              <dl aria-live="polite" className="wizard-stats">
-                {Object.entries(stats).map(([key, value]) => (
-                  <div key={key}>
-                    <dt>{labels[key]}</dt>
-                    <dd>
-                      {value >= 0 ? "+" : ""}
-                      {value}
-                    </dd>
-                  </div>
-                ))}
-              </dl>
-              <button
-                type="button"
-                onClick={() => act({ type: "reroll", kind, profile })}
-              >
-                Reroll stats
-              </button>
-              <p>
-                Reroll as often as you like. Your highest modifier stays in
-                place and the others shuffle.
-              </p>
-            </>
-          )}
-          {summary && (
-            <>
-              <p className="story">
-                {profile.name} · {profile.ancestry} · {profile.appearance}
-              </p>
-              <Sheet
-                party={party}
-                index={party.seat!}
-                hero={{ ...card, stats }}
-              />
-            </>
-          )}
-          <div className="wizard-actions">
-            {step > 0 && (
-              <button type="button" onClick={() => go(step - 1)}>
-                Back
-              </button>
+            }
+          >
+            <ol className="wizard-steps">
+              {steps.map((name, i) => (
+                <li key={name} aria-current={i === step ? "step" : undefined}>
+                  {name}
+                </li>
+              ))}
+            </ol>
+            <h2 id="hero-title" ref={heading} tabIndex={-1}>
+              {titles[step]}
+            </h2>
+            {step === 0 && (
+              <>
+                <label>
+                  Hero name
+                  <input
+                    required
+                    maxLength={28}
+                    pattern="[\p{L}\p{N}][\p{L}\p{M}\p{N} ’'\-]*"
+                    title="Start with a letter or number. Spaces, apostrophes and hyphens are welcome."
+                    value={profile.name}
+                    onChange={(e) =>
+                      change({ ...profile, name: e.target.value })
+                    }
+                  />
+                </label>
+                <div className="grid grid-cols-2 gap-3">
+                  {(["ancestry", "appearance"] as const).map((key) => (
+                    <label key={key} className="capitalize">
+                      {key}
+                      <select
+                        value={profile[key]}
+                        onChange={(e) =>
+                          change({ ...profile, [key]: e.target.value })
+                        }
+                      >
+                        {(key === "ancestry" ? ancestry : appearance).map(
+                          (value) => (
+                            <option key={value}>{value}</option>
+                          ),
+                        )}
+                      </select>
+                    </label>
+                  ))}
+                </div>
+                <p>
+                  Ancestry and appearance are cosmetic. Choose Randomize for a
+                  complete hero you can review before joining.
+                </p>
+              </>
             )}
-            <button type="button" onClick={randomize}>
-              Randomize
-            </button>
-            <button type="submit">{summary ? "Ready up" : "Next"} →</button>
-          </div>
+            {step === 1 && (
+              <>
+                <div className="grid grid-cols-2 gap-x-3">
+                  {options.map((o, i) => (
+                    <button
+                      key={i}
+                      className="text-left"
+                      type="button"
+                      aria-pressed={kind === i}
+                      onClick={() => choose(i)}
+                    >
+                      {o.name} · {o.hp} HP
+                      <span className="block text-sm font-normal">
+                        {o.attack}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+                <p>
+                  {card.name} · Armor class {card.ac}
+                  <br />
+                  Trained in{" "}
+                  {card.trained
+                    .map((t) => t.replace(/([a-z])([A-Z])/g, "$1 $2"))
+                    .join(", ")}
+                </p>
+              </>
+            )}
+            {step === 2 && (
+              <>
+                <p>
+                  {card.name} · Add these modifiers to your d20 checks.
+                  Dexterity also affects who acts first in combat.
+                </p>
+                <dl aria-live="polite" className="wizard-stats">
+                  {Object.entries(stats).map(([key, value]) => (
+                    <div key={key}>
+                      <dt>{labels[key]}</dt>
+                      <dd>
+                        {value >= 0 ? "+" : ""}
+                        {value}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+                <button
+                  type="button"
+                  onClick={() => act({ type: "reroll", kind, profile })}
+                >
+                  Reroll stats
+                </button>
+                <p>
+                  Reroll as often as you like. Your highest modifier stays in
+                  place and the others shuffle.
+                </p>
+              </>
+            )}
+            {summary && (
+              <>
+                <p className="story">
+                  {profile.name} · {profile.ancestry} · {profile.appearance}
+                </p>
+                <Sheet
+                  party={party}
+                  index={party.seat!}
+                  hero={{ ...card, stats }}
+                />
+              </>
+            )}
+          </ModalLayout>
         </form>
       </dialog>
     </>

@@ -16,6 +16,7 @@ import {
   layout,
   glyphAt,
 } from "../src/contracts/maps";
+import { simulate } from "../src/server/publishing/practice";
 import { compile } from "../src/server/compile";
 import { initial, resolve, project } from "../src/engine/game";
 import { parseCampaign } from "../src/engine/content";
@@ -284,6 +285,7 @@ it("round trips each furniture preset and its footprint", () => {
   expect(sceneMap.parse(m)).toEqual(m);
   expect(footprint("LargeBench")).toEqual([3, 1]);
   expect(footprint("LargeTable")).toEqual([4, 2]);
+  expect(footprint("Painting")).toEqual([2, 1]);
 });
 it("renders selectable targets covering whole movable pieces", async () => {
   const { createElement } = await import("react");
@@ -447,4 +449,116 @@ it("allows only the seated hero to explore and shows adjacent public details wit
   expect(
     render(resolve(pkg, moved, "guest", { ...move, x: 5 }, context)!),
   ).not.toContain("A brass latch");
+});
+
+it("requires explicit collection permission and never exposes hidden items or action rewards", () => {
+  const d = createDraft(true);
+  const scene = d.scenes[0];
+  const art = crypto.randomUUID();
+  d.things[0].image = art;
+  const map = scene.sceneMap!;
+  map.pieces = [
+    {
+      ...glyphAt("Painting", 1, 2, "gPicture"),
+      link: { item: "lens", mode: "inspect" },
+    },
+    {
+      ...glyphAt("Chest", 3, 2, "gChest"),
+      link: { item: "lens", mode: "action" },
+    },
+    {
+      ...glyphAt("Lamp", 6, 2, "gLamp"),
+      hidden: true,
+      link: { item: "lens", mode: "collect" },
+    },
+    glyphAt("Chair", 8, 2, "gChair"),
+  ];
+  const pkg = compile(draft.parse(d), "test", 1);
+  const ctx = { seat: 0, size: 1 };
+  const base = {
+    sceneVisit: 1,
+    commandId: crypto.randomUUID(),
+    observedSeq: "0",
+  };
+  const start = resolve(
+    pkg,
+    initial(pkg),
+    "guest",
+    { ...base, type: "recruit", kind: 0 },
+    ctx,
+  )!;
+  const pieces = (state: typeof start) =>
+    project(pkg, state, "guest", 1, ctx).sceneMap!.pieces;
+  const shown = pieces(start);
+  expect(shown[0].itemPreview).toEqual({
+    name: "Spare lens",
+    image: art,
+    canCollect: false,
+  });
+  expect(shown[1].proposals).toEqual([
+    { id: "action0", label: "Search the stairs" },
+  ]);
+  expect(JSON.stringify(shown[1])).not.toContain(art);
+  expect(shown[1]).not.toHaveProperty("link");
+  expect(shown.some((p) => p.id === "gLamp")).toBe(false);
+  const take = { ...base, type: "collectMapItem", piece: "gLamp" } as const;
+  for (const piece of map.pieces)
+    expect(
+      resolve(pkg, start, "guest", { ...take, piece: piece.id }, ctx),
+    ).toBeNull();
+  const revealed = resolve(
+    pkg,
+    start,
+    "dm",
+    { ...base, type: "setMapVisibility", piece: "gLamp", hidden: false },
+    ctx,
+  )!;
+  expect(resolve(pkg, revealed, "dm", take, ctx)).toBeNull();
+  expect(
+    resolve(pkg, revealed, "guest", { ...take, sceneVisit: 2 }, ctx),
+  ).toBeNull();
+  const proposed = resolve(
+    pkg,
+    revealed,
+    "guest",
+    { ...base, type: "propose", action: "action0" },
+    ctx,
+  )!;
+  expect(resolve(pkg, proposed, "guest", take, ctx)).toBeNull();
+  const earned = resolve(
+    pkg,
+    proposed,
+    "dm",
+    { ...base, type: "confirm", proposalId: base.commandId },
+    ctx,
+  )!;
+  expect(earned.pack).toEqual(["Spare_lens"]);
+  expect(pieces(earned).find((p) => p.id === "gChest")).toBeDefined();
+  expect(resolve(pkg, earned, "guest", take, ctx)).toBeNull();
+  const collected = resolve(pkg, revealed, "guest", take, ctx)!;
+  expect(collected.pack).toEqual(["Spare_lens"]);
+  expect(resolve(pkg, collected, "guest", take, ctx)).toBeNull();
+  const reset = resolve(
+    pkg,
+    collected,
+    "dm",
+    { ...base, type: "resetMapPositions" },
+    ctx,
+  )!;
+  expect(pieces(reset).some((p) => p.id === "gLamp")).toBe(false);
+  scene.actions[0].effect = "";
+  expect(() => compile(d, "test", 1)).toThrow(/action that awards/);
+  d.things[0].item = false;
+  expect(() => compile(d, "test", 1)).toThrow(/Choose an item/);
+});
+
+it("can rehearse a route unlocked by collecting an object", () => {
+  const d = createDraft(true);
+  const scene = d.scenes[0];
+  scene.actions = [];
+  scene.exits[1].when = "lens";
+  scene.sceneMap!.pieces[0].link = { item: "lens", mode: "collect" };
+  const result = simulate(compile(d, "pickup", 1));
+  expect(result.accept.result).toBe("finished");
+  expect(result.skip.result).toBe("finished");
 });

@@ -1,4 +1,5 @@
 "use client";
+import { ModalLayout } from "../modal-layout";
 import { Dropdown } from "./dropdown";
 
 import { useId, useRef, useState } from "react";
@@ -107,30 +108,35 @@ export function MapSettings({
         aria-describedby={description}
         onKeyDown={(e) => e.stopPropagation()}
       >
-        <h2 id={heading}>Replace this map?</h2>
-        <p id={description}>
-          Applying <strong>{layouts[Number(template)]}</strong> will replace{" "}
-          {title ? <strong>{title}’s map</strong> : "this map"}, including its
-          dimensions, terrain, structures, items and party starting positions.
-        </p>
-        <form method="dialog">
-          <button>Cancel</button>
-          <button
-            type="button"
-            className="gold"
-            onClick={() => {
-              dialog.current?.close();
-              apply(Number(template));
-              setTemplate("");
-              if (picker.current) {
-                picker.current.open = false;
-                picker.current.querySelector("summary")?.focus();
-              }
-            }}
-          >
-            Replace map
-          </button>
-        </form>
+        <ModalLayout
+          heading={<h2 id={heading}>Replace this map?</h2>}
+          actions={
+            <form method="dialog">
+              <button>Cancel</button>
+              <button
+                type="button"
+                className="gold"
+                onClick={() => {
+                  dialog.current?.close();
+                  apply(Number(template));
+                  setTemplate("");
+                  if (picker.current) {
+                    picker.current.open = false;
+                    picker.current.querySelector("summary")?.focus();
+                  }
+                }}
+              >
+                Replace map
+              </button>
+            </form>
+          }
+        >
+          <p id={description}>
+            Applying <strong>{layouts[Number(template)]}</strong> will replace{" "}
+            {title ? <strong>{title}’s map</strong> : "this map"}, including its
+            dimensions, terrain, structures, items and party starting positions.
+          </p>
+        </ModalLayout>
       </dialog>
     </>
   );

@@ -1,3 +1,5 @@
+import { interaction } from "./action";
+import { id, type ItemDescription } from "./game";
 import { z } from "zod";
 export const terrain = [
   "Grass",
@@ -52,6 +54,7 @@ export const sprites = [
   "Rug",
   "Well",
   "Plant",
+  "Painting",
 ] as const;
 const coord = z.int().min(0).max(59);
 const point = { x: coord, y: coord };
@@ -61,6 +64,14 @@ const glyph = z
     ...point,
     id: z.string().regex(/^g[a-zA-Z0-9_-]{1,60}$/),
     sprite: z.enum(sprites),
+    inspect: interaction.optional(),
+    collect: interaction.optional(),
+    link: z
+      .strictObject({
+        item: id,
+        mode: z.enum(["inspect", "collect", "action"]),
+      })
+      .optional(),
     name: z.string().max(90),
     description: z.string().max(500),
     notes: z.string().max(500),
@@ -105,6 +116,20 @@ export type VisiblePiece = Omit<Glyph, "notes" | "hidden"> & {
   notes?: string;
   hidden?: boolean;
   mine?: boolean;
+  itemPreview?: ItemDescription & {
+    name: string;
+    image?: string;
+    canCollect: boolean;
+  };
+  proposals?: {
+    id: string;
+    label: string;
+    check?: string;
+    beforeImage?: string;
+  }[];
+  discovery?: { text: string; image?: string };
+  pendingAction?: string;
+  interactionResult?: { text: string; image?: string };
 };
 export type MapView = Omit<Board, "pieces" | "starts"> & {
   pieces: VisiblePiece[];
@@ -117,6 +142,9 @@ export const mapChanges = z.record(
       x: coord.optional(),
       y: coord.optional(),
       hidden: z.boolean().optional(),
+      collected: z.literal(true).optional(),
+      inspect: z.enum(["success", "failure"]).optional(),
+      collect: z.enum(["failure"]).optional(),
       rotation: z.int().min(0).max(3).optional(),
     }),
   ),
@@ -325,6 +353,7 @@ export const furnishings = {
   Rug: ["rug", 3, 2],
   Well: ["well", 2, 2],
   Plant: ["plant", 1, 1],
+  Painting: ["painting", 2, 1],
 } as const satisfies Partial<
   Record<Glyph["sprite"], readonly [string, number, number]>
 >;

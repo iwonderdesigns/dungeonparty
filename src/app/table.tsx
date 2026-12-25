@@ -1,5 +1,7 @@
 "use client";
 import { useState, useRef, useEffect } from "react";
+import { ActionGlyph, RouteGlyph } from "./action-glyph";
+import { AdventureImage } from "./adventure-image";
 import Image from "next/image";
 import { DmGuide } from "./dm-guide";
 import { RichText } from "./rich-text";
@@ -229,6 +231,13 @@ export function Scene({
       {!sidebar && <FieldGuide act={act} view={view} />}
       <div aria-live={shared ? undefined : "polite"}>
         <h1 tabIndex={-1}>{view.title}</h1>
+        {view.image && (
+          <AdventureImage
+            asset={view.image}
+            alt={view.location}
+            className="scene-art adventure-art"
+          />
+        )}
         {view.illustration && (
           <Image
             className="scene-art"
@@ -252,6 +261,16 @@ export function Scene({
                 <strong>{latest.action}</strong>
                 <small>Result</small>
                 <RichText>{latest.result}</RichText>
+                {(latest.successImage || latest.failureImage) && (
+                  <AdventureImage
+                    asset={latest.successImage ?? latest.failureImage!}
+                    alt={
+                      (latest.successImage ? "Success · " : "Failure · ") +
+                      latest.action
+                    }
+                    className="action-art"
+                  />
+                )}
               </>
             ) : (
               <>
@@ -382,6 +401,9 @@ export function Scene({
                 !pending &&
                 !view.leadMoves?.length &&
                 !view.actions.length &&
+                !view.sceneMap?.pieces.some(
+                  (p) => p.proposals?.length || p.itemPreview?.canCollect,
+                ) &&
                 !view.exits.length && (
                   <p>
                     Waiting for the lead hero. You can help or take the lead.
@@ -397,7 +419,17 @@ export function Scene({
           <>
             {pending && !dm && (
               <div tabIndex={-1} data-pending className="move-notes">
-                <b>Awaiting confirmation · {pending.label}</b>
+                <b>
+                  <ActionGlyph glyph={pending.glyph} /> Awaiting confirmation ·{" "}
+                  {pending.label}
+                </b>
+                {pending.beforeImage && (
+                  <AdventureImage
+                    asset={pending.beforeImage}
+                    alt=""
+                    className="action-art"
+                  />
+                )}
                 {pending.hint && <p>{pending.hint}</p>}
                 {party && (
                   <p>
@@ -418,7 +450,16 @@ export function Scene({
                 </p>
                 {view.leadMoves.map((a) => (
                   <div key={a.id} className="move-notes">
-                    <strong>{a.label}</strong>
+                    <strong>
+                      <ActionGlyph glyph={a.glyph} /> {a.label}
+                    </strong>
+                    {a.beforeImage && (
+                      <AdventureImage
+                        asset={a.beforeImage}
+                        alt=""
+                        className="action-art"
+                      />
+                    )}
                     {a.hint && <p>{a.hint}</p>}
                     {a.check && <small>{a.check}</small>}
                   </div>
@@ -433,7 +474,14 @@ export function Scene({
                 onClick={() => act({ type: "propose", action: a.id })}
               >
                 <span>
-                  Propose · {a.label}
+                  <ActionGlyph glyph={a.glyph} /> Propose · {a.label}
+                  {a.beforeImage && (
+                    <AdventureImage
+                      asset={a.beforeImage}
+                      alt=""
+                      className="action-art"
+                    />
+                  )}
                   {a.hint && <span className="action-hint">{a.hint}</span>}
                   {a.check && <span className="action-check">{a.check}</span>}
                 </span>
@@ -455,10 +503,12 @@ export function Scene({
                   key={e.index}
                   onClick={() => act({ type: "advance", exit: e.index })}
                 >
-                  {e.label} →
+                  <RouteGlyph /> {e.label} →
                 </button>
               ) : (
-                <p key={e.index}>{e.label}</p>
+                <p key={e.index}>
+                  <RouteGlyph /> {e.label}
+                </p>
               ),
             )}
           </>

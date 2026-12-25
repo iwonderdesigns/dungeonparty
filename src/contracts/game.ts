@@ -28,6 +28,7 @@ export const command = z.discriminatedUnion("type", [
     piece: id,
     hidden: z.boolean(),
   }),
+  z.strictObject({ ...envelope, type: z.literal("collectMapItem"), piece: id }),
   z.strictObject({ ...envelope, type: z.literal("resetMapPositions") }),
   z.strictObject({
     ...envelope,
@@ -61,6 +62,8 @@ export const command = z.discriminatedUnion("type", [
 export type Command = z.infer<typeof command>;
 export type Role = "guest" | "dm";
 export type JournalEntry = {
+  failureImage?: string;
+  successImage?: string;
   place: string;
   actor: string;
   action: string;
@@ -80,13 +83,42 @@ export type HeroSheet = {
   range: string;
   position?: string;
 };
+export const actionGlyph = z.enum([
+  "hand",
+  "run",
+  "search",
+  "observe",
+  "talk",
+  "read",
+  "unlock",
+  "collect",
+  "attack",
+  "defend",
+  "magic",
+  "heal",
+  "fire",
+  "track",
+  "roll",
+  "take",
+]);
+export type Glyph = z.infer<typeof actionGlyph>;
 export type ActionSummary = {
+  beforeImage?: string;
+  glyph?: Glyph;
   id: string;
   label: string;
   hint?: string;
   check?: string;
 };
+export const itemDescription = z.strictObject({
+  description: z.string().max(1800).optional(),
+  gmDescription: z.string().max(1800).optional(),
+});
+export type ItemDescription = z.infer<typeof itemDescription>;
 export type View = {
+  itemDescriptions?: Record<string, ItemDescription>;
+  image?: string;
+  itemImages?: Record<string, string>;
   sceneMap?: import("./maps").MapView;
   goal?: string;
   location: string;
@@ -118,13 +150,7 @@ export type View = {
   leadMoves?: ActionSummary[];
   exits: { index: number; label: string }[];
   pack: string[];
-  pending?: {
-    id: string;
-    proposalId: string;
-    label: string;
-    hint?: string;
-    check?: string;
-  };
+  pending?: ActionSummary & { proposalId: string };
   note?: string;
   party?: {
     choices: { name: string; hp: number; ac: number; attack: string }[];

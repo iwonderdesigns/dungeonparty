@@ -6,6 +6,10 @@ it.each([true, false])("creator check branches, pass=%s", (pass) => {
   const d = createDraft(true);
   const s = d.scenes[0];
   s.actions[0].ability = "wis";
+  const before = crypto.randomUUID(),
+    success = crypto.randomUUID();
+  s.actions[0].beforeImage = before;
+  s.actions[0].successImage = success;
   d.things.push({ id: "fog", name: "Fog", item: false });
   s.actions[0].loss = "fog";
   s.exits[1].when = "fog";
@@ -23,6 +27,9 @@ it.each([true, false])("creator check branches, pass=%s", (pass) => {
     { ...envelope, type: "recruit", kind: 0 },
     context,
   )!;
+  expect(project(pkg, state, "guest", 1, context).actions[0].beforeImage).toBe(
+    before,
+  );
   expect(
     JSON.stringify(project(pkg, state, "guest", 1, context)),
   ).not.toContain(s.secret);
@@ -33,6 +40,11 @@ it.each([true, false])("creator check branches, pass=%s", (pass) => {
     { ...envelope, type: "propose", action: "action0" },
     context,
   )!;
+  for (const role of ["guest", "dm"] as const) {
+    const pending = project(pkg, state, role, 2, context);
+    expect(pending.pending?.beforeImage).toBe(before);
+    expect(JSON.stringify(pending)).not.toContain(success);
+  }
   state = resolve(
     pkg,
     state,
@@ -40,6 +52,13 @@ it.each([true, false])("creator check branches, pass=%s", (pass) => {
     { ...envelope, type: "confirm", proposalId: state.pending!.proposalId },
     context,
   )!;
+  for (const role of ["guest", "dm"] as const) {
+    const resolved = project(pkg, state, role, 3, context);
+    expect(resolved.history.at(-1)?.successImage).toBe(
+      pass ? success : undefined,
+    );
+    if (!pass) expect(JSON.stringify(resolved)).not.toContain(success);
+  }
   const routes = project(pkg, state, "dm", 3, context).exits;
   expect(routes).toHaveLength(1);
   expect(routes[0].index).toBe(pass ? 0 : 1);
@@ -79,4 +98,72 @@ it("keeps story positions in workshop drafts only", () => {
   );
   d.scenes[0].storyPosition.x = -1;
   expect(draft.safeParse(d).success).toBe(false);
+});
+
+it.each([
+  "Spare_lens",
+  "Spare   lens",
+  "always",
+  "result_roll",
+  "constructor",
+  "1st",
+])("rejects invalid or conflicting item and fact names: %s", (name) => {
+  const d = createDraft(true);
+  d.things.push({ id: "newFact", name, item: false });
+  expect(() => compile(d, crypto.randomUUID(), 1)).toThrow(/Item or fact/);
+});
+
+it("keeps image attachments on items and scenes across draft round trips", () => {
+  const doc = createDraft(true);
+  const scene = crypto.randomUUID();
+  const item = crypto.randomUUID();
+  doc.scenes[0].image = scene;
+  doc.things[0].image = item;
+  const saved = draft.parse(JSON.parse(JSON.stringify(doc)));
+  const pkg = compile(saved, crypto.randomUUID(), 1);
+  expect(pkg.scenes[0].image).toBe(scene);
+  expect(pkg.itemImages).toEqual({ Spare_lens: item });
+  expect(project(pkg, initial(pkg), "guest", 0).itemImages).toBeUndefined();
+  doc.things[0].item = false;
+  expect(draft.safeParse(doc).success).toBe(false);
+});
+
+it("preserves allowed action glyphs in drafts, choices and GM guidance", () => {
+  const d = createDraft(true);
+  const action = d.scenes[0].actions[0];
+  expect(draft.parse(d).scenes[0].actions[0].glyph).toBeUndefined();
+  action.glyph = "search";
+  const pkg = compile(
+    draft.parse(JSON.parse(JSON.stringify(d))),
+    crypto.randomUUID(),
+    1,
+  );
+  const state = resolve(
+    pkg,
+    initial(pkg),
+    "guest",
+    {
+      type: "recruit",
+      kind: 0,
+      observedSeq: "0",
+      sceneVisit: 1,
+      commandId: crypto.randomUUID(),
+    },
+    { size: 1 },
+  )!;
+  expect(project(pkg, state, "guest", 1, { size: 1 }).actions[0].glyph).toBe(
+    "search",
+  );
+  expect(project(pkg, state, "dm", 1, { size: 1 }).guide?.[0].glyph).toBe(
+    "search",
+  );
+  expect(
+    draft.safeParse({
+      ...d,
+      scenes: [
+        { ...d.scenes[0], actions: [{ ...action, glyph: "unknown" }] },
+        ...d.scenes.slice(1),
+      ],
+    }).success,
+  ).toBe(false);
 });

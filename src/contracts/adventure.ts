@@ -1,21 +1,12 @@
 import { layout, sceneMap, glyphAt, paint } from "./maps";
 import { z } from "zod";
 import { regions } from "./fog";
-import { id } from "./game";
+import { actionDraft } from "./action";
+import { id, itemDescription } from "./game";
 const text = z.string().max(1800);
 const ref = z.union([id, z.literal("")]);
-const action = z.strictObject({
-  label: text,
-  when: ref,
-  skill: text,
-  ability: z.enum(["", "str", "dex", "con", "int", "wis", "cha"]),
-  dc: z.number(),
-  success: text,
-  failure: text,
-  effect: ref,
-  loss: ref,
-});
 const scene = z.strictObject({
+  image: z.uuid().optional(),
   storyPosition: z
     .strictObject({
       x: z.int().min(80).max(2400),
@@ -38,9 +29,11 @@ const scene = z.strictObject({
   secret: text,
   clue: text,
   ending: z.boolean(),
-  actions: z.array(action).max(50),
+  foe: z.string().max(100).optional(),
+  actions: z.array(actionDraft).max(50),
   exits: z.array(z.strictObject({ label: text, to: ref, when: ref })).max(100),
 });
+export const maxThings = 100;
 export const maxMapBytes = 4 * 1024 * 1024;
 export const draft = z.strictObject({
   regions: regions.optional(),
@@ -51,8 +44,20 @@ export const draft = z.strictObject({
   entry: id,
   scenes: z.array(scene).min(1).max(100),
   things: z
-    .array(z.strictObject({ id, name: text, item: z.boolean() }))
-    .max(100),
+    .array(
+      z
+        .strictObject({
+          id,
+          name: text,
+          item: z.boolean(),
+          ...itemDescription.shape,
+          image: z.uuid().optional(),
+        })
+        .refine(
+          (t) => t.item || (!t.image && !t.description && !t.gmDescription),
+        ),
+    )
+    .max(maxThings),
 });
 export type Draft = z.infer<typeof draft>;
 export type SceneDraft = Draft["scenes"][number];
@@ -62,6 +67,19 @@ export function narration(d: Draft, scene?: SceneDraft) {
     .filter(Boolean)
     .join("\n\n");
 }
+export function thingKey(name: string) {
+  return name.trim().replace(/\s+/g, "_");
+}
+
+export function thingNameError(key: string, existing: Iterable<string>) {
+  if (!/^[a-z][a-z0-9_-]{0,63}$/i.test(key))
+    return "Start with a letter and use up to 64 letters, digits, spaces, hyphens or underscores.";
+  if (key === "always" || key.startsWith("result_") || key in Object.prototype)
+    return "This name is reserved. Choose another name.";
+  if (Array.from(existing).includes(key))
+    return "An item or fact already uses this name.";
+}
+
 export function blankScene(name = ""): SceneDraft {
   return {
     sceneMap: layout(),

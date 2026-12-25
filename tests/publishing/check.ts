@@ -1,5 +1,5 @@
 import { workshop } from "../../src/server/workshop";
-import { createDraft } from "../../src/contracts/adventure";
+import { blankAction, createDraft } from "../../src/contracts/adventure";
 import story from "../../campaigns/bellbringers.json";
 import { PGlite } from "@electric-sql/pglite";
 import { PGLiteSocketServer } from "@electric-sql/pglite-socket";
@@ -14,6 +14,7 @@ import {
   db as pool,
   readRoom,
   roomAtlas,
+  roomImage,
   publishedCatalog,
 } from "../../src/server/rooms";
 
@@ -324,6 +325,76 @@ try {
   await assert.rejects(workshop(subject(2), { op: "get", id }), {
     status: 404,
   });
+  const sharp = (await import("sharp")).default;
+  const art = await sharp({
+    create: { width: 40, height: 20, channels: 3, background: "#86572a" },
+  })
+    .webp()
+    .toBuffer();
+  const [opening, ending, lens] = [uuid(), uuid(), uuid()];
+  const beforeAction = uuid(),
+    successImage = uuid();
+  doc.scenes[0].actions[0].beforeImage = beforeAction;
+  doc.scenes[0].actions[0].successImage = successImage;
+  doc.scenes[0].image = opening;
+  doc.scenes[2].image = ending;
+  doc.things[0].image = lens;
+  doc.things[0].description = "Blue crystal lens";
+  doc.things[0].gmDescription = "Cracks at midnight";
+  const portrait = uuid();
+  doc.things.push({
+    id: "portrait",
+    name: "Antique Portrait",
+    item: true,
+    image: portrait,
+    description: "A faded **portrait**",
+    gmDescription: "Hidden wire behind the frame",
+  });
+  const [picture, container] = doc.scenes[0].sceneMap!.pieces;
+  picture.link = { item: "portrait", mode: "collect" };
+  const etching = uuid(),
+    trap = uuid();
+  picture.inspect = {
+    ...blankAction(),
+    label: "Check frame",
+    success: "A mark",
+    successImage: etching,
+  };
+  picture.collect = {
+    ...blankAction(),
+    label: "Lift frame",
+    inspection: "required",
+    ability: "dex",
+    dc: 30,
+    failureImage: trap,
+    collectOnFailure: true,
+    onFailure: { damage: 2 },
+  };
+  container.link = { item: "lens", mode: "action" };
+  const files = new Set(
+    [
+      opening,
+      ending,
+      lens,
+      beforeAction,
+      successImage,
+      portrait,
+      etching,
+      trap,
+    ].map((key) => subject(1) + "/" + key + ".webp"),
+  );
+  const storage = {
+    storage: {
+      from: (bucket: string) => ({
+        download: async (path: string) => ({
+          data:
+            bucket === "story-maps" && files.has(path)
+              ? new Blob([new Uint8Array(art)])
+              : null,
+        }),
+      }),
+    },
+  } as unknown as import("@supabase/supabase-js").SupabaseClient;
   const save = { op: "save", draft: doc, id, revision: 1 };
   await workshop(subject(1), save);
   await assert.rejects(workshop(subject(1), save), { status: 409 });
@@ -335,11 +406,20 @@ try {
     tab,
     body: { start: id },
   });
-  assert.ok((await response.json()).view);
+  const rehearsal = (await response.json()).view;
+  assert.equal(rehearsal.image, opening);
+  assert.ok(!JSON.stringify(rehearsal).includes(lens));
+  assert.ok(!JSON.stringify(rehearsal).includes(ending));
   const { code: pass } = await (
-    await workshop(subject(1), { op: "host", id, revision: 2 }, subject(2))
+    await workshop(
+      subject(1),
+      { op: "host", id, revision: 2 },
+      subject(2),
+      storage,
+    )
   ).json();
   assert.ok(pass);
+  files.clear();
   const host = {
     type: "rooms",
     campaign: pass,
@@ -369,6 +449,9 @@ try {
     invite: "F3GG",
     secret: code(48),
   });
+  await assert.rejects(roomImage(subject(3), fogRoom, opening), {
+    status: 404,
+  });
   await assert.rejects(roomAtlas(subject(3), fogRoom), { status: 404 });
   await play(subject(3), fogRoom, {
     type: "ready",
@@ -383,6 +466,39 @@ try {
     commandId: uuid(),
   });
   await assert.rejects(roomAtlas(subject(1), fogRoom), { status: 404 });
+  const openingArt = await roomImage(subject(3), fogRoom, opening);
+  assert.equal(openingArt.headers.get("cache-control"), "private, no-store");
+  assert.equal(
+    (await sharp(await openingArt.arrayBuffer()).metadata()).format,
+    "webp",
+  );
+  await assert.rejects(roomImage(subject(1), fogRoom, opening), {
+    status: 404,
+  });
+  assert.equal(
+    (await roomImage(subject(3), fogRoom, beforeAction)).status,
+    200,
+  );
+  for (const asset of [lens, ending, successImage])
+    await assert.rejects(roomImage(subject(3), fogRoom, asset), {
+      status: 404,
+    });
+  assert.equal((await roomImage(subject(3), fogRoom, portrait)).status, 200);
+  for (const seat of [2, 3]) {
+    const room = await readRoom(subject(seat), fogRoom);
+    const preview = room.scene!.sceneMap!.pieces.find(
+      (p) => p.id === picture.id,
+    )!.itemPreview!;
+    assert.equal(preview.description, "A faded **portrait**");
+    assert.equal(
+      preview.gmDescription,
+      seat === 2 ? "Hidden wire behind the frame" : undefined,
+    );
+    if (seat === 3) {
+      assert.ok(!JSON.stringify(room).includes("Hidden wire behind the frame"));
+      assert.ok(!JSON.stringify(room).includes("Blue crystal lens"));
+    }
+  }
   const firstMap = (await readRoom(subject(3), fogRoom)).atlas!;
   assert.equal(firstMap.controls, undefined);
   assert.deepEqual(
@@ -396,7 +512,6 @@ try {
     ),
     [true, false, false],
   );
-  const sharp = (await import("sharp")).default;
   async function pixel(n: number, x: number) {
     const response = await roomAtlas(subject(n), fogRoom);
     assert.equal(response.headers.get("Cache-Control"), "private, no-store");
@@ -431,11 +546,115 @@ try {
     commandId: uuid(),
   });
   assert.deepEqual(await pixel(3, 505), dark);
+  const search = uuid();
+  await play(subject(3), fogRoom, {
+    type: "propose",
+    action: "action0",
+    sceneVisit: 1,
+    observedSeq: "5",
+    commandId: search,
+  });
+  for (const user of [2, 3]) {
+    const pending = await readRoom(subject(user), fogRoom);
+    assert.equal(pending.scene!.pending?.beforeImage, beforeAction);
+    assert.ok(!JSON.stringify(pending).includes(successImage));
+    await assert.rejects(roomImage(subject(user), fogRoom, successImage), {
+      status: 404,
+    });
+  }
+  await play(subject(2), fogRoom, {
+    type: "confirm",
+    proposalId: search,
+    sceneVisit: 1,
+    observedSeq: "6",
+    commandId: uuid(),
+  });
+  const acquired = (await readRoom(subject(3), fogRoom)).scene!;
+  assert.equal(acquired.history.at(-1)?.successImage, successImage);
+  assert.equal(
+    (await roomImage(subject(3), fogRoom, successImage)).status,
+    200,
+  );
+  await assert.rejects(roomImage(subject(3), fogRoom, beforeAction), {
+    status: 404,
+  });
+  assert.equal(acquired.itemImages?.Spare_lens, lens);
+  assert.deepEqual(acquired.itemDescriptions?.Spare_lens, {
+    description: "Blue crystal lens",
+  });
+  assert.ok(!JSON.stringify(acquired).includes("Cracks at midnight"));
+  assert.equal((await roomImage(subject(3), fogRoom, lens)).status, 200);
+  await assert.rejects(
+    play(subject(3), fogRoom, {
+      type: "collectMapItem",
+      piece: picture.id,
+      sceneVisit: 1,
+      observedSeq: "7",
+      commandId: uuid(),
+    }),
+    { status: 409 },
+  );
+  for (const [seq, label, asset] of [
+    [7, "Check frame", etching],
+    [9, "Lift frame", trap],
+  ] as const) {
+    const projected = (await readRoom(subject(3), fogRoom)).scene!;
+    const proposal = projected.sceneMap!.pieces.find(
+      (p) => p.id === picture.id,
+    )!.proposals![0];
+    assert.equal(proposal.label, label);
+    assert.ok(!JSON.stringify(projected).includes(asset));
+    const proposalId = uuid();
+    await play(subject(3), fogRoom, {
+      type: "propose",
+      action: proposal.id,
+      sceneVisit: 1,
+      observedSeq: String(seq),
+      commandId: proposalId,
+    });
+    for (const n of [2, 3])
+      await assert.rejects(roomImage(subject(n), fogRoom, asset), {
+        status: 404,
+      });
+    const confirmation = {
+      type: "confirm",
+      proposalId,
+      observedSeq: String(seq + 1),
+      sceneVisit: 1,
+      commandId: uuid(),
+    } as const;
+    await play(subject(2), fogRoom, confirmation);
+    assert.equal(
+      (await play(subject(2), fogRoom, confirmation)).replayed,
+      true,
+    );
+    for (const n of [2, 3])
+      assert.equal((await roomImage(subject(n), fogRoom, asset)).status, 200);
+  }
+  const updated = (await readRoom(subject(2), fogRoom)).scene!;
+  assert.ok(updated.pack.includes("Antique_Portrait"));
+  assert.ok(!updated.sceneMap!.pieces.some((p) => p.id === picture.id));
+  assert.equal(updated.itemImages?.Antique_Portrait, portrait);
+  assert.equal(
+    updated.itemDescriptions?.Antique_Portrait.gmDescription,
+    "Hidden wire behind the frame",
+  );
+  assert.equal(
+    updated.itemDescriptions?.Spare_lens.gmDescription,
+    "Cracks at midnight",
+  );
+  const guestInventory = await readRoom(subject(3), fogRoom);
+  assert.deepEqual(guestInventory.scene!.itemDescriptions?.Antique_Portrait, {
+    description: "A faded **portrait**",
+  });
+  assert.ok(
+    !JSON.stringify(guestInventory).includes("Hidden wire behind the frame"),
+  );
   await play(subject(2), fogRoom, {
     type: "advance",
     exit: 1,
     sceneVisit: 1,
-    observedSeq: "5",
+    observedSeq: "11",
     commandId: uuid(),
   });
   assert.deepEqual(
@@ -447,6 +666,17 @@ try {
   assert.deepEqual(
     (await readRoom(subject(3), fogRoom)).atlas!.pins.map((p) => p.name),
     ["The lighthouse", "Torchlight"],
+  );
+  await assert.rejects(roomImage(subject(3), fogRoom, opening), {
+    status: 404,
+  });
+  assert.equal((await roomImage(subject(3), fogRoom, ending)).status, 200);
+  assert.equal(
+    (await roomImage(subject(3), fogRoom, successImage)).status,
+    200,
+  );
+  console.log(
+    "Private action, scene and inventory art, membership, pinning and visibility passed",
   );
   console.log("Fog pixels, membership, GM controls, replay and arrival passed");
   async function adventurePage(page = 1, size: 10 | 25 = 25) {

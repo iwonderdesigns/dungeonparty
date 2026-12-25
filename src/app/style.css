@@ -160,21 +160,17 @@ section :is(button, h1, [tabindex]) {
   border: 1px solid #9283ad;
   color: #fff1d2;
   box-shadow: 0 14px 70px #080718;
+  padding: 0 12px;
 }
 .guide dialog::backdrop {
   background: #090717cb;
-}
-.guide-body {
-  padding: clamp(14px, 4vw, 28px);
 }
 .guide-heading {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  padding-bottom: 12px;
-  margin-bottom: 12px;
-  border-bottom: 1px solid #514760;
+  padding: 8px 0;
 }
 .guide-heading h2 {
   color: #ffcf79;
@@ -182,12 +178,6 @@ section :is(button, h1, [tabindex]) {
 }
 .guide-heading small { margin-bottom: 4px; }
 .guide-heading button { flex: none; margin: 0; }
-.guide-page {
-  overflow: auto;
-  max-height: 70dvh;
-  overscroll-behavior: contain;
-  padding: 5px;
-}
 .guide button[aria-pressed="true"],
 .guide button:hover {
   background: #ffce7d;
@@ -557,16 +547,8 @@ body:has(.hero-wizard[open]) {
   font: bold 26px Georgia;
   color: #ffce7d;
 }
-.wizard-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  position: sticky;
-  bottom: 0;
-  background: #242239;
-  border-top: 1px solid #595572;
-  padding: 10px 0;
-}
+.wizard-actions { display: flex; gap: 8px; flex-wrap: wrap; width: 100%; }
+.wizard-actions button { margin: 0; }
 .wizard-actions button:last-child {
   margin-left: auto;
   background: #ffce7d;
@@ -748,7 +730,6 @@ main:has(.room-sidebar, .reference-tools) {
 .atlas .atlas-scroll svg{display:block;max-width:none;max-height:none}
 .guide nav button{overflow-wrap:anywhere}
 @media(max-width:600px){
-.guide-body{padding:12px}
 }
 
 .guide nav.player-guide {
@@ -986,3 +967,76 @@ button.room-icon {margin:0; padding:0; user-select:none; -webkit-touch-callout:n
 .live-atlas-frame { overflow:auto; max-height:49dvh; background:#171627; border:1px solid #71658c; }
 .live-atlas-frame svg { display:block; }
 .live-atlas button { padding:6px 12px; }
+
+.adventure-art { max-height: 52dvh; object-fit: contain; }
+.item-art {
+  display: inline-block;
+  width: 42px;
+  height: 42px;
+  object-fit: contain;
+  vertical-align: middle;
+  margin-right: 8px;
+}
+
+.action-glyph {
+  display: inline-block;
+  vertical-align: -0.21em;
+  width: 1.25em;
+  height: 1.25em;
+  flex: none;
+}
+
+.action-art {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: min(36dvh, 300px);
+  margin: 10px auto;
+  border-radius: 8px;
+  object-fit: contain;
+}
+[data-propose]:has(.action-art) > span { width: 100%; min-width: 0; }
+
+.map-item-preview { display: grid; gap: 8px; margin-top: 12px; }
+.map-item-art { width: 100%; height: auto; max-height: 200px; object-fit: contain; border-radius: 8px; }
+.map-discovery { margin: 12px 0; padding: 12px; background: #19182c; border-radius: 10px; }
+.map-discovery strong { color: #8ee3cc; }
+.map-discovery.setback strong { color: #ffbb96; }
+.inventory summary { cursor: pointer; }
+.inventory li:has(details) { min-width: 0; overflow-wrap: anywhere; }
+.inventory details .rich-text { margin: 6px 0; color: #e4dafb; }
+.item-private { margin: 8px 0; padding: 10px; border-left: 3px solid #dd9aff; background: #302642; }
+.item-private > strong { color: #e6c1ff; font-size: 14px; }
+
+/* The body is the only scrolling region, including inside a native form. */
+dialog[open]:has(> .modal-layout, > form > .modal-layout),
+dialog[open] > form:has(> .modal-layout),
+.modal-layout {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+.modal-layout { width: 100%; }
+.modal-heading, .modal-actions { flex: none; }
+.modal-heading { border-bottom: 1px solid #665779; }
+.modal-body {
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 12px 5px;
+  scrollbar-width: thin;
+}
+.modal-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px 0;
+  border-top: 1px solid #665779;
+}
+.modal-actions > button { margin: 0; }
+.modal-actions > .remove-entry { margin-right: auto; }
+.modal-body:has(dialog:modal) { overflow: hidden; }

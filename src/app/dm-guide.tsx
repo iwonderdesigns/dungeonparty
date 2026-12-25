@@ -1,3 +1,5 @@
+import { AdventureImage } from "./adventure-image";
+import { ActionGlyph } from "./action-glyph";
 import type { View } from "../contracts/game";
 import { RichText } from "./rich-text";
 
@@ -16,7 +18,16 @@ function Moves({
       </small>
       {moves.map((move) => (
         <div key={move.id}>
-          <strong>{move.label}</strong>
+          <strong>
+            <ActionGlyph glyph={move.glyph} /> {move.label}
+          </strong>
+          {move.beforeImage && pending !== move.id && (
+            <AdventureImage
+              asset={move.beforeImage}
+              alt=""
+              className="action-art"
+            />
+          )}
           <RichText>{move.hint}</RichText>
           {move.check && <small>{move.check}</small>}
           {pending === move.id ? (
@@ -70,7 +81,16 @@ export function DmGuide({
       {pending && (
         <div tabIndex={-1} className="dm-ruling">
           <small>Awaiting confirmation</small>
-          <h2>{pending.label}</h2>
+          <h2>
+            <ActionGlyph glyph={pending.glyph} /> {pending.label}
+          </h2>
+          {pending.beforeImage && (
+            <AdventureImage
+              asset={pending.beforeImage}
+              alt=""
+              className="action-art"
+            />
+          )}
           {pending.check && <strong>{pending.check}</strong>}
           {ruling && (
             <dl>

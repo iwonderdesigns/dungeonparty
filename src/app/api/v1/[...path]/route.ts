@@ -7,7 +7,13 @@ import { createClient } from "@supabase/supabase-js";
 import { isStaffTunnel, isTunnel } from "../../../../contracts/origin";
 import { z } from "zod";
 import { playerRequest, reply } from "../../../../server/player-api";
-import { db, Denied, roomsEnabled, roomAtlas } from "../../../../server/rooms";
+import {
+  db,
+  Denied,
+  roomsEnabled,
+  roomAtlas,
+  roomImage,
+} from "../../../../server/rooms";
 type Context = { params: Promise<{ path: string[] }> };
 async function handle(req: Request, { params }: Context) {
   if (!roomsEnabled()) return reply(null, 404);
@@ -106,6 +112,15 @@ async function handle(req: Request, { params }: Context) {
       z.uuid().safeParse(path[1]).success
     )
       return await roomAtlas(user.id, path[1]);
+    if (
+      !write &&
+      path.length === 4 &&
+      path[0] === "rooms" &&
+      path[2] === "images" &&
+      z.uuid().safeParse(path[1]).success &&
+      z.uuid().safeParse(path[3]).success
+    )
+      return await roomImage(user.id, path[1], path[3]);
     return await playerRequest(req, path, user.id);
   } catch (error) {
     if (error instanceof PublishingError)

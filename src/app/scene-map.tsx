@@ -1,4 +1,6 @@
 "use client";
+import { ItemDetails } from "./item-details";
+import { AdventureImage } from "./adventure-image";
 import { MarkdownField } from "./markdown-field";
 import { Dropdown } from "./adventures/dropdown";
 import { ArrowsOutCardinalIcon } from "@phosphor-icons/react/dist/csr/ArrowsOutCardinal";
@@ -34,6 +36,7 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  type ReactNode,
   type PointerEvent,
 } from "react";
 import { useMapNavigation } from "./map-navigation";
@@ -153,6 +156,7 @@ const obviousDetails: Record<Glyph["sprite"], string> = {
   Rug: "A woven length of fabric lies flat against the floor.",
   Well: "A raised rim surrounds the dark opening of a shaft.",
   Plant: "Broad leaves fan out from a cluster of stems.",
+  Painting: "A gilded frame surrounds a mountain lake at sunset.",
   Barrel: "Bands curve around the wooden staves.",
   Bell: "The rim flares out around a hollow mouth.",
   Chair: "A narrow back rises above the seat.",
@@ -225,6 +229,7 @@ function PieceHint({
 
 export function SceneMap({
   map,
+  editLink,
   board,
   save,
   act,
@@ -233,6 +238,7 @@ export function SceneMap({
   undo,
   redo,
 }: {
+  editLink?: (piece: Glyph, set: (link: Glyph["link"]) => void) => ReactNode;
   title?: string;
   undo?: () => void;
   redo?: () => void;
@@ -315,7 +321,7 @@ export function SceneMap({
   const selectedIds = selection.filter((id) => byId.has(id));
   const selected = selectedIds[0];
   const group = editable && selectedIds.length > 1;
-  const p = byId.get(selected);
+  const p: VisiblePiece | undefined = byId.get(selected);
   function setSelected(id: string) {
     setSelection(id ? [id] : []);
   }
@@ -600,6 +606,8 @@ export function SceneMap({
     <div
       className={"atlas" + (full ? " expanded" : "")}
       onKeyDown={(e) => {
+        if ((e.target as Element).closest(".entry-editor, .thing-dialog"))
+          return;
         if (
           !stroke.current &&
           e.key.toLowerCase() === "r" &&
@@ -621,19 +629,23 @@ export function SceneMap({
             return;
           }
           if (libraryOpen) {
+            e.preventDefault();
             setLibraryOpen(false);
             return;
           }
           if (tool === "Glyph") {
+            e.preventDefault();
             setTool("Select");
             return;
           }
           if (group) {
+            e.preventDefault();
             if (move) setMove(false);
             else setSelected("");
             setError("");
             return;
           }
+          if (full || anchor || move) e.preventDefault();
           setFull(false);
           setAnchor(undefined);
           setMove(false);
@@ -1507,6 +1519,10 @@ export function SceneMap({
                         </label>
                       ))}
                   </div>
+                  {editLink?.(
+                    board!.pieces.find((item) => item.id === p.id)!,
+                    (link) => change({ link }),
+                  )}
                   <MarkdownField
                     label="Description · Players"
                     rows={3}
@@ -1526,6 +1542,78 @@ export function SceneMap({
               ) : (
                 <>
                   <RichText>{description(p)}</RichText>
+                  {p.itemPreview && (
+                    <div className="map-item-preview">
+                      {p.itemPreview.image && (
+                        <AdventureImage
+                          asset={p.itemPreview.image}
+                          alt={p.itemPreview.name}
+                          className="map-item-art"
+                        />
+                      )}
+                      {p.itemPreview.canCollect && act ? (
+                        <button
+                          onClick={() =>
+                            act({ type: "collectMapItem", piece: p.id })
+                          }
+                        >
+                          Collect {p.itemPreview.name}
+                        </button>
+                      ) : (
+                        <strong>{p.itemPreview.name}</strong>
+                      )}
+                      <ItemDetails {...p.itemPreview} />
+                    </div>
+                  )}
+                  {p.discovery && (
+                    <div className="map-discovery">
+                      <strong>Discovered</strong>
+                      <RichText>{p.discovery.text}</RichText>
+                      {p.discovery.image && (
+                        <AdventureImage
+                          asset={p.discovery.image}
+                          alt={"Discovered · " + p.name}
+                          className="map-item-art"
+                        />
+                      )}
+                    </div>
+                  )}
+                  {p.interactionResult && (
+                    <div className="map-discovery setback">
+                      <strong>Failed attempt</strong>
+                      <RichText>{p.interactionResult.text}</RichText>
+                      {p.interactionResult.image && (
+                        <AdventureImage
+                          asset={p.interactionResult.image}
+                          alt={"Failure · " + p.name}
+                          className="map-item-art"
+                        />
+                      )}
+                    </div>
+                  )}
+                  {p.pendingAction && (
+                    <p role="status">
+                      Awaiting GM confirmation · {p.pendingAction}
+                    </p>
+                  )}
+                  {act &&
+                    p.proposals?.map((a) => (
+                      <div key={a.id} className="map-item-preview">
+                        {a.beforeImage && (
+                          <AdventureImage
+                            asset={a.beforeImage}
+                            alt={a.label}
+                            className="map-item-art"
+                          />
+                        )}
+                        {a.check && <small>{a.check}</small>}
+                        <button
+                          onClick={() => act({ type: "propose", action: a.id })}
+                        >
+                          Propose {a.label}
+                        </button>
+                      </div>
+                    ))}
                   {p.notes && (
                     <aside>
                       GM<RichText>{p.notes}</RichText>

@@ -6,6 +6,7 @@ import { createClient } from "@supabase/supabase-js";
 import { useCallback, useEffect, useState } from "react";
 import { createDraft, type Draft } from "../../contracts/adventure";
 import Editor from "./editor";
+import { ImageSource } from "../adventure-image";
 import Table from "../table";
 import Rooms from "../rooms";
 import "./workshop.css";
@@ -51,7 +52,7 @@ export default function Workshop({ id, mode }: { id?: string; mode: string }) {
             ? "Choose a still PNG, JPEG or WebP up to 32 megapixels. Try a smaller image."
             : "Could not " +
                 (upload ? "upload" : "load") +
-                " the map background. Try again.",
+                " the image. Try again.",
         );
       return response;
     },
@@ -239,18 +240,20 @@ export default function Workshop({ id, mode }: { id?: string; mode: string }) {
           <>
             <Link href={"/adventures/" + id + "/edit"}>← Back to editor</Link>
             {mode === "preview" ? (
-              <Table
-                catalog={[{ title: record.draft.title, id, party: true }]}
-                transport={(body) =>
-                  request({
-                    op: "play",
-                    tab,
-                    id,
-                    revision: record.revision,
-                    body,
-                  })
-                }
-              />
+              <ImageSource value={background}>
+                <Table
+                  catalog={[{ title: record.draft.title, id, party: true }]}
+                  transport={(body) =>
+                    request({
+                      op: "play",
+                      tab,
+                      id,
+                      revision: record.revision,
+                      body,
+                    })
+                  }
+                />
+              </ImageSource>
             ) : (
               <Rooms
                 catalog={[

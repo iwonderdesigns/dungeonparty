@@ -1,5 +1,13 @@
 # Implementation handoff · start here
 
+## Scene map item links
+
+[Map interactions](../../README.md#inspection-and-collection) compile into object-specific actions. Inspections, failed checks and pickups persist in the room snapshot. Use the success and failure controls for private outcome images, traps, inventory changes, reveals and encounters. No migration is needed. Run `bun run test` and `bun run test:publishing` for eligibility, rehearsal and shared pickup checks.
+
+## Scene, item and action images
+
+Apply local migrations through `20261224000300_adventure_images.sql` with Supabase Storage running. [Workshop images](../../README.md#scene-and-item-images) share the private story-maps bucket. Hosting pins WebP copies per revision. Image requests check membership and the requesting seat’s current view. [Action photos](../../README.md#scene-actions-and-routes) use the same private bucket. Only successful confirmations add the success image to the public journal. No further migration is required. Run `bun run test:publishing` for access and reveal checks.
+
 ## Story Map and fog of war
 
 Apply the local migrations through `20261224000200_story_fog.sql` with Storage running. [Story Map](../../README.md#story-map) supports private custom artwork, zoom and polygon regions. Host a new private adventure to use [fog of war](../../README.md#fog-of-war) in Journey. The editor has a route preview. In-memory rehearsal retains the original Journey display.

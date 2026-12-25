@@ -1,16 +1,30 @@
+import { ImageControls } from "./image-field";
+import { ModalLayout } from "../modal-layout";
+import { ActionGlyph, RouteGlyph } from "../action-glyph";
+import { AdventureImage } from "../adventure-image";
+import { RichText } from "../rich-text";
 import { StoryRoutes } from "./story-routes";
 import {
   useStoryBackground,
   type BackgroundRequest,
 } from "./use-story-background";
 import { useMapNavigation } from "../map-navigation";
-import { MinusIcon } from "@phosphor-icons/react/dist/csr/Minus";
-import { PlusIcon } from "@phosphor-icons/react/dist/csr/Plus";
+import { SelectionPlusIcon } from "@phosphor-icons/react/dist/csr/SelectionPlus";
+import { CloudFogIcon } from "@phosphor-icons/react/dist/csr/CloudFog";
+import { MagnifyingGlassMinusIcon } from "@phosphor-icons/react/dist/csr/MagnifyingGlassMinus";
+import { MagnifyingGlassPlusIcon } from "@phosphor-icons/react/dist/csr/MagnifyingGlassPlus";
+import { ArrowsOutIcon } from "@phosphor-icons/react/dist/csr/ArrowsOut";
+import { ArrowsInIcon } from "@phosphor-icons/react/dist/csr/ArrowsIn";
+import { CornersOutIcon } from "@phosphor-icons/react/dist/csr/CornersOut";
+import { ImageIcon } from "@phosphor-icons/react/dist/csr/Image";
+import { ArrowCounterClockwiseIcon } from "@phosphor-icons/react/dist/csr/ArrowCounterClockwise";
+import { SpinnerIcon } from "@phosphor-icons/react/dist/csr/Spinner";
 import { IconButton } from "../icon-button";
 import { ArrowUUpLeftIcon } from "@phosphor-icons/react/dist/csr/ArrowUUpLeft";
 import { ArrowUUpRightIcon } from "@phosphor-icons/react/dist/csr/ArrowUUpRight";
 import { MapPinPlusIcon } from "@phosphor-icons/react/dist/csr/MapPinPlus";
 import { PathIcon } from "@phosphor-icons/react/dist/csr/Path";
+import { QuestionIcon } from "@phosphor-icons/react/dist/csr/Question";
 import { XIcon } from "@phosphor-icons/react/dist/csr/X";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
@@ -34,7 +48,6 @@ export default function StoryMap({
   selected,
   select,
   reached,
-  inspector,
   routeEditor,
   commit,
   open,
@@ -53,11 +66,21 @@ export default function StoryMap({
     index: number,
     close: () => void,
   ) => ReactNode;
-  inspector: (scene: SceneDraft) => ReactNode;
   commit: () => void;
   open: (id: string) => void;
 }) {
-  const fileInput = useRef<HTMLInputElement>(null);
+  const editor = useRef<HTMLDialogElement>(null);
+  const help = useRef<HTMLDialogElement>(null);
+  const expandButton = useRef<HTMLButtonElement>(null);
+  const [expanded, setExpanded] = useState(false);
+  function expand(full: boolean) {
+    const dialog = editor.current!;
+    dialog.close();
+    if (full) dialog.showModal();
+    else dialog.show();
+    setExpanded(full);
+    expandButton.current?.focus({ preventScroll: true });
+  }
   const { art, upload, uploading, error, reset } = useStoryBackground(
     draft.storyBackground,
     background,
@@ -214,8 +237,23 @@ export default function StoryMap({
             ? "Missing route"
             : "Scene";
   }
+  const backgroundLabel = uploading
+    ? "Uploading…"
+    : draft.storyBackground
+      ? "Replace background"
+      : "Upload background";
   return (
-    <>
+    <dialog
+      open
+      ref={editor}
+      className="story-editor"
+      aria-label="Story map editor"
+      onCancel={(event) => {
+        if (event.target !== event.currentTarget) return;
+        event.preventDefault();
+        expand(false);
+      }}
+    >
       <div role="group" aria-label="Story map tools" className="story-tools">
         {!fog.drawing && !fog.preview && (
           <>
@@ -269,7 +307,9 @@ export default function StoryMap({
             <span className="tool-divider" aria-hidden="true" />
           </>
         )}
-        <button
+        <IconButton
+          className="map-action labeled-tool"
+          label="Fog of War"
           aria-pressed={fog.active}
           onClick={() => {
             setMode("select");
@@ -278,89 +318,73 @@ export default function StoryMap({
             fog.toggle();
           }}
         >
-          Fog of war
-        </button>
+          <CloudFogIcon /> Fog of War
+        </IconButton>
         {fog.active && !fog.preview && !fog.drawing && (
-          <button
-            className="gold"
+          <IconButton
+            className="map-action labeled-tool"
+            label="New region"
+            info="New region · Draw an area on the map"
             disabled={(draft.regions?.length ?? 0) >= 100}
             onClick={fog.newRegion}
           >
-            New region
-          </button>
+            <SelectionPlusIcon /> New region
+          </IconButton>
         )}
-        <IconButton
-          label="Zoom out"
-          disabled={zoom <= 0.05}
-          onClick={() => setZoom(zoom / 1.25, true)}
-        >
-          <MinusIcon />
-        </IconButton>
-        <button
-          className="story-zoom"
-          aria-label="Reset zoom to 100%"
-          title="Reset zoom to 100%"
-          onClick={() => setZoom(1, true)}
-        >
-          {Math.round(zoom * 100)}%
-        </button>
-        <IconButton
-          label="Zoom in"
-          disabled={zoom >= 4}
-          onClick={() => setZoom(zoom * 1.25, true)}
-        >
-          <PlusIcon />
-        </IconButton>
-        <button
-          title="Fit the whole story map"
-          onClick={() => {
-            const panel = scroll.current!,
-              map = canvas.current!;
-            setZoom(
-              Math.min(
-                1,
-                panel.clientWidth / map.clientWidth,
-                panel.clientHeight / map.clientHeight,
-              ),
-            );
-            panel.scrollTo(0, 0);
-          }}
-        >
-          Fit map
-        </button>
-        <span className="tool-divider" aria-hidden="true" />
+        <span className="story-tool-set">
+          <IconButton
+            label="Zoom out"
+            disabled={zoom <= 0.05}
+            onClick={() => setZoom(zoom / 1.25, true)}
+          >
+            <MagnifyingGlassMinusIcon />
+          </IconButton>
+          <IconButton
+            label="Zoom in"
+            disabled={zoom >= 4}
+            onClick={() => setZoom(zoom * 1.25, true)}
+          >
+            <MagnifyingGlassPlusIcon />
+          </IconButton>
+          <IconButton
+            label="Fit map"
+            info="Fit the whole story map"
+            onClick={() => {
+              const panel = scroll.current!,
+                map = canvas.current!;
+              setZoom(
+                Math.min(
+                  1,
+                  panel.clientWidth / map.clientWidth,
+                  panel.clientHeight / map.clientHeight,
+                ),
+              );
+              panel.scrollTo(0, 0);
+            }}
+          >
+            <CornersOutIcon />
+          </IconButton>
+        </span>
         {!fog.active && (
-          <>
-            <input
-              ref={fileInput}
-              type="file"
-              hidden
-              aria-label="Story map background"
-              accept="image/png,image/jpeg,image/webp"
-              onChange={(e) => {
-                const file = e.currentTarget.files?.[0];
-                e.currentTarget.value = "";
-                if (file) void upload(file);
-              }}
-            />
-            <button
-              type="button"
+          <span className="story-tool-set">
+            <ImageControls
+              label="Story map background"
+              asset={draft.storyBackground}
+              upload={upload}
+              remove={reset}
               disabled={uploading}
-              title="PNG, JPEG or WebP up to 4 MB"
-              onClick={() => fileInput.current?.click()}
-            >
-              {uploading
-                ? "Uploading…"
-                : draft.storyBackground
-                  ? "Replace background"
-                  : "Upload background"}
-            </button>
-            {draft.storyBackground && (
-              <button type="button" disabled={uploading} onClick={reset}>
-                Reset background
-              </button>
-            )}
-          </>
+              action={backgroundLabel}
+              removeLabel="Reset background"
+              icon={
+                uploading ? (
+                  <SpinnerIcon className="motion-safe:animate-spin" />
+                ) : (
+                  <ImageIcon />
+                )
+              }
+              removeIcon={<ArrowCounterClockwiseIcon />}
+            />
+          </span>
         )}
         {mode === "place" && (
           <button
@@ -380,22 +404,76 @@ export default function StoryMap({
             <XIcon />
           </IconButton>
         )}
-        <span role="status">
-          {fog.active
-            ? fog.preview
-              ? "Space + drag to pan the map."
-              : fog.drawing
-                ? "Click to add corners. Finish or cancel before switching regions."
-                : draft.regions?.length
-                  ? "Click a region or its number to edit it. Gold marks your selection."
-                  : "Choose New region to start drawing."
-            : mode === "place"
-              ? "Click open ground to add a scene."
-              : mode === "connect"
-                ? "Choose a destination from " + current.name + "."
-                : "Select an arrow for route details. Drag a scene to move it or a handle to connect it."}
+        <span className="story-view-tools">
+          <IconButton
+            label="Story Map help"
+            aria-haspopup="dialog"
+            onClick={() => help.current?.showModal()}
+          >
+            <QuestionIcon />
+          </IconButton>
+          <IconButton
+            label={expanded ? "Exit full screen" : "Full screen"}
+            ref={expandButton}
+            onClick={() => expand(!expanded)}
+          >
+            {expanded ? <ArrowsInIcon /> : <ArrowsOutIcon />}
+          </IconButton>
         </span>
       </div>
+      <dialog
+        ref={help}
+        className="story-help"
+        aria-labelledby="story-help-title"
+      >
+        <ModalLayout
+          heading={
+            <div className="story-help-heading">
+              <h2 id="story-help-title">Story Map help</h2>
+              <button type="button" onClick={() => help.current?.close()}>
+                Close
+              </button>
+            </div>
+          }
+        >
+          <dl>
+            <dt>Scenes</dt>
+            <dd>
+              Choose <b>Place scene</b> and click open ground, or use the next
+              free spot. Drag a pin or use the arrow keys to move it. Select a
+              pin to preview the scene in the sidebar, then choose{" "}
+              <b>Edit Scene</b> to make changes.
+            </dd>
+            <dt>Routes</dt>
+            <dd>
+              Drag a pin’s edge handle to another pin, or select the starting
+              scene, choose <b>Connect route</b> and select the destination.
+              Click an arrow to edit its label or requirements. Add a separate
+              route for the return trip.
+            </dd>
+            <dt>Moving around</dt>
+            <dd>
+              Hold <kbd>Space</kbd> and drag to pan. Use the magnifying glasses
+              or hold <kbd>Ctrl</kbd> or <kbd>⌘</kbd> and scroll to zoom.
+              <b> Fit map</b> shows the whole map. <b>Full screen</b> keeps the
+              sidebar visible. Press <kbd>Esc</kbd> to return.
+            </dd>
+            <dt>Background</dt>
+            <dd>
+              Use the picture button to upload or replace a PNG, JPEG or WebP up
+              to 4 MB. <b>Reset background</b> restores the valley and keeps
+              your pins in place.
+            </dd>
+            <dt>Fog of War</dt>
+            <dd>
+              Choose <b>New region</b>, click at least three corners and choose
+              <b> Finish region</b>. Select a region or its number to set when
+              it appears. Use <b>Preview as player</b> to check what players can
+              see.
+            </dd>
+          </dl>
+        </ModalLayout>
+      </dialog>
       {error && <p role="alert">{error}</p>}
       {warning && <p role="alert">{warning}</p>}
       <div className="story-workspace">
@@ -591,7 +669,10 @@ export default function StoryMap({
                         move(undefined);
                       }}
                       onKeyDown={(e) => {
-                        if (e.key === "Escape") drawRoute(undefined);
+                        if (e.key === "Escape" && route) {
+                          e.preventDefault();
+                          drawRoute(undefined);
+                        }
                         const delta: Record<string, number[]> = {
                           ArrowLeft: [-10, 0],
                           ArrowRight: [10, 0],
@@ -666,13 +747,85 @@ export default function StoryMap({
                 <strong>
                   Scene {scenes.indexOf(current) + 1} · {status(current)}
                 </strong>
-                <button onClick={() => open(current.id)}>Full editor</button>
+                <button onClick={() => open(current.id)} aria-haspopup="dialog">
+                  Edit Scene
+                </button>
               </div>
-              {inspector(current)}
+              <ScenePreview scene={current} draft={draft} />
             </>
           )}
         </aside>
       </div>
-    </>
+    </dialog>
+  );
+}
+
+function ScenePreview({ scene, draft }: { scene: SceneDraft; draft: Draft }) {
+  return (
+    <div className="scene-preview">
+      <h2>{scene.name || "Untitled"}</h2>
+      {scene.image && (
+        <AdventureImage
+          asset={scene.image}
+          alt={scene.name}
+          className="scene-art"
+        />
+      )}
+      {[
+        ["Read aloud", scene.read],
+        ["Goal", scene.goal],
+        ["GM secret", scene.secret],
+        ["Discovery cue", scene.clue],
+      ].map(
+        ([label, value]) =>
+          value.trim() && (
+            <div key={label}>
+              <small>{label}</small>
+              <RichText>{value}</RichText>
+            </div>
+          ),
+      )}
+      {scene.ending ? (
+        <small>Ending</small>
+      ) : (
+        <>
+          {scene.actions.length > 0 && (
+            <>
+              <small>Actions</small>
+              <ul>
+                {scene.actions.map((action, index) => (
+                  <li key={index}>
+                    <ActionGlyph glyph={action.glyph} />{" "}
+                    {action.label || "Unnamed action"}
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+          <small>Routes</small>
+          {scene.exits.length ? (
+            <ul>
+              {scene.exits.map((exit, index) => (
+                <li key={index}>
+                  <RouteGlyph /> {exit.label || "Unnamed route"} →{" "}
+                  {draft.scenes.find((s) => s.id === exit.to)?.name ||
+                    "No destination"}
+                  {exit.when && (
+                    <>
+                      {" "}
+                      · Requires{" "}
+                      {draft.things.find((t) => t.id === exit.when)?.name ||
+                        "Unnamed"}
+                    </>
+                  )}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            "No routes"
+          )}
+        </>
+      )}
+    </div>
   );
 }

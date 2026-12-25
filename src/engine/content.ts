@@ -1,7 +1,7 @@
 import { sceneMap } from "../contracts/maps";
 import { z } from "zod";
 import { archetype, challenge, check, encounter } from "./party";
-import { id } from "../contracts/game";
+import { actionGlyph, id, itemDescription } from "../contracts/game";
 
 type Condition =
   | { all: Condition[] }
@@ -21,11 +21,30 @@ function predicate(depth = 1): z.ZodType<Condition> {
 const requires = predicate();
 const copy = z.string().trim().min(1).max(2000);
 const effect = z.discriminatedUnion("type", [
+  z.strictObject({
+    type: z.literal("damageLead"),
+    amount: z.int().min(1).max(100),
+  }),
+  z.strictObject({ type: z.literal("revealPiece"), piece: id }),
+  z.strictObject({ type: z.literal("encounter") }),
   z.strictObject({ type: z.literal("spendItem"), item: id }),
   z.strictObject({ type: z.literal("givePartyItem"), item: id }),
   z.strictObject({ type: z.literal("setFact"), fact: id, value: z.boolean() }),
 ]);
 const action = z.strictObject({
+  binding: z
+    .strictObject({
+      piece: id,
+      kind: z.enum(["inspect", "collect"]),
+      retry: z.boolean(),
+      inspection: z.enum(["required", "advantage"]).optional(),
+      collectOnFailure: z.boolean(),
+    })
+    .optional(),
+  failureImage: z.uuid().optional(),
+  glyph: actionGlyph.optional(),
+  beforeImage: z.uuid().optional(),
+  successImage: z.uuid().optional(),
   id,
   label: copy,
   hint: copy.optional(),
@@ -40,6 +59,7 @@ const action = z.strictObject({
   effects: z.array(effect).max(32),
 });
 const scene = z.strictObject({
+  image: z.uuid().optional(),
   sceneMap: sceneMap.optional(),
   id,
   read: copy,
@@ -84,7 +104,7 @@ const scene = z.strictObject({
       .optional(),
   }),
   terminal: z.boolean().optional(),
-  actions: z.array(action).max(50),
+  actions: z.array(action).max(350),
   exits: z.array(z.strictObject({ label: copy, to: id, requires })),
 });
 const schema = z.strictObject({
@@ -96,6 +116,8 @@ const schema = z.strictObject({
   heroes: z.array(archetype).min(1).max(12).optional(),
   startingPack: z.array(id).max(12).optional(),
   items: z.array(id),
+  itemDescriptions: z.record(id, itemDescription).optional(),
+  itemImages: z.record(id, z.uuid()).optional(),
   facts: z.record(id, z.boolean()),
   scenes: z.array(scene).min(1).max(100),
 });
@@ -110,6 +132,16 @@ export function parseCampaign(raw: unknown): Campaign {
       throw Error(path + ": use unique IDs");
   }
   unique(pkg.items, "items");
+  if (
+    Object.keys(pkg.itemDescriptions ?? {}).some(
+      (item) => !pkg.items.includes(item),
+    )
+  )
+    throw Error("Descriptions must reference declared items");
+  if (
+    Object.keys(pkg.itemImages ?? {}).some((item) => !pkg.items.includes(item))
+  )
+    throw Error("Item images must reference declared items");
   unique(pkg.startingPack ?? [], "startingPack");
   if (pkg.startingPack?.some((i) => !pkg.items.includes(i)))
     throw Error("Invalid starting pack");
@@ -135,6 +167,38 @@ export function parseCampaign(raw: unknown): Campaign {
     const path = "scenes." + s.id;
     if (s.sceneMap?.pieces.some((p) => !p.name.trim()))
       throw Error(path + ": give every map piece a name");
+    for (const piece of s.sceneMap?.pieces ?? []) {
+      if (piece.inspect || piece.collect)
+        throw Error(path + ": compile map interactions before publishing");
+      const link = piece.link;
+      if (!link) continue;
+      if (s.terminal && link.mode !== "inspect")
+        throw Error(
+          path +
+            ": disable collection and scene action links for " +
+            piece.name +
+            " in an ending",
+        );
+      if (!pkg.items.includes(link.item))
+        throw Error(path + ": link " + piece.name + " to a declared item");
+      if (
+        link.mode === "action" &&
+        !s.actions.some(
+          (a) =>
+            !a.binding &&
+            a.effects.some(
+              (e) => e.type === "givePartyItem" && e.item === link.item,
+            ),
+        )
+      )
+        throw Error(
+          path +
+            ": add a scene action that awards " +
+            link.item +
+            " for " +
+            piece.name,
+        );
+    }
     unique(
       s.actions.map((a) => a.id),
       path + ".actions",
@@ -172,8 +236,36 @@ export function parseCampaign(raw: unknown): Campaign {
       for (const item of [stop, lure, shortcut])
         if (item) check({ hasItem: item }, path);
     }
+    if (s.actions.filter((a) => !a.binding).length > 50)
+      throw Error(path + ": use at most 50 scene actions");
+    const bound = new Set<string>();
     for (const a of s.actions) {
       const key = path + ".actions." + a.id;
+      if (a.binding) {
+        const { kind, piece, inspection } = a.binding;
+        const target = s.sceneMap?.pieces.find((p) => p.id === piece);
+        const slot = kind + ":" + piece;
+        if (
+          !target ||
+          bound.has(slot) ||
+          !pkg.heroes ||
+          (kind === "collect" && target.link?.mode !== "collect")
+        )
+          throw Error(key + ": invalid map interaction");
+        if (
+          inspection &&
+          (kind !== "collect" ||
+            !s.actions.some(
+              (other) =>
+                other.binding?.kind === "inspect" &&
+                other.binding.piece === piece,
+            ))
+        )
+          throw Error(
+            path + ": add an inspection to " + target.name + " first",
+          );
+        bound.add(slot);
+      }
       check(a.requires, key + ".requires");
       if (
         (a.check && !pkg.heroes) ||
@@ -187,12 +279,22 @@ export function parseCampaign(raw: unknown): Campaign {
         throw Error(key + ": invalid resolution");
       if (a.check?.advantage)
         check({ fact: a.check.advantage, equals: true }, key);
-      [...a.effects, ...(a.failure ?? [])].forEach((e, i) =>
+      [...a.effects, ...(a.failure ?? [])].forEach((e, i) => {
+        if (e.type === "revealPiece") {
+          if (!s.sceneMap?.pieces.some((p) => p.id === e.piece))
+            throw Error(path + ": choose an existing map object to reveal");
+          return;
+        }
+        if (e.type === "damageLead" || e.type === "encounter") {
+          if (!pkg.heroes || (e.type === "encounter" && !s.encounter))
+            throw Error(key + ": invalid party effect");
+          return;
+        }
         check(
           "item" in e ? { hasItem: e.item } : { fact: e.fact, equals: e.value },
           key + ".effects." + i,
-        ),
-      );
+        );
+      });
     }
     s.exits.forEach((e, i) => {
       if (!scenes.has(e.to))

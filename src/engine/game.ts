@@ -65,6 +65,37 @@ function actorName(pkg: Campaign, state: State, index: number) {
     : "Guest";
 }
 
+type Scene = Campaign["scenes"][number];
+type Action = Scene["actions"][number];
+function eligible(scene: Scene, state: State, action: Action) {
+  if (!allowed(action.requires, state) || state.party?.used.includes(action.id))
+    return false;
+  const b = action.binding;
+  if (!b) return true;
+  const piece = scene.sceneMap?.pieces.find((p) => p.id === b.piece);
+  const progress = state.maps[scene.id]?.[b.piece];
+  if (!piece || progress?.collected || (progress?.hidden ?? piece.hidden))
+    return false;
+  if (progress?.[b.kind] && !b.retry) return false;
+  if (b.kind === "inspect") return progress?.inspect !== "success";
+  return (
+    piece.link?.mode === "collect" &&
+    !state.pack.includes(piece.link.item) &&
+    (b.inspection !== "required" || progress?.inspect === "success")
+  );
+}
+function inspectedBonus(state: State, action: Action) {
+  return (
+    action.binding?.inspection === "advantage" &&
+    state.maps[state.scene]?.[action.binding.piece]?.inspect === "success"
+  );
+}
+function hasCollection(scene: Scene, piece: string) {
+  return scene.actions.some(
+    (a) => a.binding?.piece === piece && a.binding.kind === "collect",
+  );
+}
+
 // Record only resolved, public events. Proposals stay visible as pending until
 // confirmation or departure. Retries are intercepted by the session adapters.
 export function resolve(
@@ -100,8 +131,14 @@ export function resolve(
         changes[p.id] = { x: p.x, y: p.y };
     }
     if (c.type === "resetMapPositions") {
-      for (const [key, { hidden }] of Object.entries(changes))
-        changes[key] = { hidden };
+      for (const [key, change] of Object.entries(changes)) {
+        // Only reset placement. Keep discoveries, visibility and traps resolved.
+        const restored = { ...change };
+        delete restored.x;
+        delete restored.y;
+        delete restored.rotation;
+        changes[key] = restored;
+      }
     } else {
       const piece = pieces(pkg, state, m, context.size).find(
         (p) => p.id === c.piece,
@@ -110,7 +147,9 @@ export function resolve(
       const previous = changes[piece.id];
       const currentPiece = {
         ...piece,
-        ...previous,
+        x: previous?.x ?? piece.x,
+        y: previous?.y ?? piece.y,
+        hidden: previous?.hidden ?? piece.hidden,
         ...oriented(piece, previous?.rotation),
       };
       if (c.type === "rotateMapPiece") {
@@ -129,6 +168,13 @@ export function resolve(
         changes[piece.id] = { ...previous, x: c.x, y: c.y };
       } else {
         if (piece.id.startsWith("hero")) return null;
+        if (
+          c.hidden &&
+          state.pending &&
+          scene.actions.find((a) => a.id === state.pending?.action)?.binding
+            ?.piece === piece.id
+        )
+          return null;
         changes[piece.id] = { ...previous, hidden: c.hidden };
       }
     }
@@ -146,14 +192,21 @@ export function resolve(
     }
     return { ...state, maps: { ...state.maps, [state.scene]: changes } };
   }
-  const next = apply(pkg, state, role, c, context);
-  if (!next || c.type === "reset" || c.type === "propose") return next;
+  const outcome = apply(pkg, state, role, c, context);
+  if (!outcome) return null;
+  const { next, successImage } = outcome;
+  if (c.type === "reset" || c.type === "propose") return next;
   const scene = current(pkg, state);
   const p = next.party;
   let actor = role === "dm" ? "DM" : "Guest",
     action = "",
     result = "";
   switch (c.type) {
+    case "collectMapItem":
+      actor = actorName(pkg, state, explorationSeat(state, context) ?? 0);
+      action = "Collected " + next.pack.at(-1)!.replaceAll("_", " ");
+      result = "Added to party inventory.";
+      break;
     case "recruit": {
       const index = context.seat ?? p!.heroes.length - 1;
       actor = actorName(pkg, next, index);
@@ -230,7 +283,14 @@ export function resolve(
       break;
     }
   }
-  const event = { place: place(pkg, state.scene), actor, action, result };
+  const event: JournalEntry = {
+    place: place(pkg, state.scene),
+    actor,
+    action,
+    result,
+  };
+  if (successImage) event.successImage = successImage;
+  if (outcome.failureImage) event.failureImage = outcome.failureImage;
   next.history = [...state.history.slice(-255), event];
   next.earlierOmitted = state.earlierOmitted || state.history.length >= 256;
   return next;
@@ -241,7 +301,7 @@ function apply(
   role: Role,
   c: Command,
   context: Context = {},
-): State | null {
+): { next: State; successImage?: string; failureImage?: string } | null {
   if (
     state.visit !== c.sceneVisit ||
     c.type === "rotateMapPiece" ||
@@ -251,7 +311,8 @@ function apply(
   )
     return null;
   const scene = current(pkg, state);
-  if (role === "dm" && c.type === "reset") return initial(pkg, state.visit + 1);
+  if (role === "dm" && c.type === "reset")
+    return { next: initial(pkg, state.visit + 1) };
   const party = state.party ? structuredClone(state.party) : undefined;
   const { seat, size, roll } = context;
   if (c.type === "recruit") {
@@ -273,7 +334,7 @@ function apply(
       zone: 0,
       guard: false,
     };
-    return { ...state, party };
+    return { next: { ...state, party } };
   }
   if (scene.terminal) return null;
   if (party && !ready(party, size)) return null;
@@ -292,9 +353,34 @@ function apply(
       return null;
     const facts = { ...state.facts };
     battleTurn(party, scene.encounter, pkg.heroes, c.choice, roll, facts);
-    return { ...state, party, facts };
+    return { next: { ...state, party, facts } };
   }
   if (party?.combat) return null;
+  if (c.type === "collectMapItem") {
+    const piece = scene.sceneMap?.pieces.find((p) => p.id === c.piece);
+    const changes = state.maps[state.scene];
+    const change = changes?.[c.piece];
+    if (
+      role !== "guest" ||
+      state.pending ||
+      piece?.link?.mode !== "collect" ||
+      hasCollection(scene, c.piece) ||
+      change?.collected ||
+      (change?.hidden ?? piece.hidden) ||
+      state.pack.includes(piece.link.item)
+    )
+      return null;
+    return {
+      next: {
+        ...state,
+        pack: [...state.pack, piece.link.item],
+        maps: {
+          ...state.maps,
+          [state.scene]: { ...changes, [c.piece]: { collected: true } },
+        },
+      },
+    };
+  }
   if (c.type === "lead" || c.type === "help") {
     if (
       role !== "guest" ||
@@ -311,7 +397,7 @@ function apply(
       if (c.index === party.lead) return null;
       party.helper = c.index;
     }
-    return { ...state, party };
+    return { next: { ...state, party } };
   }
   if (c.type === "propose") {
     if (
@@ -325,10 +411,15 @@ function apply(
       role !== "guest" ||
       state.pending ||
       !action ||
-      !allowed(action.requires, state)
+      !eligible(scene, state, action)
     )
       return null;
-    return { ...state, pending: { action: c.action, proposalId: c.commandId } };
+    return {
+      next: {
+        ...state,
+        pending: { action: c.action, proposalId: c.commandId },
+      },
+    };
   }
   if (role !== "dm") return null;
   if (c.type === "reset") return null;
@@ -344,16 +435,18 @@ function apply(
         log: "",
       });
     return {
-      ...state,
-      party,
-      scene: exit.to,
-      visit: state.visit + 1,
-      pending: null,
+      next: {
+        ...state,
+        party,
+        scene: exit.to,
+        visit: state.visit + 1,
+        pending: null,
+      },
     };
   }
   if (state.pending?.proposalId !== c.proposalId) return null;
   const action = scene.actions.find((a) => a.id === state.pending?.action);
-  if (!action || !allowed(action.requires, state)) return null;
+  if (!action || !eligible(scene, state, action)) return null;
   const next = {
     ...state,
     pending: null,
@@ -371,7 +464,9 @@ function apply(
       const outcome = rollCheck(
         action.check,
         leader.stats ? { ...card, stats: leader.stats } : card,
-        party.helper !== null || !!(bonus && state.facts[bonus]),
+        party.helper !== null ||
+          inspectedBonus(state, action) ||
+          !!(bonus && state.facts[bonus]),
         roll,
       );
       if (bonus && (party.helper === null || action.check.consumeWithHelp))
@@ -379,7 +474,7 @@ function apply(
       party.helper = null;
       passed = outcome.passed;
       party.log = outcome.log;
-      party.used.push(action.id);
+      if (!action.binding) party.used.push(action.id);
     } else party.log = action.label;
     const text = passed ? action.successText : action.failureText;
     if (text) party.log += " · " + text;
@@ -396,8 +491,44 @@ function apply(
       if (party.setbacks >= limit) next.facts[lost] = true;
     }
   }
+  const binding = action.binding;
+  const changes = { ...state.maps[state.scene] };
+  if (binding) {
+    const { piece, kind } = binding;
+    const record = { ...changes[piece] };
+    if (kind === "inspect") record.inspect = passed ? "success" : "failure";
+    else if (passed || binding.collectOnFailure) {
+      const linked = scene.sceneMap?.pieces.find((p) => p.id === piece)?.link;
+      if (!linked || linked.mode !== "collect") return null;
+      next.pack.push(linked.item);
+      record.collected = true;
+    } else record.collect = "failure";
+    changes[piece] = record;
+    next.maps = { ...state.maps, [state.scene]: changes };
+  }
   for (const e of passed ? action.effects : (action.failure ?? [])) {
     switch (e.type) {
+      case "damageLead": {
+        if (!party) return null;
+        const lead = party.heroes[party.lead]!;
+        const damage = Math.min(e.amount, Math.max(0, lead.hp - 1));
+        lead.hp -= damage;
+        party.log +=
+          " · " + damage + " damage to the lead hero (" + lead.hp + " HP left)";
+        break;
+      }
+      case "revealPiece": {
+        changes[e.piece] = { ...changes[e.piece], hidden: false };
+        next.maps = { ...state.maps, [state.scene]: changes };
+        break;
+      }
+      case "encounter": {
+        if (!party || !scene.encounter || !pkg.heroes || !roll) return null;
+        const result = party.log;
+        startBattle(party, scene.encounter, pkg.heroes, roll);
+        party.log = result + " · " + party.log;
+        break;
+      }
       case "spendItem":
         if (!next.pack.includes(e.item)) return null;
         next.pack = next.pack.filter((i) => i !== e.item);
@@ -413,7 +544,11 @@ function apply(
         return null;
     }
   }
-  return next;
+  return {
+    next,
+    successImage: passed ? action.successImage : undefined,
+    failureImage: passed ? undefined : action.failureImage,
+  };
 }
 
 // Solo rehearsal has no assigned seats. Follow the current lead there.
@@ -428,7 +563,7 @@ function pieces(pkg: Campaign, state: State, m: Board, size = 1) {
   const heroes =
     state.party?.heroes ?? Array.from({ length: size }, () => true);
   return [
-    ...m.pieces,
+    ...m.pieces.filter((p) => !state.maps[state.scene]?.[p.id]?.collected),
     ...heroes.flatMap((h, i) =>
       h
         ? [
@@ -447,9 +582,35 @@ function mapView(
   m: Board,
   role: Role,
   context: Context,
+  actions: View["actions"] = [],
 ): MapView {
   const seat = role === "guest" ? explorationSeat(state, context) : undefined;
   const { width, height, ground, build } = m;
+  const scene = current(pkg, state);
+  const proposalsByPiece = new Map<string, View["actions"]>();
+  const pending =
+    state.pending && scene.actions.find((a) => a.id === state.pending?.action);
+  const awards = new Map<
+    string,
+    Pick<View["actions"][number], "id" | "label">[]
+  >();
+  for (const summary of actions) {
+    const { id, label } = summary;
+    const action = scene.actions.find((a) => a.id === id);
+    if (action?.binding) {
+      const key = action.binding.piece;
+      const list = proposalsByPiece.get(key) ?? [];
+      list.push(summary);
+      proposalsByPiece.set(key, list);
+      continue;
+    }
+    for (const effect of action?.effects ?? []) {
+      if (effect.type !== "givePartyItem") continue;
+      const proposals = awards.get(effect.item) ?? [];
+      proposals.push({ id, label });
+      awards.set(effect.item, proposals);
+    }
+  }
   const result: MapView = { width, height, ground, build, pieces: [] };
   for (const p of pieces(pkg, state, m, context.size)) {
     const change = state.maps[state.scene]?.[p.id];
@@ -457,7 +618,61 @@ function mapView(
     if (role === "guest" && hidden) continue;
     const { id, sprite, name, description, movable } = p;
     const { w, h, rotation } = oriented(p, change?.rotation);
+    const link = p.link;
+    const preview =
+      link && link.mode !== "action" && !hidden
+        ? {
+            name: link.item.replaceAll("_", " "),
+            image: pkg.itemImages?.[link.item],
+            ...visibleDescription(pkg, link.item, role),
+            canCollect:
+              link.mode === "collect" &&
+              !hasCollection(scene, id) &&
+              role === "guest" &&
+              !scene.terminal &&
+              !state.pending &&
+              !state.pack.includes(link.item) &&
+              (!state.party ||
+                (ready(state.party, context.size) && !state.party.combat)),
+          }
+        : undefined;
+    // Only offer already eligible moves. Never reveal the reward before success.
+    const proposals = [
+      ...(proposalsByPiece.get(id) ?? []),
+      ...(link?.mode === "action" && !hidden
+        ? (awards.get(link.item) ?? [])
+        : []),
+    ];
+    const inspection =
+      change?.inspect &&
+      scene.actions.find(
+        (a) => a.binding?.piece === id && a.binding.kind === "inspect",
+      );
+    const failed =
+      change?.collect === "failure"
+        ? scene.actions.find(
+            (a) => a.binding?.piece === id && a.binding.kind === "collect",
+          )
+        : change?.inspect === "failure"
+          ? inspection
+          : undefined;
     result.pieces.push({
+      ...(pending?.binding?.piece === id && { pendingAction: pending.label }),
+      ...(inspection &&
+        change?.inspect === "success" && {
+          discovery: {
+            text: inspection.successText ?? "Inspection complete.",
+            image: inspection.successImage,
+          },
+        }),
+      ...(failed && {
+        interactionResult: {
+          text: failed.failureText ?? "The attempt failed.",
+          image: failed.failureImage,
+        },
+      }),
+      ...(preview && { itemPreview: preview }),
+      ...(proposals.length && { proposals }),
       id,
       sprite,
       w,
@@ -497,6 +712,29 @@ function mapView(
   }
   return result;
 }
+function visibleDescription(pkg: Campaign, item: string, role: Role) {
+  const details = pkg.itemDescriptions?.[item];
+  if (role === "dm") return details;
+  if (details?.description) return { description: details.description };
+}
+
+function visibleInventory(
+  pkg: Campaign,
+  state: State,
+  role: Role,
+): Pick<View, "image" | "itemImages" | "itemDescriptions"> {
+  const image = current(pkg, state).image;
+  let itemImages: Record<string, string> | undefined;
+  let itemDescriptions: View["itemDescriptions"];
+  for (const item of state.pack) {
+    const asset = pkg.itemImages?.[item];
+    if (asset) (itemImages ??= {})[item] = asset;
+    const details = visibleDescription(pkg, item, role);
+    if (details) (itemDescriptions ??= {})[item] = details;
+  }
+  return { image, itemImages, itemDescriptions };
+}
+
 export function project(
   pkg: Campaign,
   state: State,
@@ -506,9 +744,7 @@ export function project(
 ): View {
   const scene = current(pkg, state);
   const available = scene.actions
-    .filter(
-      (a) => allowed(a.requires, state) && !state.party?.used.includes(a.id),
-    )
+    .filter((a) => eligible(scene, state, a))
     .map((a) => {
       const card = state.party?.heroes[state.party.lead];
       const hero = card && pkg.heroes?.[card.kind];
@@ -521,10 +757,13 @@ export function project(
       const advantage =
         rule &&
         (state.party?.helper != null ||
+          inspectedBonus(state, a) ||
           (rule.advantage && state.facts[rule.advantage]));
       return {
         id: a.id,
         label: a.label,
+        glyph: a.glyph,
+        beforeImage: a.beforeImage,
         hint: a.hint,
         check:
           rule && hero
@@ -533,9 +772,7 @@ export function project(
       };
     });
   const view: View = {
-    sceneMap: scene.sceneMap
-      ? mapView(pkg, state, scene.sceneMap, role, context)
-      : undefined,
+    ...visibleInventory(pkg, state, role),
     location: place(pkg, state.scene),
     goal: scene.goal,
     history: state.history.map((entry) => ({ ...entry })),
@@ -621,11 +858,13 @@ export function project(
           turn < p.heroes.length
             ? (p.heroes[turn]?.profile?.name ?? "Hero " + (turn + 1))
             : b.enemies[turn - p.heroes.length].name + " (DM)",
-        pulse: c.locked
-          ? "Pulses disabled"
-          : c.brake
-            ? "Next pulse blocked"
-            : "Round end · " + b.zones[1] + " → " + b.zones[2],
+        pulse: b.skirmish
+          ? b.objective
+          : c.locked
+            ? "Pulses disabled"
+            : c.brake
+              ? "Next pulse blocked"
+              : "Round end · " + b.zones[1] + " → " + b.zones[2],
         zones: b.zones.map(
           (zone, i) =>
             zone +
@@ -684,6 +923,21 @@ export function project(
         return { ...move, clues, success, failure };
       });
   }
+  if (scene.sceneMap)
+    view.sceneMap = mapView(
+      pkg,
+      state,
+      scene.sceneMap,
+      role,
+      context,
+      view.actions,
+    );
+  const boundIds = new Set(
+    scene.actions.filter((a) => a.binding).map((a) => a.id),
+  );
+  view.actions = view.actions.filter((a) => !boundIds.has(a.id));
+  if (view.leadMoves)
+    view.leadMoves = view.leadMoves.filter((a) => !boundIds.has(a.id));
   return view;
 }
 

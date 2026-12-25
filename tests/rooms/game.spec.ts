@@ -556,10 +556,21 @@ test("workshop publishes once, restores and revokes staff access", async ({
     await editor.getByRole("button", { name: "Undo", exact: true }).click();
     await expect(atlas).toHaveCSS("background-size", "1500px 800px");
     await click(editor, "Zoom out");
-    const resetZoom = editor.getByRole("button", {
-      name: "Reset zoom to 100%",
-    });
-    await expect(resetZoom).toHaveText("80%");
+    const tools = editor.getByRole("group", { name: "Story map tools" });
+    await expect(tools.getByRole("button", { name: "Fog of War" })).toHaveText(
+      "Fog of War",
+    );
+    for (const label of [
+      "Zoom in",
+      "Zoom out",
+      "Fit map",
+      "Replace background",
+      "Reset background",
+    ]) {
+      const button = tools.getByRole("button", { name: label, exact: true });
+      await expect(button).toHaveText("");
+      await expect(button.locator("svg")).toBeVisible();
+    }
     expect((await atlas.boundingBox())!.width).toBeCloseTo(1200);
     expect((await pins.first().boundingBox())!.width).toBeCloseTo(112);
     await editor.getByRole("button", { name: /Place scene/ }).click();
@@ -577,15 +588,60 @@ test("workshop publishes once, restores and revokes staff access", async ({
             el.scrollHeight <= el.clientHeight + 1,
         ),
     ).toBe(true);
-    await resetZoom.click();
-    await expect(resetZoom).toHaveText("100%");
+    const fittedWidth = (await atlas.boundingBox())!.width;
+    await click(editor, "Zoom in");
+    expect((await atlas.boundingBox())!.width).toBeCloseTo(
+      fittedWidth * 1.25,
+      1,
+    );
+    await editor.getByRole("tab", { name: "Items & Facts" }).click();
+    await editor.getByRole("tab", { name: "Story Map" }).click();
+    await expect(atlas).toHaveCSS("background-size", "1500px 800px");
     const inspector = editor.getByRole("complementary", {
       name: "Selected scene",
     });
-    const name = inspector.getByLabel("Scene name");
+    await expect(inspector.locator("input, textarea, select")).toHaveCount(0);
+    await click(editor, "Full screen");
+    const fullMap = editor.locator(".story-editor:modal");
+    await expect(fullMap).toBeVisible();
+    await expect(tools.getByRole("button").last()).toHaveAccessibleName(
+      "Exit full screen",
+    );
+    const helpButton = tools.getByRole("button", { name: "Story Map help" });
+    await helpButton.click();
+    const help = editor.getByRole("dialog", { name: "Story Map help" });
+    await expect(help).toContainText("Connect route");
+    await editor.keyboard.press("Escape");
+    await expect(help).toBeHidden();
+    await expect(helpButton).toBeFocused();
+    await expect(fullMap).toBeVisible();
+    await expect(inspector).toBeInViewport();
+    await expect(atlas).toBeInViewport();
+    await click(editor, "Edit Scene");
+    const sceneEditor = editor.getByRole("dialog", {
+      name: "Edit Scene",
+      exact: true,
+    });
+    await expect(sceneEditor).toBeVisible();
+    const name = sceneEditor.getByLabel("Scene name");
     await name.fill("Cliff path");
     await expect(pins.last()).toContainText("Cliff path");
-    await click(editor, "Full editor");
+    const read = sceneEditor.getByRole("textbox", { name: "Read aloud" });
+    const copy = "**Wind** rises\nTwo\nThree\nFour\nFive";
+    await read.fill(copy);
+    await read.press("Escape");
+    await expect(sceneEditor).toBeHidden();
+    await expect(fullMap).toBeVisible();
+    await editor.keyboard.press("Escape");
+    await expect(fullMap).toHaveCount(0);
+    await expect(inspector).toBeVisible();
+    const excerpt = inspector.locator(".rich-text").first();
+    await expect(excerpt.locator("strong")).toHaveText("Wind");
+    expect(
+      await excerpt.evaluate((el) => el.scrollHeight > el.clientHeight),
+    ).toBe(true);
+    await click(editor, "Edit Scene");
+    await expect(read).toHaveValue(copy);
     await editor.getByRole("tab", { name: "Scene map", exact: true }).click();
     const sceneGrid = editor.getByRole("application", { name: /Scene grid/ });
     const objects = sceneGrid.locator("[data-piece]");
@@ -610,6 +666,25 @@ test("workshop publishes once, restores and revokes staff access", async ({
     const firstDoor = objects.nth(originalCount);
     const secondDoor = objects.nth(originalCount + 1);
     await firstDoor.click();
+    const linkedItem = sceneEditor.getByRole("combobox", {
+      name: "Linked item",
+    });
+    await linkedItem.selectOption({ label: "Spare lens" });
+    await click(editor, "Edit item");
+    const editItem = editor.getByRole("dialog", {
+      name: "Edit item",
+      exact: true,
+    });
+    await expect(editItem.getByLabel("Item name")).toHaveValue("Spare lens");
+    await editItem.getByLabel("Item name").fill("Silver lens");
+    await click(editor, "Save changes");
+    await expect(linkedItem.locator("option:checked")).toHaveText(
+      "Silver lens",
+    );
+    await click(editor, "Undo map edit");
+    await expect(linkedItem.locator("option:checked")).toHaveText("Spare lens");
+    await click(editor, "Undo map edit");
+    await expect(linkedItem).toHaveValue("");
     await secondDoor.click({ modifiers: ["Shift"] });
     const countLabel = editor.getByText("2 items selected", { exact: true });
     await expect(countLabel).toBeVisible();
@@ -666,26 +741,174 @@ test("workshop publishes once, restores and revokes staff access", async ({
     await expect(objects).toHaveCount(originalCount + 1);
     await click(editor, "Undo map edit");
     await expect(objects).toHaveCount(originalCount);
-    await click(editor, "Back to Story Map");
-    await expect(name).toHaveValue("Cliff path");
+    await sceneEditor
+      .getByRole("button", { name: "Close", exact: true })
+      .click();
+    const heading = inspector.getByRole("heading", { level: 2 }).first();
+    await expect(heading).toHaveText("Cliff path");
     await editor.getByRole("tab", { name: "Items & Facts" }).click();
     await editor.getByRole("tab", { name: "Story Map" }).click();
-    await expect(name).toHaveValue("Cliff path");
+    await expect(heading).toHaveText("Cliff path");
     await pins.first().click();
-    await expect(name).toHaveValue("The lighthouse");
+    await expect(heading).toHaveText("The lighthouse");
+    await click(editor, "Edit Scene");
+    const routeCard = sceneEditor.getByRole("button", {
+      name: /Light the beacon/,
+    });
+    await expect(routeCard).toContainText("Destination · Dawn");
+    await expect(routeCard).toContainText("Requires Spare lens");
+    await routeCard.click();
+    const routeDialog = editor.getByRole("dialog", { name: "Edit route" });
+    await expect(routeDialog.getByLabel("Route label")).toHaveValue(
+      "Light the beacon",
+    );
+    await expect(
+      routeDialog.getByRole("group", { name: /Action glyph/ }),
+    ).toHaveCount(0);
+    await routeDialog
+      .getByLabel("Destination")
+      .selectOption({ label: "Torchlight" });
+    await routeDialog.getByLabel("Requires").selectOption("");
+    await routeDialog.getByRole("button", { name: "Done" }).click();
+    await expect(routeCard).toContainText("Destination · Torchlight");
+    await expect(routeCard).toContainText("No requirements");
+    await routeCard.click();
+    await editor.keyboard.press("Escape");
+    await expect(routeCard).toBeFocused();
+    await sceneEditor
+      .getByRole("button", { name: "Close", exact: true })
+      .click();
+    await click(editor, "Undo");
+    await click(editor, "Undo");
+    await click(editor, "Edit Scene");
+    await expect(routeCard).toContainText("Destination · Dawn");
+    const actionCard = sceneEditor.getByRole("button", {
+      name: /Search the stairs/,
+    });
+    await expect(actionCard.locator('[data-glyph="hand"]')).toBeVisible();
+    await actionCard.click();
+    const actionEditor = editor.getByRole("dialog", { name: "Edit action" });
+    await actionEditor
+      .getByRole("button", { name: "Search", exact: true })
+      .click();
+    await actionEditor.getByLabel("Ability check").selectOption("wis");
+    await actionEditor.getByRole("button", { name: "Done" }).click();
+    await expect(actionCard).toContainText("WIS · Perception · DC 12");
+    await expect(actionCard.locator('[data-glyph="search"]')).toBeVisible();
+    await actionCard.click();
+    const reward = actionEditor.getByLabel("Give item or set fact");
+    const requirement = actionEditor
+      .getByRole("combobox", { name: "Requires" })
+      .first();
+    await reward.selectOption({ label: "Add fact…" });
+    const factName = editor.getByLabel("Fact name");
+    await factName.fill("Spare lens");
+    await expect(
+      editor.getByRole("button", { name: "Add and select" }),
+    ).toBeDisabled();
+    await factName.press("Escape");
+    await expect(reward).toHaveValue("lens");
+    await reward.selectOption({ label: "Add item…" });
+    const addItem = editor.getByRole("dialog", {
+      name: "Add item",
+      exact: true,
+    });
+    const itemHero = addItem.locator(".image-field");
+    await expect(itemHero.locator(".landscape")).toBeVisible();
+    await expect(
+      itemHero.getByRole("button", { name: "Add image" }),
+    ).toBeVisible();
+    await editor.getByLabel("Item name").fill("Signal flag");
+    const picture = {
+      name: "illustration.png",
+      mimeType: "image/png",
+      buffer: image,
+    };
+    await editor.getByLabel("Item image").setInputFiles(picture);
+    await expect(itemHero.locator(".image-preview")).toBeVisible();
+    await expect(itemHero.locator(".landscape")).toHaveCount(0);
+    const itemFooter = addItem.locator(".modal-actions");
+    const originalFooter = await itemFooter.boundingBox();
+    await addItem
+      .locator(".modal-body")
+      .evaluate((body) => (body.scrollTop = body.scrollHeight));
+    await expect(itemFooter).toBeInViewport({ ratio: 1 });
+    expect((await itemFooter.boundingBox())?.y).toBe(originalFooter?.y);
+    await click(editor, "Add and select");
+    await expect(reward.locator("option:checked")).toHaveText("Signal flag");
+    for (const name of ["Before Action", "On Success"]) {
+      const slot = actionEditor.getByRole("group", { name, exact: true });
+      await expect(slot.locator(".landscape")).toBeVisible();
+      await slot.getByLabel(name + " image").setInputFiles(picture);
+      await expect(slot.locator(".image-preview")).toBeVisible();
+      for (const label of ["Replace image", "Remove image"]) {
+        await expect(slot.getByRole("button", { name: label })).toBeVisible();
+      }
+    }
+    await requirement.selectOption({ label: "Add fact…" });
+    await editor.getByLabel("Fact name").fill("Tower unlocked");
+    await editor.keyboard.press("Enter");
+    await expect(requirement.locator("option:checked")).toHaveText(
+      "Tower unlocked",
+    );
+    await expect(
+      reward.getByRole("option", { name: "Tower unlocked" }),
+    ).toHaveCount(1);
+    await editor.keyboard.press("Escape");
+    await expect(actionEditor).toBeHidden();
+    await expect(actionCard).toContainText("Tower unlocked");
+    await sceneEditor
+      .getByRole("button", { name: "Close", exact: true })
+      .click();
+    await editor.getByRole("tab", { name: "Items & Facts" }).click();
+    await expect(
+      editor.getByRole("img", { name: "Signal flag" }),
+    ).toBeVisible();
+    await editor.getByRole("tab", { name: "Story Map" }).click();
+    for (let i = 0; i < 6; i++) await click(editor, "Undo");
+    await click(editor, "Edit Scene");
+    await actionCard.click();
+    await expect(reward).toHaveValue("lens");
+    await expect(actionEditor.locator(".image-preview")).toHaveCount(0);
+    await expect(requirement).toHaveValue("");
+    await expect(
+      reward
+        .locator("option")
+        .filter({ hasText: /Signal flag|Tower unlocked/ }),
+    ).toHaveCount(0);
+    await actionEditor.getByRole("button", { name: "Done" }).click();
+    const hero = sceneEditor.locator(".scene-hero");
+    await expect(hero.locator(".landscape")).toBeVisible();
+    await hero.getByLabel("Scene image").setInputFiles(picture);
+    await expect(hero.locator(".image-preview")).toBeVisible();
+    await expect(hero.locator(".landscape")).toHaveCount(0);
+    await expect(
+      hero.getByRole("button", { name: "Replace image" }),
+    ).toBeVisible();
+    await expect(
+      hero.getByRole("button", { name: "Remove image" }),
+    ).toBeVisible();
+    await sceneEditor
+      .getByRole("button", { name: "Close", exact: true })
+      .click();
+    await expect(inspector.locator(".scene-art")).toBeVisible();
+    await click(editor, "Undo");
+    await expect(inspector.locator(".scene-art")).toHaveCount(0);
     await pins.first().hover();
     const handle = pins.first().locator('[data-side="bottom"]');
     await expect(handle).toBeVisible();
     await handle.dragTo(pins.last());
-    await expect(inspector.getByLabel("Route label").last()).toHaveValue(
+    await expect(inspector.getByRole("listitem").last()).toContainText(
       "Go to Cliff path",
     );
     await expect(pins.first()).toHaveCSS("left", "122px");
     await click(editor, "Undo");
-    await expect(inspector.getByLabel("Route label")).toHaveCount(2);
+    await expect(
+      inspector.getByText("Go to Cliff path", { exact: false }),
+    ).toHaveCount(0);
     await click(editor, "Connect route");
     await pins.last().click();
-    await expect(editor.getByLabel("Route label").last()).toHaveValue(
+    await expect(inspector.getByRole("listitem").last()).toContainText(
       "Go to Cliff path",
     );
     await pins.last().click();
@@ -738,8 +961,9 @@ test("workshop publishes once, restores and revokes staff access", async ({
     await click(editor, "Undo");
     await click(editor, "Undo");
     await click(editor, "Undo");
+    await click(editor, "Undo");
     await expect(pins).toHaveCount(3);
-    await click(editor, "Fog of war");
+    await click(editor, "Fog of War");
     await click(editor, "New region");
     for (const [x, y] of [
       [15, 15],

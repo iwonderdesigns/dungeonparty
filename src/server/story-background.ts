@@ -6,7 +6,7 @@ import { db } from "./rooms";
 import { reply } from "./player-api";
 import { maxMapBytes } from "../contracts/adventure";
 
-async function normalizeMap(bytes: Uint8Array) {
+async function normalizeImage(bytes: Uint8Array, width = 2480, height = 4840) {
   // Load the native binding directly under Bun, outside the Next dev bundle.
   const sharp = createRequire(process.cwd() + "/package.json")(
     "sharp",
@@ -17,10 +17,10 @@ async function normalizeMap(bytes: Uint8Array) {
     !["png", "jpeg", "webp"].includes(metadata.format) ||
     (metadata.pages ?? 1) > 1
   )
-    throw Error("Unsupported map");
+    throw Error("Unsupported image");
   return image
     .rotate()
-    .resize(2480, 4840, { fit: "inside", withoutEnlargement: true })
+    .resize(width, height, { fit: "inside", withoutEnlargement: true })
     .webp({ quality: 88 })
     .toBuffer();
 }
@@ -65,11 +65,37 @@ export async function storyBackground(
     return reply(null, 413);
   const bytes = new Uint8Array(await req.arrayBuffer());
   if (bytes.length !== length) return reply(null, 400);
-  const image = await normalizeMap(bytes).catch(() => null);
+  const image = await normalizeImage(bytes).catch(() => null);
   if (!image || image.length > maxMapBytes) return reply(null, 422);
   const id = crypto.randomUUID();
   const { error } = await bucket.upload(owner + "/" + id + ".webp", image, {
     contentType: "image/webp",
   });
   return error ? reply(null, 503) : reply({ id });
+}
+
+// Re-encode owner uploads before sharing them, including files written directly to Storage.
+export async function prepareImages(
+  ids: string[],
+  owner: string,
+  client?: SupabaseClient,
+) {
+  if (!client) throw Error("Missing Storage session");
+  const bucket = client.storage.from("story-maps");
+  const images = new Map<string, string>();
+  for (let i = 0; i < ids.length; i += 4) {
+    await Promise.all(
+      ids.slice(i, i + 4).map(async (id) => {
+        const { data } = await bucket.download(owner + "/" + id + ".webp");
+        if (!data || data.size > maxMapBytes) throw Error("Missing image");
+        const image = await normalizeImage(
+          new Uint8Array(await data.arrayBuffer()),
+          1440,
+          1440,
+        );
+        images.set(id, image.toString("base64"));
+      }),
+    );
+  }
+  return images;
 }

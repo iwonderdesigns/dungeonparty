@@ -29,6 +29,7 @@ export function simulate(pkg: Campaign, checkpoint = initial(pkg)) {
         state.party,
         state.scene,
         state.facts,
+        state.maps,
         state.pack,
         state.pending?.action,
       ]);
@@ -44,10 +45,31 @@ export function simulate(pkg: Campaign, checkpoint = initial(pkg)) {
       const choices = guest.party?.combat?.choices ?? [];
       const battle =
         choices.find((o) => o.id === "objective") ??
+        (pkg.scenes.find((s) => s.id === state.scene)?.encounter?.skirmish
+          ? choices.find((o) => o.id.startsWith("attack"))
+          : undefined) ??
         choices.find((o) => o.id === "move1") ??
         choices[0] ??
         dm.party?.combat?.choices[0];
-      const candidate = guest.actions.find(
+      const pickup = guest.sceneMap?.pieces.find(
+        (p) => p.itemPreview?.canCollect,
+      );
+      if (pickup && (take || !dm.exits.length)) {
+        const next = resolve(
+          pkg,
+          state,
+          "guest",
+          { ...envelope, type: "collectMapItem", piece: pickup.id },
+          context,
+        );
+        if (!next) return { result: "blocked", steps };
+        steps++;
+        state = next;
+        continue;
+      }
+      const proposals =
+        guest.sceneMap?.pieces.flatMap((p) => p.proposals ?? []) ?? [];
+      const candidate = [...guest.actions, ...proposals].find(
         (action) => !tried.has(state.visit + ":" + action.id),
       );
       if (candidate) tried.add(state.visit + ":" + candidate.id);

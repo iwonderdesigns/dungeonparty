@@ -56,7 +56,7 @@ Use the durable local Supabase setup above, including the workshop migration. Re
 
 For trusted testers, route a direct HTTPS subdomain such as `https://macmini.karim.cloud` to the game server and preserve the Host header. Only expose the game port. The workshop and player sessions use same-origin Auth requests and room polling on the tunnel. Only macmini.karim.cloud also supports staff access. The test inbox stays local. Open confirmation and recovery emails on the machine running Supabase. Each hostname has its own browser session. Restart local Supabase after changing redirect URLs.
 
-Choose **New adventure** and start with **The Last Beacon** or a blank story. Add items and facts first, then create scenes and connect routes. Actions can give items or set facts, with separate results for a failed check. An ending has no routes or actions. Wait for **Saved** before navigating. A conflicting edit can be saved as a separate adventure.
+Choose **New adventure** and start with **The Last Beacon** or a blank story. Create scenes and connect routes. In any item or fact dropdown, choose **Add item…** or **Add fact…**, enter a name and choose **Add and select**. The new entry is selected immediately and is available throughout the adventure under **Items & Facts**. Actions can give items or set facts, with separate results for a failed check. An ending has no routes or actions. Wait for **Saved** before navigating. A conflicting edit can be saved as a separate adventure.
 
 Story text, action outcomes, map descriptions and GM notes support Markdown syntax coloring. Select text and use the toolbar for bold, italics, headings, lists or quotes. Use the outward arrows to fill the screen and Esc or the inward arrows to return. Edits use the same save behavior in both views.
 
@@ -64,11 +64,29 @@ Write Markdown in the introduction and **Read aloud** fields. Try `**bold**`, `*
 
 **Check** validates structure. It cannot guarantee every conditional path is playable. **Rehearse** starts an isolated, in-memory test using standard heroes. **Host privately** opens the lobby chooser for the saved version. Confirm by choosing the adventure, then share the lobby invitation. Later changes do not affect existing rooms. Creator sign-out leaves the guest session intact.
 
+### Scene actions and routes
+
+In **Edit Scene**, select an action card or choose **Add action**. Pick a glyph, set the player choice and requirements, and write the outcome. Choose an ability to set the skill, difficulty and failure outcome. The hand is the default glyph. Changes autosave. Choose **Done** or press **Escape** to return to the cards.
+
+Actions support optional photos. **Before Action** shows the picture with the choice and while the party waits for confirmation. **On Success** reveals a picture with the result and in the action trail. A failed check or cancelled proposal never reveals it. For an action without a check, GM confirmation counts as success. For checks, **On Failure** shows an alternative image only on failure. The icons in the upper right of each cover let you replace or remove that photo. Each card accepts a still PNG, JPEG or WebP up to 4 MB and 32 megapixels.
+
+Route cards use the same S-shaped icon as **Connect route**. Select a card or choose **Add route** to edit the label, destination and optional item or fact requirement. Choose **Done** to return to Scene details. You can also edit a route by selecting its arrow on the Story Map.
+
+### Scene and item images
+
+Items have two optional Markdown fields in **Items & Facts**, **Add item** and **Edit item**. **Description** is public when the item is visible on a map or in party inventory. Expand the item in inventory to read it. **GM description · Private** is only sent to the GM during play. Map objects keep their own descriptions and private notes.
+
+Scene, item and action image selectors show a landscape placeholder. Use the top-right picture icon to add an image, then the swap and trash icons to replace or remove it. The banner crops the preview to fit. Find these controls at the top of Scene details or on the item in **Items & Facts**. You can also attach a picture when choosing **Add item…** in a scene dropdown. Each scene and item supports one still PNG, JPEG or WebP up to 4 MB and 32 megapixels. Wait for **Saved** before leaving.
+
+The Story Map sidebar previews the selected scene’s image. In rehearsal and hosted rooms, the scene illustration appears above the narration and item pictures appear in Party inventory when acquired. Hosted rooms keep their own copies. Removing an attachment keeps the private upload available for undo and draft copies.
+
 ### Story Map
+
+Choose the question mark beside **Full screen** at the right of the toolbar for **Story Map help**, including keyboard shortcuts.
 
 Choose **Upload background** in the Story Map toolbar to place your own map behind the scene pins and routes. Use a still PNG, JPEG or WebP up to 4 MB and 32 megapixels. Wait for **Saved** before leaving. **Replace background** swaps the image and **Reset background** restores the valley. Neither moves the scenes. Both support undo.
 
-Use **−** and **+** to zoom the background, scenes and routes together. **Fit map** shows the entire map. Click the percentage to return to 100%. Hold **Ctrl** or **⌘** and scroll to zoom around the pointer. Hold **Space** and drag to pan. Zoom resets when you reopen the map and never changes saved positions.
+Use the **Zoom out** and **Zoom in** magnifying glasses to zoom the background, scenes and routes together. **Fit map** shows the entire map. Choose **Full screen** to fill the browser window with the toolbar, map and sidebar. Press **Escape** or choose **Exit full screen** to return. Hold **Ctrl** or **⌘** and scroll to zoom around the pointer. Hold **Space** and drag to pan. Zoom resets when you reopen the map and never changes saved positions.
 
 Uploads require local Supabase Storage and the story maps migration. The server strips metadata and converts the image to WebP within 2480 × 4840 pixels. The private bucket keeps prior images for undo and copied drafts. The draft saves only a private reference. Hosting with fog enabled pins a private copy of the artwork to that adventure revision.
 
@@ -76,11 +94,11 @@ Use the **Overview**, **Story Map** and **Items & Facts** tabs to navigate the e
 
 Hover over a route arrow or focus it with **Tab** to see its name and any required item or fact. Click the arrow or press **Enter** or **Space** to select it. The sidebar shows the source scene and lets you edit the route label, destination and requirement. Return routes curve away from the outward route. Choose **View source** or select a scene pin to return to scene details.
 
-Select a scene to edit its name, narration, goal, GM notes, ending and routes in the sidebar. Use **Full editor** for actions and tactical maps. Positions save with the draft and determine where visited scenes appear on the revealed map.
+Select a scene to see read-only previews in the sidebar. Each text preview shows up to three lines. Choose **Edit Scene** to edit the full scene, actions, routes and tactical map in a dialog. Changes autosave. Close the dialog to return to the same map view. Positions save with the draft and determine where visited scenes appear on the revealed map.
 
 ### Fog of war
 
-1. In **Story Map**, select a scene and choose **Fog of war**. Choose **New region** above the map for each area. Click at least three corners and choose **Finish region**. Name the region and choose when to reveal it in the sidebar.
+1. In **Story Map**, select a scene and choose **Fog of War**. Choose **New region** above the map for each area. Click at least three corners and choose **Finish region**. Name the region and choose when to reveal it in the sidebar.
 2. Click inside a region, click its number, or use **Selected region** in the sidebar. A gold outline and filled number mark the selection. Bright areas start visible and dim areas start hidden. Drag a corner, or choose **Redraw** to edit the existing shape. Click an edge to insert a corner. Select a corner and press **Delete** or **Backspace**, or use **Delete corner**. **Clear corners** starts over. Use **Undo edit** to reverse a change, **Cancel** to discard edits, or **Finish region** to save the shape.
 3. Select **Visible from the start**, **On entering a scene**, **On completing a scene**, or **GM only**. Any checked scene triggers a reveal. Leaving a scene counts as completing it. Ending scenes complete on arrival. Include a scene pin’s center in the region to show it once visited.
 4. Choose **Preview as player** and follow routes to check the map. Preview ignores item and fact requirements. **Restart preview** lets you try a different branch. Choose **Done**, wait for **Saved**, then **Host privately**. Adventures without regions retain the original Journey display.
@@ -90,7 +108,18 @@ Players receive a server-rendered image with hidden pixels removed. They see vis
 
 ### Scene maps
 
-Select a scene on the **Story Map**, then choose **Full editor** and **Scene map**. Open the leaf menu in the upper left to resize the grid or choose an indoor room, forest clearing, village street, dungeon chamber or **Willowbrook**. Willowbrook is a 39 × 22 riverside village. Use **Build** to edit and **Explore** to preview. Hide the floating tools to reach covered squares. The grid starts at 20 × 15 and supports 5–60 squares per side. Paint terrain and structures independently. Open **All objects** in the map tray and choose an item once. Click or tap each square where you want another copy, or use the arrow keys and **Enter**. Press **Escape** or choose **Select** to stop placing copies. Each placement can be undone separately. Use **Item details** to edit the latest object’s footprint and visibility. Select an object and use the rotation arrows, R or Shift+R to turn it in 90-degree increments. During play only the GM can rotate movable objects. Hover in Select mode to see the whole footprint. Mint indicates a draggable object. Drag **Erase** to clear all touched pieces, structures and terrain back to grass. Undo restores the stroke. **Party** sets hero starting squares. The editor shows all six starts. Explore hides secret pieces.
+Select a scene on the **Story Map**, then choose **Edit Scene** and **Scene map**. Open the leaf menu in the upper left to resize the grid or choose an indoor room, forest clearing, village street, dungeon chamber or **Willowbrook**. Willowbrook is a 39 × 22 riverside village. Use **Build** to edit and **Explore** to preview. Hide the floating tools to reach covered squares. The grid starts at 20 × 15 and supports 5–60 squares per side. Paint terrain and structures independently. Open **All objects** in the map tray and choose an item once. Click or tap each square where you want another copy, or use the arrow keys and **Enter**. Press **Escape** or choose **Select** to stop placing copies. Each placement can be undone separately. Use **Item details** to edit the latest object’s footprint and visibility. Select an object and use the rotation arrows, R or Shift+R to turn it in 90-degree increments. During play only the GM can rotate movable objects. Hover in Select mode to see the whole footprint. Mint indicates a draggable object. Drag **Erase** to clear all touched pieces, structures and terrain back to grass. Undo restores the stroke. **Party** sets hero starting squares. The editor shows all six starts. Explore hides secret pieces.
+
+#### Inspection and collection
+
+1. Select an object in **Scene map**. Put visible details in **Description · Players** and keep private directions in **GM notes**.
+2. Choose **Add inspection** to make a discovery possible without an inventory item. Set the player choice, optionally add a check, and put the secret in **Success** and **On Success**. The lead proposes the action from the map. Once the GM confirms a successful inspection, everyone can see the discovery on that object. Resetting positions preserves discoveries.
+3. To allow pickup, choose a **Linked item** or **Add item…**, then enable **Collectible**. Use **Edit item** beside the dropdown to change its name, image and descriptions everywhere in the adventure without leaving the map. A visible link displays the item's name and image. With no collection action any player can take the object directly. The party receives the item and the object leaves the map.
+4. Choose **Add collection action** for a GM-confirmed pickup. If the object has an inspection, **After inspection** lets you require success or grant advantage on a collection check. A failed check leaves the object in place unless you enable **Collect the item even on failure**. Retries are off by default for both interactions.
+
+For a trapped painting, put the wire in the inspection's success text. Give collection a Dexterity check, choose advantage after successful inspection, and set **Failure effects → Damage to lead hero**. A player can try to take the painting without investigating first. For a chest with hidden contents, award an item on inspection success and leave the chest unlinked. **Award via scene action** also connects a linked reward to an existing scene action that grants it. That action remains available in the normal action list independently of map visibility.
+
+Scene actions and map interactions share the same outcomes. Give an item or set a fact, then expand **Success effects** or **Failure effects** to remove an item, damage the lead hero, reveal a map object or start an encounter. Removal requires the party to have that item before the attempt. Trap damage leaves at least 1 HP. Encounters use one melee enemy per hero with 6 HP, AC 11 and 1d4 damage. All encounter triggers in a scene share the enemy name.
 
 For a grand entrance, choose **All objects** → **Double Door**. Both leaves form one fixed 2 × 1 object. Press **R** to turn it to 1 × 2. **Door** still occupies one square.
 

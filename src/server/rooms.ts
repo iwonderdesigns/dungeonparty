@@ -222,6 +222,8 @@ const snapshotV1 = z.strictObject({
         actor: z.string(),
         action: z.string(),
         result: z.string(),
+        successImage: z.uuid().optional(),
+        failureImage: z.uuid().optional(),
       }),
     )
     .max(256)
@@ -257,6 +259,7 @@ async function member(tx: Tx, roomId: string, subject: string, write: boolean) {
   const layout = fog ? atlasLayout.parse(atlas.layout) : undefined;
   const pkg = parseCampaign(row.manifest);
   return {
+    revision: row.campaign_revision,
     pkg,
     fog,
     layout,
@@ -564,5 +567,54 @@ export async function roomAtlas(subject: string, roomId: string) {
       "Cache-Control": "private, no-store",
       "X-Content-Type-Options": "nosniff",
     },
+  });
+}
+
+export async function roomImage(
+  subject: string,
+  roomId: string,
+  asset: string,
+) {
+  return db().transaction(async (tx) => {
+    const { revision, phase, pkg, state, role, seq, guests, slot } =
+      await member(tx, roomId, subject, false);
+    if (phase === "lobby") throw new Denied(404);
+    // Use exactly the requesting seat's projection, never the full list of pinned images.
+    const view = project(pkg, state, role, Number(seq), {
+      seat: slot,
+      size: guests,
+    });
+    if (
+      view.image !== asset &&
+      !view.sceneMap?.pieces.some(
+        (p) =>
+          p.itemPreview?.image === asset ||
+          p.discovery?.image === asset ||
+          p.interactionResult?.image === asset ||
+          p.proposals?.some((a) => a.beforeImage === asset),
+      ) &&
+      !Object.values(view.itemImages ?? {}).includes(asset) &&
+      view.pending?.beforeImage !== asset &&
+      !view.actions.some((a) => a.beforeImage === asset) &&
+      !view.leadMoves?.some((a) => a.beforeImage === asset) &&
+      !view.guide?.some((a) => a.beforeImage === asset) &&
+      !view.history.some(
+        (event) => event.successImage === asset || event.failureImage === asset,
+      )
+    )
+      throw new Denied(404);
+    const [row] = await tx.execute(sql`select encode(artwork,'base64') as image
+      from dungeon.revision_images where revision=${revision} and asset=${asset}`);
+    if (!row) throw new Denied(404);
+    return new Response(
+      new Uint8Array(Buffer.from(row.image as string, "base64")),
+      {
+        headers: {
+          "Content-Type": "image/webp",
+          "Cache-Control": "private, no-store",
+          "X-Content-Type-Options": "nosniff",
+        },
+      },
+    );
   });
 }

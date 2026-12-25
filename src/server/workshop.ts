@@ -98,6 +98,37 @@ export async function workshop(
         );
       }
     }
+    const assets = new Set<string>(Object.values(pkg.itemImages ?? {}));
+    for (const scene of pkg.scenes) {
+      if (scene.image) assets.add(scene.image);
+      for (const action of scene.actions) {
+        if (action.failureImage) assets.add(action.failureImage);
+        if (action.beforeImage) assets.add(action.beforeImage);
+        if (action.successImage) assets.add(action.successImage);
+      }
+    }
+    let images = new Map<string, string>();
+    if (assets.size) {
+      const cached =
+        await store.execute(sql`select i.asset from dungeon.revision_images i
+        join dungeon.campaign_revisions r on i.revision=r.id join dungeon.campaigns c on c.id=r.campaign_id
+        where c.slug=${"private:" + id} and r.version=${pkg.version}`);
+      for (const row of cached) assets.delete(String(row.asset));
+      if (assets.size) {
+        const { prepareImages } = await import("./story-background");
+        try {
+          images = await prepareImages([...assets], owner, client);
+        } catch {
+          return reply(
+            {
+              message:
+                "Cannot load an adventure image. Replace or remove unavailable images before hosting.",
+            },
+            422,
+          );
+        }
+      }
+    }
     const code = "pass" + crypto.randomUUID();
     await store.transaction(async (tx) => {
       // Serialize pass issuance with operator deletion and owner edits.
@@ -114,6 +145,12 @@ export async function workshop(
       await tx.execute(
         sql`insert into dungeon.campaign_revisions(campaign_id,version,manifest) select id,${pkg.version},${JSON.stringify(pkg)}::jsonb from dungeon.campaigns where slug=${"private:" + id} on conflict do nothing`,
       );
+      for (const [asset, bytes] of images) {
+        await tx.execute(sql`insert into dungeon.revision_images(revision,asset,artwork)
+          select r.id,${asset},decode(${bytes},'base64')
+          from dungeon.campaign_revisions r join dungeon.campaigns c on c.id=r.campaign_id
+          where c.slug=${"private:" + id} and r.version=${pkg.version} on conflict do nothing`);
+      }
       if (atlas)
         await tx.execute(sql`insert into dungeon.story_atlases(revision,layout,artwork)
         select r.id,${JSON.stringify(atlas.layout)}::jsonb,decode(${atlas.artwork},'base64')

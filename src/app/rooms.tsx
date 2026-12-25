@@ -1,4 +1,5 @@
 "use client";
+import { ImageSource } from "./adventure-image";
 import { TabControl } from "./tab-control";
 import { RoomIcon } from "./room-icon";
 import { PauseIcon } from "@phosphor-icons/react/dist/csr/Pause";
@@ -8,7 +9,13 @@ import { FieldGuide } from "./field-guide";
 import { PlayerSidebar } from "./player-sidebar";
 import { Invitation, Lobby, type Setup } from "./lobby";
 import { changed, follow } from "../client/follow";
-import { useState, useRef, useEffect, useEffectEvent } from "react";
+import {
+  useCallback,
+  useState,
+  useRef,
+  useEffect,
+  useEffectEvent,
+} from "react";
 import { createClient } from "@supabase/supabase-js";
 import type { FogIntent } from "../contracts/fog";
 import type { Admission, RoomView } from "../contracts/room";
@@ -79,6 +86,14 @@ export default function Rooms({
   const [status, setStatus] = useState("Connecting");
   const readCurrent = useEffectEvent(() => view);
   const roomId = view?.roomId;
+  const loadImage = useCallback(
+    async (asset: string) =>
+      fetch("/api/v1/rooms/" + roomId + "/images/" + asset, {
+        headers: { Authorization: "Bearer " + (await identity()) },
+        cache: "no-store",
+      }),
+    [roomId],
+  );
   const epoch = view?.epoch;
   useEffect(() => {
     const initial = readCurrent();
@@ -302,7 +317,7 @@ export default function Rooms({
     );
   const guide = view?.phase !== "paused" && view?.scene;
   return (
-    <>
+    <ImageSource value={roomId && !practice ? loadImage : null}>
       <section aria-busy={busy}>
         {error && <p role="alert">{error}</p>}
         {retry && (
@@ -561,6 +576,6 @@ export default function Rooms({
         </fieldset>
       </section>
       {!view && !codes && !invitation && solo}
-    </>
+    </ImageSource>
   );
 }

@@ -1,3 +1,4 @@
+import { RouteGlyph } from "../action-glyph";
 import { useState } from "react";
 import type { Draft } from "../../contracts/adventure";
 import type { Point, Region } from "../../contracts/fog";
@@ -230,7 +231,7 @@ export function useFogEditor(
             (e, i) =>
               scene(e.to) && (
                 <button key={i} onClick={() => travel([...path, e.to])}>
-                  {e.label || scene(e.to)?.name}
+                  <RouteGlyph /> {e.label || scene(e.to)?.name}
                 </button>
               ),
           )}

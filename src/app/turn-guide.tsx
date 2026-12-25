@@ -31,6 +31,12 @@ function guidance(view: View) {
       "See moves",
       "[data-propose]",
     ];
+  if (
+    view.sceneMap?.pieces.some(
+      (p) => p.proposals?.length || p.itemPreview?.canCollect,
+    )
+  )
+    return ["Explore objects on the scene map", "See map", ".mini-map"];
   if (view.leadMoves?.length)
     return [lead + " is leading", "See options", "[data-options]"];
   if (!exits.length)

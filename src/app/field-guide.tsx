@@ -1,4 +1,5 @@
 "use client";
+import { AdventureImage } from "./adventure-image";
 import { LiveAtlas, type LiveMap } from "./live-atlas";
 import { AtlasLayer } from "./atlas-layer";
 import { useId, useState } from "react";
@@ -6,6 +7,7 @@ import { DetailDialog, useDetailDialog } from "./detail-dialog";
 import { Art } from "./map-art";
 import { SceneMap } from "./scene-map";
 import { TurnGuide } from "./turn-guide";
+import { ItemDetails } from "./item-details";
 import { RichText } from "./rich-text";
 import type { Intent } from "./table";
 import labels from "./item-labels.json";
@@ -208,7 +210,11 @@ export function Sheet({
   );
 }
 const itemNames = new Map(Object.entries(labels));
-function Inventory({ pack }: Pick<View, "pack">) {
+function Inventory({
+  pack,
+  itemImages,
+  itemDescriptions,
+}: Pick<View, "pack" | "itemImages" | "itemDescriptions">) {
   return (
     <div
       className="inventory"
@@ -233,12 +239,36 @@ function Inventory({ pack }: Pick<View, "pack">) {
       </small>
       {pack.length ? (
         <ul>
-          {pack.map((item) => (
-            <li key={item}>
-              {itemNames.get(item) ??
-                item.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/[-_]/g, " ")}
-            </li>
-          ))}
+          {pack.map((item) => {
+            const description = itemDescriptions?.[item];
+            const label = (
+              <>
+                {itemImages?.[item] && (
+                  <AdventureImage
+                    asset={itemImages[item]}
+                    alt=""
+                    className="item-art"
+                  />
+                )}
+                {itemNames.get(item) ??
+                  item
+                    .replace(/([a-z])([A-Z])/g, "$1 $2")
+                    .replace(/[-_]/g, " ")}
+              </>
+            );
+            return (
+              <li key={item}>
+                {description ? (
+                  <details>
+                    <summary>{label}</summary>
+                    <ItemDetails {...description} />
+                  </details>
+                ) : (
+                  label
+                )}
+              </li>
+            );
+          })}
         </ul>
       ) : (
         <div className="text-sm text-[#cfcadd]">Empty</div>
@@ -297,6 +327,16 @@ function Trail({ view }: { view: View }) {
             </small>
             <strong>{event.action}</strong>
             <RichText>{event.result}</RichText>
+            {(event.successImage || event.failureImage) && (
+              <AdventureImage
+                asset={event.successImage ?? event.failureImage!}
+                alt={
+                  (event.successImage ? "Success · " : "Failure · ") +
+                  event.action
+                }
+                className="action-art"
+              />
+            )}
           </li>
         ))}
       </ol>
@@ -433,7 +473,11 @@ export function FieldGuide({
             Action trail <span aria-hidden="true">{view.history.length}</span>
           </button>
         </div>
-        <Inventory pack={view.pack} />
+        <Inventory
+          pack={view.pack}
+          itemImages={view.itemImages}
+          itemDescriptions={view.itemDescriptions}
+        />
       </nav>
       {view.sceneMap && (
         <DetailDialog dialog={sceneMap} subtitle={view.location}>

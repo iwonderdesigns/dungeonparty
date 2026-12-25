@@ -1,5 +1,12 @@
+import type { ItemDescription } from "../contracts/game";
+import type { Interaction } from "../contracts/action";
 import { heroes } from "../../campaigns/bellbringers.json";
-import { narration, type Draft } from "../contracts/adventure";
+import {
+  narration,
+  thingKey,
+  thingNameError,
+  type Draft,
+} from "../contracts/adventure";
 import { parseCampaign } from "../engine/content";
 export function compile(d: Draft, key: string, revision: number) {
   for (const region of d.regions ?? []) {
@@ -14,21 +21,21 @@ export function compile(d: Draft, key: string, revision: number) {
   }
   const facts: Record<string, boolean> = { always: true };
   const items: string[] = [];
+  const itemDescriptions: Record<string, ItemDescription> = {};
+  const itemImages: Record<string, string> = {};
   const names = new Map<string, string>();
   for (const t of d.things) {
-    const name = t.name.trim().replace(/\s+/g, "_");
-    if (
-      !/^[a-z][a-z0-9_-]{0,63}$/i.test(name) ||
-      names.has(t.id) ||
-      name.startsWith("result_") ||
-      [...names.values()].includes(name) ||
-      Object.hasOwn(facts, name) ||
-      name in Object.prototype
-    )
-      throw Error(
-        "Use unique item and fact names beginning with a letter, up to 64 letters, spaces or digits.",
-      );
+    const name = thingKey(t.name);
+    const error = thingNameError(name, names.values());
+    if (error) throw Error("Item or fact: " + error);
+    if (names.has(t.id)) throw Error("Use unique item and fact IDs.");
     names.set(t.id, name);
+    if (t.item && (t.description?.trim() || t.gmDescription?.trim()))
+      itemDescriptions[name] = {
+        description: t.description?.trim() || undefined,
+        gmDescription: t.gmDescription?.trim() || undefined,
+      };
+    if (t.item && t.image) itemImages[name] = t.image;
     if (t.item) items.push(name);
     else facts[name] = false;
   }
@@ -55,12 +62,63 @@ export function compile(d: Draft, key: string, revision: number) {
       throw Error(s.id + " · Add a scene name and narration");
     if (!s.ending && !s.exits.length)
       throw Error(s.id + " · Add a route or mark as ending");
-    const actions = s.actions.map((a, j) => {
+    const entries: {
+      action: Interaction;
+      piece?: string;
+      kind?: "inspect" | "collect";
+    }[] = s.actions.map((action) => ({ action }));
+    for (const piece of s.sceneMap?.pieces ?? []) {
+      for (const kind of ["inspect", "collect"] as const) {
+        const action = piece[kind];
+        if (!action || (kind === "collect" && piece.link?.mode !== "collect"))
+          continue;
+        if (s.ending)
+          throw Error(s.id + " · Remove map actions from the ending");
+        if (kind === "collect" && piece.link) {
+          const item = piece.link.item;
+          if (
+            action.effect === item ||
+            (action.ability && action.loss === item)
+          )
+            throw Error(s.id + " · Collection already awards the linked item");
+          if (
+            action.when === item ||
+            action.onSuccess?.spend === item ||
+            (action.ability && action.onFailure?.spend === item)
+          )
+            throw Error(
+              s.id + " · Collection cannot require the item being collected",
+            );
+        }
+        entries.push({ action, piece: piece.id, kind });
+      }
+    }
+    let encounter;
+    function consequences(extra: Interaction["onSuccess"]) {
+      const effects = [];
+      if (extra?.spend) {
+        const item = requireThing(extra.spend);
+        if (!items.includes(item))
+          throw Error(s.id + " · Choose an item to remove");
+        effects.push({ type: "spendItem", item });
+      }
+      if (extra?.damage)
+        effects.push({ type: "damageLead", amount: extra.damage });
+      if (extra?.reveal)
+        effects.push({ type: "revealPiece", piece: extra.reveal });
+      if (extra?.encounter) effects.push({ type: "encounter" });
+      return effects;
+    }
+    const actions = entries.map(({ action: a, piece, kind }, j) => {
       const key = "result_" + i + "_" + j;
+      const skill =
+        a.skill.trim().toLowerCase() === "sleight of hand"
+          ? "Sleight"
+          : a.skill.trim().replace(/\s+/g, "");
       if (
         !a.label.trim() ||
         (a.ability &&
-          (!/^[a-z][a-z0-9_-]{0,63}$/i.test(a.skill) ||
+          (!/^[a-z][a-z0-9_-]{0,63}$/i.test(skill) ||
             !Number.isInteger(a.dc) ||
             a.dc < 1 ||
             a.dc > 30))
@@ -69,32 +127,104 @@ export function compile(d: Draft, key: string, revision: number) {
       const rewards = [a.effect, a.ability ? a.loss : ""].filter(
         (k) => k && items.includes(requireThing(k)),
       );
+      const spends = [
+        a.onSuccess?.spend,
+        a.ability && a.onFailure?.spend,
+      ].filter((k): k is string => !!k);
+      if (spends.some((k) => rewards.includes(k)))
+        throw Error(
+          s.id + " · Cannot both give and require removal of the same item",
+        );
       return {
         id: "action" + j,
+        binding:
+          piece && kind
+            ? {
+                piece,
+                kind,
+                retry: !!a.retry,
+                inspection: kind === "collect" ? a.inspection : undefined,
+                collectOnFailure: !!a.collectOnFailure,
+              }
+            : undefined,
+        failureImage: a.ability ? a.failureImage : undefined,
         label: a.label,
-        requires: rewards.length
-          ? {
-              all: [
-                condition(a.when),
-                ...rewards.map((k) => ({ not: condition(k) })),
-              ],
-            }
-          : condition(a.when),
+        glyph: a.glyph,
+        beforeImage: a.beforeImage,
+        successImage: a.successImage,
+        requires:
+          rewards.length || spends.length
+            ? {
+                all: [
+                  condition(a.when),
+                  ...spends.map(condition),
+                  ...rewards.map((k) => ({ not: condition(k) })),
+                ],
+              }
+            : condition(a.when),
         resolution: { type: "partyConfirmation" },
-        effects: [effect(a.effect, key)],
+        effects: [effect(a.effect, key), ...consequences(a.onSuccess)],
         successText: a.success.trim() || undefined,
         ...(a.ability
           ? {
-              check: { ability: a.ability, skill: a.skill, dc: a.dc },
-              failure: [effect(a.loss, key + "_failed")],
+              check: { ability: a.ability, skill, dc: a.dc },
+              failure: [
+                effect(a.loss, key + "_failed"),
+                ...consequences(a.onFailure),
+              ],
               failureText: a.failure.trim() || undefined,
             }
           : {}),
       };
     });
+    if (
+      actions.some((a) =>
+        [...a.effects, ...(a.failure ?? [])].some(
+          (e) => e.type === "encounter",
+        ),
+      )
+    ) {
+      const victory = "result_" + i + "_victory",
+        defeat = "result_" + i + "_defeat";
+      facts[victory] = facts[defeat] = false;
+      const name = s.foe?.trim() || "Guard";
+      encounter = {
+        skirmish: true,
+        zones: ["Near", "Middle", "Far"],
+        objective: "Defeat the attackers.",
+        victory,
+        defeat,
+        enemies: Array.from({ length: 6 }, () => ({
+          name,
+          hp: 6,
+          ac: 11,
+          zone: 0,
+          ranged: false,
+          bonus: 3,
+          damage: 4,
+          extra: 0,
+          dex: 1,
+          wis: 0,
+        })),
+      };
+    }
     return {
+      encounter,
       id: s.id,
-      sceneMap: s.sceneMap,
+      sceneMap: s.sceneMap && {
+        ...s.sceneMap,
+        pieces: s.sceneMap.pieces.map((source) => {
+          const piece = { ...source };
+          delete piece.inspect;
+          delete piece.collect;
+          if (!piece.link) return piece;
+          const item = names.get(piece.link.item);
+          if (!item || !items.includes(item))
+            throw Error(s.id + " · Choose an item for " + piece.name);
+          return { ...piece, link: { ...piece.link, item } };
+        }),
+      },
+      image: s.image,
       read: narration(d, s),
       goal: s.goal.trim() || undefined,
       location: {
@@ -116,7 +246,7 @@ export function compile(d: Draft, key: string, revision: number) {
                 cue: s.clue,
                 truth: s.secret.trim() || s.clue,
                 trigger: "When the party investigates",
-                actions: actions.map((a) => a.id),
+                actions: actions.filter((a) => !a.binding).map((a) => a.id),
                 states: [],
               },
             ]
@@ -139,6 +269,10 @@ export function compile(d: Draft, key: string, revision: number) {
     entry: d.entry,
     heroes,
     items,
+    itemDescriptions: Object.keys(itemDescriptions).length
+      ? itemDescriptions
+      : undefined,
+    itemImages: Object.keys(itemImages).length ? itemImages : undefined,
     facts,
     scenes,
   });

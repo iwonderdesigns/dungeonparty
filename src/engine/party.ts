@@ -34,6 +34,7 @@ export const challenge = z.strictObject({
   lost: id,
 });
 export const encounter = z.strictObject({
+  skirmish: z.boolean().optional(),
   zones: z.tuple([label, label, label]),
   objective: label,
   victory: id,
@@ -161,7 +162,7 @@ export function startBattle(p: Party, b: Battle, cards: Card[], roll: Die) {
     round: 1,
     moved: false,
     brake: false,
-    locked: false,
+    locked: !!b.skirmish,
     weakened: foes.map(() => false),
     called: false,
   };
@@ -208,7 +209,7 @@ export function options(
     if (b.shortcut && pack.includes(b.shortcut) && h.zone === 0)
       add("shortcut", "Use " + b.shortcut + " to reach the objective");
   }
-  if (h.zone === 1) add("objective", b.objective);
+  if (!b.skirmish && h.zone === 1) add("objective", b.objective);
   if (h.zone === 0 && !c.locked) add("brake", "Hold lever · stop next pulse");
   if (!c.locked && b.stop && pack.includes(b.stop))
     add("stop", "Use " + b.stop + " · stop all pulses");
