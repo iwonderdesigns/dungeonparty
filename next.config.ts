@@ -8,6 +8,14 @@ const config: NextConfig = {
     async headers() {
       return [
         {
+          source: "/oauth/:path*",
+          headers: [
+            { key: "X-Frame-Options", value: "DENY" },
+            { key: "Referrer-Policy", value: "no-referrer" },
+            { key: "Cache-Control", value: "private, no-store" },
+          ],
+        },
+        {
           source: "/_next/static/:path*",
           headers: [
             { key: "Cache-Control", value: "private, no-store" },

@@ -3,6 +3,7 @@ Keep entries tied to a step. Label each as proposal, walkthrough, playtest obser
 
 | Step | Evidence | Finding | Next check |
 |---|---|---|---|
+| Adventure authoring MCP | Automated integration and Chromium walkthrough | With disposable PostgreSQL and simulated Auth and Storage, the SDK clients shared a branching draft, stale edits failed, artwork was normalized, both maps rendered and the Workshop opened the draft. Revoking a grant blocked that client. | Verify actual Codex keyring login and ChatGPT OAuth and attachment delivery on the configured tunnel. |
 | Story Map routes | Implementation walkthrough | In isolated Chromium, clicking each curve between two scenes selected its own route. At 80% zoom, hover showed unrestricted route names and keyboard focus showed the required item. Escape dismissed the popup. Keyboard selection, editing, removal and undo also worked. | Check closely spaced routes on touchscreens at low zoom. |
 | Story Map background loading | Implementation walkthrough | With a delayed request in isolated Chromium, the checkerboard appeared until custom artwork decoded. It remained visible on failure, and Reset restored the valley. Undo and reopening retried the custom artwork. | Check slow connections on touch devices. |
 | Double doors | Implementation walkthrough | In isolated Chromium, Double Door occupied two squares, rotated to 1 × 2 and returned to 2 × 1 with undo. Door remained 1 × 1. A unit test verified the rotated player view. | Check readability on small maps. |

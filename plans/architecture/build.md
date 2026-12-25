@@ -1,5 +1,11 @@
 # Implementation handoff · start here
 
+## Adventure authoring MCP
+
+[Enable MCP](../../README.md#adventure-authoring-with-mcp) with the local Workshop and migrations through `20261225000100_mcp.sql`. The stateless HTTP route and Bun stdio adapter share 24 tools. OAuth grants use hashed codes and rotating credentials, a separate encrypted Supabase session per client and a live creator identity check. The Workshop continues to own revision checks and private file handling. The remote issuer is limited to the configured HTTPS development tunnel.
+
+Run `bun run test` and `bun run test:publishing`. For the consent, editor and revocation browser test run `TEST_MCP_BROWSER=1 bun run test:publishing` in an isolated checkout with Chromium, Node on PATH and port 3197 free. This uses disposable PostgreSQL and simulated Auth and Storage. Verify the OS keyring, real local Supabase and a ChatGPT attachment over the tunnel separately before relying on those integrations.
+
 ## Scene map item links
 
 [Map interactions](../../README.md#inspection-and-collection) compile into object-specific actions. Inspections, failed checks and pickups persist in the room snapshot. Use the success and failure controls for private outcome images, traps, inventory changes, reveals and encounters. No migration is needed. Run `bun run test` and `bun run test:publishing` for eligibility, rehearsal and shared pickup checks.

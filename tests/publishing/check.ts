@@ -822,6 +822,7 @@ try {
   console.log(
     "Workshop ownership, conflict, rehearsal and private host passed",
   );
+  await (await import("./mcp")).checkAgents(subject(1),subject(2));
 } finally {
   await pool().$client.end();
   await server.stop();

@@ -59,7 +59,7 @@ export const sprites = [
 const coord = z.int().min(0).max(59);
 const point = { x: coord, y: coord };
 const size = z.int().min(1).max(60);
-const glyph = z
+export const glyph = z
   .strictObject({
     ...point,
     id: z.string().regex(/^g[a-zA-Z0-9_-]{1,60}$/),

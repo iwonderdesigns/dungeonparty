@@ -141,6 +141,45 @@ The GM sidebar shows the party lead, character sheets, current goal, location, j
 
 Fresh seeds include Copperbell 1.4.1 and short adventures 0.2.0. Use staff publishing to select mapped versions for an older local catalog. Earlier room snapshots stay pinned. Existing workshop drafts gain blank grids on their next edit.
 
+## Adventure authoring with MCP
+
+Connect Codex locally or ChatGPT over the development tunnel to the same **My adventures** library. Each connection can read private GM notes and edit **all active drafts** for the account you approve. Changes save directly. Wait for **Saved** before switching tools and reload an open editor to see agent edits. Under **Connected agents**, revoke any connection independently.
+
+### Enable the server
+
+1. Follow the durable local Supabase setup above with Storage and a confirmed Workshop account. Apply migrations through `20261225000100_mcp.sql` with `supabase migration up --local`. Keep this on disposable local data.
+2. Run `bun install --frozen-lockfile`. In ignored `.env.local`, set `ENABLE_MCP=1` and set `MCP_SESSION_KEY` to a separate, fresh 64-character hex value from `openssl rand -hex 32`. Keep it stable and private. It protects each client's separate Supabase session. Revoke connections before rotating it.
+3. For local image uploads, set `MCP_ARTWORK_DIR` to the absolute path of a dedicated image folder. For remote clients, set `MCP_TUNNEL_ORIGIN` to one direct HTTPS tunnel origin such as `https://macmini.karim.cloud` without a trailing slash. Leave either unset to disable that feature.
+4. Restart `bun run dev`. The server requires local rooms and the configured loopback origin. Production, solo rehearsal and embedded practice cannot enable MCP.
+
+### Codex over stdio
+
+From the repository root run `bun run mcp:login`. Sign in and approve the client in your browser. Port 37129 on loopback must be free during login. The adapter saves rotating credentials in the OS keyring. Configure [Codex MCP](https://developers.openai.com/codex/mcp/) with the actual checkout path and a Bun executable on PATH.
+
+```toml
+[mcp_servers.dungeon_party]
+command = "bun"
+args = ["run", "mcp"]
+cwd = "/absolute/path/to/dungeonparty"
+```
+
+Use `bun run mcp:logout` to remove the local keyring entry. Revoke server access from **Connected agents**. If a grant expires or is revoked, sign in again.
+
+### ChatGPT over Streamable HTTP
+
+Preserve the Host header and expose only the game port through the trusted tunnel. Configure a remote MCP connection at `https://macmini.karim.cloud/api/mcp` with your configured hostname. Choose OAuth, sign in and approve access. The server advertises authorization metadata and accepts public client registration only for the predefined [ChatGPT callback](https://developers.openai.com/apps-sdk/build/auth/) at `https://chatgpt.com/connector_platform_oauth_redirect` with issuer identification, or the local adapter callback on loopback. The remote client ID is `chatgpt`. The grant includes `adventures:read`, `adventures:write` and `artwork:write` together. Clients must use S256 PKCE.
+
+### Author a draft
+
+Try asking the agent to “Create a short lighthouse mystery with two endings. Add a hidden object, a clue and a route that still works if the players fail their check. Preview the map, validate the adventure and give me the editor link.”
+
+- Start with `get_authoring_guide`, `get_capabilities` and `list_adventures`. The prompts are `create_adventure`, `expand_adventure` and `review_adventure`.
+- Give `create_adventure` a fresh UUID v4 requestId. It becomes the adventure ID. Repeating it reopens the original draft. Use `get_adventure` and `get_scene` to inspect existing work.
+- Pass the latest revision on edits. `apply_changes` accepts up to 150 ordered operations. Each uses its tool name as `op` and omits the outer adventure and revision. Assign stable keys to new scenes, pieces and things so other changes in that batch can reference them. Indexes are zero-based and reflect earlier changes in the same batch. Use `dryRun: true` to inspect edits without saving. On conflict, reread before merging.
+- `get_map` returns a schematic PNG and structured map data. Supply a scene for the grid or omit it for story pins, routes and fog. On grids, H1–H6 are hero starts and numbers identify the pieces array. Use `resetTo` only to replace a whole grid.
+- Use `list_artwork` or `upload_artwork`, then `attach_artwork`. Codex accepts a file path inside the designated directory. ChatGPT uses [file attachments](https://developers.openai.com/plugins/reference) with temporary download links. Files must be still PNG, JPEG or WebP up to 4 MiB and 32 megapixels. Uploads are separate from draft changes. Previewing an attachment does not undo an earlier upload.
+- Run `validate_adventure` and review its diagnostics. Reachability assumes rewards can be combined and ignores item consumption. Rehearse in the Workshop to check individual branches. Agents cannot host, publish, archive, administer or control rooms.
+
 ## Staff publishing workshop
 
 The workshop requires the local room setup above. Open http://127.0.0.1:3000/admin or https://macmini.karim.cloud/admin and sign in separately from My adventures. Staff sign-in survives reloads in the same tab. Use **Sign out** to end the session. Other tunnel hosts have no staff access. Use disposable, confirmed email/password accounts created in local Supabase Studio. In a local database owner session, substitute a confirmed local account UUID and grant only the intended role. Repeat for each assignment.

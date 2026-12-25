@@ -1,4 +1,5 @@
 "use client";
+import Connections from "./connections";
 import { browserSupabase } from "../../contracts/origin";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -19,15 +20,30 @@ type Card = {
 };
 type RecordDraft = { revision: number; draft: Draft };
 export type Api = <T>(input: unknown, seat?: string) => Promise<T>;
-export default function Workshop({ id, mode }: { id?: string; mode: string }) {
+function createWorkshopAuth() {
+  return createClient(
+    browserSupabase(),
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
+    { auth: { storageKey: "dungeon-creator" } },
+  ).auth;
+}
+
+// Keep one creator session across client-side navigation, never across SSR requests.
+let browserAuth: ReturnType<typeof createWorkshopAuth> | undefined;
+export default function Workshop({
+  id,
+  mode,
+  agents,
+}: {
+  id?: string;
+  mode: string;
+  agents?: boolean;
+}) {
   const router = useRouter();
-  const [auth] = useState(
-    () =>
-      createClient(
-        browserSupabase(),
-        process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
-        { auth: { storageKey: "dungeon-creator" } },
-      ).auth,
+  const [auth] = useState(() =>
+    typeof window === "undefined"
+      ? createWorkshopAuth()
+      : (browserAuth ??= createWorkshopAuth()),
   );
   const [tab] = useState(() => crypto.randomUUID());
   const [login, L] = useState("Checking account…"),
@@ -277,6 +293,7 @@ export default function Workshop({ id, mode }: { id?: string; mode: string }) {
           <section>
             <small>Private library</small>
             <h1>My adventures</h1>
+            {agents && <Connections auth={auth} />}
             <Link className="gold" href="/adventures/new">
               ＋ New adventure
             </Link>

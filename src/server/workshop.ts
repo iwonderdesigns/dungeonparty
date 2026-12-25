@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { sql } from "drizzle-orm";
 import { z } from "zod";
-import { draft } from "../contracts/adventure";
+import { draft, type Draft } from "../contracts/adventure";
 import { command } from "../contracts/game";
 import { db, Denied } from "./rooms";
 import { compile } from "./compile";
@@ -26,6 +26,22 @@ const request = z.strictObject({
   tab: z.uuid().optional(),
   body: z.unknown().optional(),
 });
+// MCP supplies a UUID for safe retries. Never overwrite a draft on replay.
+export async function createWorkshopDraft(
+  owner: string,
+  doc: Draft,
+  requestId: string = crypto.randomUUID(),
+) {
+  const [created] = await db().execute(sql`insert into dungeon.adventures(id,owner_id,draft)
+    values(${requestId},${owner},${JSON.stringify(doc)}::jsonb)
+    on conflict(id) do nothing returning id, revision, draft->>'entry' as entry`);
+  if (created) return created;
+  const [existing] = await db().execute(sql`select id, revision, draft->>'entry' as entry
+    from dungeon.adventures where id=${requestId} and owner_id=${owner} and not archived`);
+  if (!existing) throw new Denied(409);
+  return existing;
+}
+
 export async function workshop(
   owner: string,
   raw: unknown,
@@ -42,14 +58,10 @@ export async function workshop(
         sql`select id,revision,updated,draft->>'title' as title,jsonb_array_length(draft->'scenes') as count from dungeon.adventures where owner_id=${owner} and not archived order by updated desc`,
       ),
     );
-  if (op === "create" && doc)
-    return reply(
-      (
-        await store.execute(
-          sql`insert into dungeon.adventures(owner_id,draft) values(${owner},${JSON.stringify(doc)}::jsonb) returning id`,
-        )
-      )[0],
-    );
+  if (op === "create" && doc) {
+    const saved = await createWorkshopDraft(owner, doc);
+    return reply({ id: saved.id });
+  }
   if (!id) throw new Denied(400);
   const where = sql`owner_id=${owner} and id=${id} and not archived`;
   if (op === "archive" || op === "save") {

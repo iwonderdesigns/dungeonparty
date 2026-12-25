@@ -1,5 +1,6 @@
 import { notFound, redirect } from "next/navigation";
 import { workshopOrigin } from "../../../server/workshop-origin";
+import { issuer } from "../../../mcp/oauth";
 import Workshop from "../workshop";
 export default async function Page({
   params,
@@ -17,6 +18,7 @@ export default async function Page({
     );
   return (
     <Workshop
+      agents={!!issuer(new URL(workshop.origin).host)}
       key={path.join("/")}
       id={path.length === 2 ? path[0] : undefined}
       mode={path.at(-1) ?? "list"}
