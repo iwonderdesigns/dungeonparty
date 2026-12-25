@@ -675,6 +675,8 @@ function mapView(
       ...(proposals.length && { proposals }),
       id,
       sprite,
+      ...(p.symbol && { symbol: p.symbol }),
+      ...(p.image && { image: p.image }),
       w,
       h,
       name,

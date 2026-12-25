@@ -61,7 +61,11 @@ export default function Table({
           setError("The scene changed. Refresh to see the latest choices.");
         } else {
           setView(undefined);
-          setError("Rehearsal unavailable. Start a new one.");
+          const reason =
+            transport && res.status === 422
+              ? (await res.json()).message
+              : undefined;
+          setError(reason || "Rehearsal unavailable. Start a new one.");
         }
         return;
       }
@@ -132,6 +136,13 @@ export default function Table({
               Propose a move as a guest, then switch to the game master to
               decide what happens. Reloading leaves the rehearsal.
             </p>
+            {transport && (
+              <p>
+                Draft rehearsal skips fog and routes without a destination.
+                Unfinished scenes may have no way forward. Use Check before
+                hosting.
+              </p>
+            )}
             {catalog.map((c) => (
               <button
                 className="choice"

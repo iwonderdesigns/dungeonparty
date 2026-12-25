@@ -1,6 +1,10 @@
 import { expect, it } from "vitest";
 import { wheelZoom } from "../src/app/map-navigation";
-import { createDraft, draft } from "../src/contracts/adventure";
+import {
+  createDraft,
+  draft,
+  withObjectLibrary,
+} from "../src/contracts/adventure";
 import {
   mapChanges,
   eraseStroke,
@@ -79,6 +83,120 @@ it("renders all extended surfaces with tiled borders and preserves the aspect ra
   expect(html.match(/<pattern [^>]*viewBox=/g)).toHaveLength(
     surfaces.length * 9,
   );
+});
+
+it("seeds a private library from older drafts once and validates saved objects", () => {
+  const d = createDraft(true);
+  const piece = {
+    ...glyphAt("Custom", 1, 1, "gOne"),
+    name: "Torch",
+    symbol: "🔥",
+    image: crypto.randomUUID(),
+  };
+  d.scenes[0].sceneMap!.pieces = [piece, { ...piece, id: "gTwo", x: 2 }];
+  const saved = draft.parse(withObjectLibrary(d));
+  expect(saved.customObjects).toMatchObject([
+    { name: "Torch", symbol: "🔥", image: piece.image },
+  ]);
+  const item = saved.customObjects![0];
+  expect(
+    draft.safeParse({ ...saved, customObjects: [item, item] }).success,
+  ).toBe(false);
+  expect(
+    draft.safeParse({ ...saved, customObjects: [{ ...item, symbol: "ab" }] })
+      .success,
+  ).toBe(false);
+  expect(
+    withObjectLibrary({ ...saved, customObjects: [] }).customObjects,
+  ).toEqual([]);
+  saved.scenes[0].sceneMap!.pieces = [];
+  const published = JSON.stringify(compile(saved, crypto.randomUUID(), 1));
+  expect(published).not.toContain(item.id);
+  expect(published).not.toContain(piece.image);
+});
+it("preserves custom glyphs through saving and play without exposing hidden symbols", async () => {
+  const d = createDraft(true);
+  const map = d.scenes[0].sceneMap!;
+  const token = {
+    ...glyphAt("Custom", 1, 2, "gMage"),
+    name: "Mage",
+    symbol: "🧙🏽‍♀️",
+    notes: "secret",
+  };
+  map.pieces = [
+    token,
+    { ...token, x: 4, id: "gStar", symbol: "✦", hidden: true },
+  ];
+  const saved = draft.parse(JSON.parse(JSON.stringify(d)));
+  expect(saved.scenes[0].sceneMap!.pieces).toEqual(map.pieces);
+  const campaign = compile(saved, crypto.randomUUID(), 1);
+  const state = initial(campaign);
+  const view = project(campaign, state, "guest", 1).sceneMap!;
+  expect(view.pieces[0]).toMatchObject({ name: "Mage", symbol: token.symbol });
+  expect(view.pieces[0]).not.toHaveProperty("notes");
+  expect(JSON.stringify(view)).not.toContain("✦");
+  expect(project(campaign, state, "dm", 1).sceneMap!.pieces[1].symbol).toBe(
+    "✦",
+  );
+  const { createElement } = await import("react");
+  const { renderToStaticMarkup } = await import("react-dom/server");
+  const { Art } = await import("../src/app/map-art");
+  const render = (map: typeof view) =>
+    renderToStaticMarkup(
+      createElement(Art, { map, grid: false, coords: false }),
+    );
+  const guestArt = render(view);
+  expect(guestArt).toContain(token.symbol);
+  expect(guestArt).not.toContain("hidden-piece-marker");
+  expect(guestArt).not.toContain("fixed-piece-marker");
+  const dm = project(campaign, state, "dm", 1).sceneMap!;
+  const atK5 = { ...token, x: 10, y: 4, hidden: false };
+  const stacked = renderToStaticMarkup(
+    createElement(Art, {
+      map: {
+        ...dm,
+        pieces: [
+          atK5,
+          { ...atK5, id: "gFixed", image: crypto.randomUUID(), movable: false },
+        ],
+      },
+      grid: false,
+      coords: false,
+      showLocks: true,
+    }),
+  );
+  expect(stacked.match(/fixed-piece-marker/g)).toHaveLength(1);
+  expect(stacked).toContain("translate(160 64)");
+  expect(stacked).not.toContain("hidden-piece-marker");
+  const covered = render({
+    ...dm,
+    pieces: [...dm.pieces, { ...token, x: 4, id: "gCover", symbol: "☀" }],
+  });
+  expect(covered.indexOf("hidden-piece-marker")).toBeGreaterThan(
+    covered.indexOf("☀"),
+  );
+  expect(covered).toContain('stroke-dasharray="2 1"');
+});
+
+it("requires exactly one visible glyph on custom pieces only", () => {
+  const token = glyphAt("Custom", 1, 2, "gToken");
+  const accepts = (symbol?: string, sprite = token.sprite) =>
+    sceneMap.safeParse({ ...layout(), pieces: [{ ...token, sprite, symbol }] })
+      .success;
+  for (const symbol of ["A", "⚔️", "é", "🇨🇦"])
+    expect(accepts(symbol)).toBe(true);
+  for (const symbol of [
+    undefined,
+    "",
+    " ",
+    "\u200d",
+    "AB",
+    "🐈🐈",
+    "<svg>",
+    "e" + "\u0301".repeat(32),
+  ])
+    expect(accepts(symbol)).toBe(false);
+  expect(accepts("A", "Chest")).toBe(false);
 });
 
 it("keeps a double door together through rotation, draft save and publication", () => {

@@ -146,6 +146,37 @@
   border-radius: 6px;
   resize: vertical;
 }
+.piece-identity, .piece-size {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-block: 10px;
+}
+.work .piece-panel .piece-identity input {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+.work .piece-panel .piece-identity .piece-symbol {
+  flex: 0 0 44px;
+  text-align: center;
+  font-size: 19px;
+  padding-inline: 3px;
+}
+.work .piece-identity small[role=alert] {
+  order: 1;
+  flex-basis: 100%;
+  color: var(--error);
+  margin: 0;
+}
+.work .piece-panel .piece-size input[type=number] {
+  width: 56px;
+  text-align: center;
+  padding-inline: 4px;
+  margin: 0;
+}
+.work .piece-panel .piece-size small { margin: 0; font: 14px/1.4 system-ui; }
 .work .piece-panel button.delete-selection { color: #ffabb6; border-color: #ac6377; }
 .piece-actions { display: flex; gap: 5px; flex-wrap: wrap }
 .work .atlas :is(.piece-panel,.map-options) .map-action,
@@ -274,8 +305,20 @@ label > .editor-dropdown { margin-top: 6px }
   scrollbar-width: thin;
 }
 .map-workspace .brushes button { flex: none }
+.map-workspace .paint-tools {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: inherit;
+  margin-block: 2px;
+  padding-block: 4px;
+  border-block: 1px solid #46504e;
+}
+@container (max-width: 680px) {
+  .map-workspace .dock.brushes { top: 47%; max-height: max(44px, calc(94% - 134px)); }
+}
 
-.work .map-stage .swatches[aria-label="Structures"] button {
+.work .map-stage .structure-tiles button {
   background-color: #343142;
 }
 
@@ -738,7 +781,7 @@ body:has(.scene-editor:modal) { overflow: hidden; }
 .entry-summary { display: grid; gap: 3px; font: 14px/1.4 system-ui; overflow-wrap: anywhere; }
 .entry-summary strong { font-size: 17px; color: #fff1d2; }
 .entry-summary .entry-roll { color: #8ee3cc; font-weight: 600; }
-.entry-editor {
+.entry-editor, .object-library {
   margin: auto;
   width: min(660px, 94vw);
   max-height: 90dvh;
@@ -749,7 +792,7 @@ body:has(.scene-editor:modal) { overflow: hidden; }
   background: #242239;
   color: #e4dafb;
 }
-.entry-editor::backdrop { background: #090917bf; }
+.entry-editor::backdrop, .object-library::backdrop { background: #090917bf; }
 .entry-heading > span { margin-left: auto; font-size: 14px; color: #8ee3cc; }
 
 .action-check-fields { display: flex; flex-wrap: wrap; column-gap: 12px; }
@@ -857,10 +900,126 @@ body:has(.scene-editor:modal) { overflow: hidden; }
 }
 .thing-dialog .image-field:first-child { margin-top: 0; }
 
+.piece-art-controls { display: flex; align-items: center; gap: 6px; }
+.piece-art-controls span { margin-right: auto; }
+.object-library { width: min(840px, 94vw); }
+.object-library .entry-heading { padding-inline: 8px; }
+.object-library .modal-body { container: objects / inline-size; }
+.object-library .map-items {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(132px, 100%), 1fr));
+  gap: 12px;
+}
+.object-slot { position: relative; min-width: 0; }
+.work .object-library .edit-object {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+}
+.object-library .edit-object svg { cursor: inherit; }
+.work .object-library .object-tile {
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  display: grid;
+  grid-template-rows: 48px 1fr auto;
+  justify-items: center;
+  align-items: center;
+  gap: 6px;
+  padding: 14px 8px;
+  background: #19182c;
+  color: var(--ink);
+  border: 1px solid #665779;
+  border-radius: 12px;
+}
+.work .object-library .object-tile:is(:hover, :focus-visible) {
+  background: #2c2c47;
+  border-color: var(--mint);
+}
+.work .object-library .object-tile[aria-pressed=true] {
+  border-color: var(--gold);
+  box-shadow: inset 0 0 0 2px var(--gold);
+}
+.object-library .object-tile svg {
+  height: 48px;
+  max-width: 100%;
+  cursor: inherit;
+  image-rendering: pixelated;
+}
+.object-library .map-items strong { font-size: 15px; }
+.work .object-library .map-items small { margin: 0; }
+@container objects (max-width: 280px) {
+  .object-library .map-items {
+    grid-template-columns: repeat(auto-fit, minmax(min(108px, 100%), 1fr));
+    gap: 10px;
+  }
+  .object-library .map-items small span { display: block; }
+  .object-library .map-items small b { display: none; }
+}
+.work .object-library .modal-actions button { padding: 10px 15px; }
+.custom-object {
+  display: grid;
+  grid-template-columns: auto 112px minmax(0, 1fr);
+  align-items: end;
+  gap: 10px 14px;
+  padding: 8px;
+}
+.work .object-library .custom-object small { margin: 0; }
+.object-library .custom-object svg { cursor: inherit; }
+.work .custom-object :is(label, legend) {
+  min-width: 0;
+  margin: 0;
+  color: #e4dafb;
+  font: 600 14px/20px system-ui;
+}
+.work .custom-object .piece-art-controls { margin-top: 6px; }
+.custom-object .piece-art-preview { width: 44px; height: 44px; }
+.work .custom-object :is(button, label input) {
+  min-height: 44px;
+  padding-block: 8px;
+  border-radius: 6px;
+  margin: 0;
+}
+.work .custom-object label input { margin-top: 6px; }
+.work .custom-object label:first-of-type input { text-align: center; }
+.work .custom-object .map-action {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  padding: 0;
+  background: #191829;
+}
+.work .custom-object button:disabled { cursor: not-allowed; }
+.work .custom-object button:enabled:hover { background: #93ebd4; color: #151328; }
+.custom-object small {
+  grid-column: 1 / -1;
+  color: #cec8dd;
+  font: 14px/1.4 system-ui;
+  letter-spacing: normal;
+  text-transform: none;
+}
+.custom-object small:is([role=alert],[data-error=true]) { color: #ff9984; }
+.work .custom-object input[aria-invalid=true] { border-color: #ff9984; }
+@container objects (max-width: 510px) {
+  .custom-object { grid-template-columns: auto minmax(0, 1fr); }
+  .custom-object label:last-of-type { grid-column: 1 / -1; }
+}
+@container objects (max-width: 310px) {
+  .custom-object { grid-template-columns: 1fr; padding: 12px; }
+}
+
 .work button[aria-current=true]::before {content:"✓ " / ""}
 .work .form-actions {display:flex; flex-wrap:wrap; gap:10px; margin-top:16px}
 .work .form-actions button {margin:0}
 .work .glyph-picker button[aria-pressed=true] {box-shadow:inset 0 0 0 3px #19182c,inset 0 0 0 5px #fff}
 .piece-list [aria-selected=true]::after {content:"✓" / "";color:#8ee3cc}
-.work .piece-panel label small[role=alert] {float:none;color:var(--error)}
+
 .work .save-status {font:15px/1.4 system-ui;color:var(--mint)}
+.work .custom-object button[type=submit] {line-height:1.5}

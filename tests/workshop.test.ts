@@ -167,3 +167,31 @@ it("preserves allowed action glyphs in drafts, choices and GM guidance", () => {
     }).success,
   ).toBe(false);
 });
+
+it("rehearses unfinished routes without inventing an ending or losing GM notes", () => {
+  const d = createDraft(true);
+  d.background = "a".repeat(1800);
+  d.intro = "i".repeat(1800);
+  const first = d.scenes[0];
+  first.read = "r".repeat(1800);
+  first.secret = "b".repeat(1800);
+  const published = compile(d, crypto.randomUUID(), 1);
+  expect(published.scenes[0].dm.secret).toBe(
+    d.background + "\n\n" + first.secret,
+  );
+  expect(published.scenes[0].read).toBe(d.intro + "\n\n" + first.read);
+  d.scenes = [first];
+  first.exits = [
+    { label: "Back", to: first.id, when: "" },
+    { label: "", to: "", when: "" },
+  ];
+  const preview = compile(d, crypto.randomUUID(), 1, "rehearsal");
+  expect(preview.scenes[0].terminal).toBe(false);
+  expect(preview.scenes[0].exits.map((e) => e.label)).toEqual(["Back"]);
+  first.exits.pop();
+  expect(() => compile(d, crypto.randomUUID(), 1)).toThrow(/connect entry/);
+  first.exits[0].to = "missing";
+  expect(() => compile(d, crypto.randomUUID(), 1, "rehearsal")).toThrow(
+    /existing destination/,
+  );
+});

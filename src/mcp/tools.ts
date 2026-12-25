@@ -71,7 +71,7 @@ const descriptions: Record<Edit["op"], string> = {
   remove_element:
     "Remove by scene, thing key, scene and piece key, or zero-based action, route or region index. Repair references in the same batch.",
   attach_artwork:
-    "Attach an uploaded asset or null to detach. Use scene plus action index or piece and interaction for outcome art.",
+    "Attach an uploaded asset or null to detach. Use scene and piece for map art. For outcome art include the interaction or use a scene action index.",
 };
 const base = { adventure: z.uuid() },
   version = { ...base, revision: z.int().positive() },
@@ -242,7 +242,14 @@ export async function execute(
       layouts,
       terrain,
       structures,
-      sprites: sprites.map((sprite) => ({ sprite, size: footprint(sprite) })),
+      sprites: [
+        ...sprites.map((sprite) => ({ sprite, size: footprint(sprite) })),
+        {
+          sprite: "Custom",
+          size: footprint("Custom"),
+          symbol: "Required. One emoji, symbol or letter.",
+        },
+      ],
       glyphs: actionGlyph.options,
       abilities: ["", "str", "dex", "con", "int", "wis", "cha"],
       limits: {

@@ -12,6 +12,7 @@ export function artwork(d: Draft) {
   for (const t of d.things) add(t.image);
   for (const s of d.scenes) {
     add(s.image);
+    for (const piece of s.sceneMap?.pieces ?? []) add(piece.image);
     for (const a of [
       ...s.actions,
       ...(s.sceneMap?.pieces ?? []).flatMap((p) => [p.inspect, p.collect]),

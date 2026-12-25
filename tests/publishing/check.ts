@@ -304,6 +304,50 @@ try {
     { x: x + 200, y: 260 },
     { x, y: 260 },
   ];
+  const unfinished = createDraft();
+  unfinished.background = "a".repeat(1800);
+  unfinished.scenes[0].secret = "b".repeat(300);
+  unfinished.scenes[0].exits.push({ label: "", to: "", when: "" });
+  unfinished.regions = [
+    { name: "Unassigned", trigger: "enter", scenes: [], polygon: box(0) },
+  ];
+  const created = await (
+    await workshop(subject(1), { op: "create", draft: unfinished })
+  ).json();
+  const pendingDraft = { id: created.id, revision: 1 };
+  for (const op of ["check", "host"]) {
+    const blocked = await workshop(
+      subject(1),
+      { op, ...pendingDraft },
+      subject(2),
+    );
+    assert.equal(blocked.status, 422);
+    assert.match((await blocked.json()).message, /fog region/);
+  }
+  assert.equal(
+    (await workshop(subject(1), { op: "preview", ...pendingDraft })).status,
+    200,
+  );
+  const playDraft = { ...pendingDraft, op: "play", tab: uuid() };
+  const startDraft = await workshop(subject(1), {
+    ...playDraft,
+    body: { start: created.id },
+  });
+  assert.equal(startDraft.status, 200);
+  const guestDraft = (await startDraft.json()).view;
+  assert.equal(guestDraft.role, "guest");
+  assert.ok(!JSON.stringify(guestDraft).includes(unfinished.background));
+  const switchDraft = await workshop(subject(1), {
+    ...playDraft,
+    body: { switchTo: "dm" },
+  });
+  assert.equal((await switchDraft.json()).view.role, "dm");
+  const unmodified = await workshop(subject(1), { op: "get", id: created.id });
+  assert.deepEqual(
+    (await unmodified.json()).draft,
+    JSON.parse(JSON.stringify(unfinished)),
+  );
+  await run(6, { type: "deleteAdventure", ...pendingDraft });
   doc.regions = [
     { name: "Lighthouse coast", trigger: "start", scenes: [], polygon: box(0) },
     {
@@ -351,6 +395,10 @@ try {
     gmDescription: "Hidden wire behind the frame",
   });
   const [picture, container] = doc.scenes[0].sceneMap!.pieces;
+  const mapArt = uuid(),
+    secretArt = uuid();
+  Object.assign(picture, { sprite: "Custom", symbol: "◆", image: mapArt });
+  doc.scenes[0].sceneMap!.pieces.find((p) => p.hidden)!.image = secretArt;
   picture.link = { item: "portrait", mode: "collect" };
   const etching = uuid(),
     trap = uuid();
@@ -374,6 +422,8 @@ try {
   const files = new Set(
     [
       opening,
+      mapArt,
+      secretArt,
       ending,
       lens,
       beforeAction,
@@ -408,6 +458,8 @@ try {
   });
   const rehearsal = (await response.json()).view;
   assert.equal(rehearsal.image, opening);
+  assert.equal(rehearsal.sceneMap.pieces[0].image, mapArt);
+  assert.ok(!JSON.stringify(rehearsal).includes(secretArt));
   assert.ok(!JSON.stringify(rehearsal).includes(lens));
   assert.ok(!JSON.stringify(rehearsal).includes(ending));
   const { code: pass } = await (
@@ -479,7 +531,9 @@ try {
     (await roomImage(subject(3), fogRoom, beforeAction)).status,
     200,
   );
-  for (const asset of [lens, ending, successImage])
+  assert.equal((await roomImage(subject(3), fogRoom, mapArt)).status, 200);
+  assert.equal((await roomImage(subject(2), fogRoom, secretArt)).status, 200);
+  for (const asset of [lens, ending, successImage, secretArt])
     await assert.rejects(roomImage(subject(3), fogRoom, asset), {
       status: 404,
     });
@@ -635,6 +689,7 @@ try {
   assert.ok(updated.pack.includes("Antique_Portrait"));
   assert.ok(!updated.sceneMap!.pieces.some((p) => p.id === picture.id));
   assert.equal(updated.itemImages?.Antique_Portrait, portrait);
+  await assert.rejects(roomImage(subject(3), fogRoom, mapArt), { status: 404 });
   assert.equal(
     updated.itemDescriptions?.Antique_Portrait.gmDescription,
     "Hidden wire behind the frame",
@@ -822,7 +877,7 @@ try {
   console.log(
     "Workshop ownership, conflict, rehearsal and private host passed",
   );
-  await (await import("./mcp")).checkAgents(subject(1),subject(2));
+  await (await import("./mcp")).checkAgents(subject(1), subject(2));
 } finally {
   await pool().$client.end();
   await server.stop();

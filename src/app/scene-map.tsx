@@ -1,4 +1,12 @@
 "use client";
+import {
+  ObjectLibrary,
+  RecentObjects,
+  useRecentObjects,
+  type Brush,
+  type ObjectLibraryData,
+} from "./adventures/object-library";
+import { TabControl, TabPanel } from "./tab-control";
 import { ItemDetails } from "./item-details";
 import { AdventureImage } from "./adventure-image";
 import { MarkdownField } from "./markdown-field";
@@ -14,7 +22,6 @@ import { ToolboxIcon } from "@phosphor-icons/react/dist/csr/Toolbox";
 import { GridFourIcon } from "@phosphor-icons/react/dist/csr/GridFour";
 import { MapPinIcon } from "@phosphor-icons/react/dist/csr/MapPin";
 import { UsersIcon } from "@phosphor-icons/react/dist/csr/Users";
-import { WallIcon } from "@phosphor-icons/react/dist/csr/Wall";
 import { RectangleIcon } from "@phosphor-icons/react/dist/csr/Rectangle";
 import { PiecePicker } from "./adventures/piece-picker";
 import { IconButton, useHintDismiss } from "./icon-button";
@@ -32,7 +39,9 @@ import { ArrowsOutIcon } from "@phosphor-icons/react/dist/csr/ArrowsOut";
 import { ArrowsInIcon } from "@phosphor-icons/react/dist/csr/ArrowsIn";
 import { showHint } from "./hint";
 import {
+  Fragment,
   useEffect,
+  useId,
   useLayoutEffect,
   useRef,
   useState,
@@ -43,9 +52,9 @@ import { useMapNavigation } from "./map-navigation";
 import { RichText } from "./rich-text";
 import { ArrowClockwiseIcon } from "@phosphor-icons/react/dist/csr/ArrowClockwise";
 import { ArrowCounterClockwiseIcon } from "@phosphor-icons/react/dist/csr/ArrowCounterClockwise";
-import { SquaresFourIcon } from "@phosphor-icons/react/dist/csr/SquaresFour";
-import { Art, column, FloorTile, StructureTile, SpriteArt } from "./map-art";
+import { Art, column, FloorTile, StructureTile } from "./map-art";
 import {
+  customGlyph,
   turnPiece,
   footprint,
   itemSizing,
@@ -56,7 +65,6 @@ import {
   paint,
   terrain,
   structures,
-  sprites,
   glyphAt,
   overlapsHero,
   fits,
@@ -88,53 +96,50 @@ function cells(from: Cell, to: Cell, box: boolean) {
   }
   return result;
 }
-const featured = [
-  "Tree",
-  "Flowers",
-  "House",
-  "Footbridge",
-  "Door",
-  "DoubleDoor",
-  "Chest",
-  "MediumTable",
-  "WoodChair",
-] as const;
-const library = [...new Set([...featured, ...sprites])];
-type Sprite = Glyph["sprite"];
-function Palette({
-  items,
-  active,
-  onPick,
+function SymbolEditor({
+  symbol,
+  onChange,
 }: {
-  items: readonly Sprite[];
-  active?: Sprite;
-  onPick: (s: Sprite) => void;
+  symbol: string;
+  onChange: (value: string) => void;
 }) {
+  const help = useId();
+  const [pending, setPending] = useState<string>();
   return (
-    <div className="map-items" role="group" aria-label="Map objects">
-      {items.map((item) => {
-        const [w, h] = footprint(item);
-        return (
-          <button
-            key={item}
-            title={`${spriteLabel(item)} · ${w} × ${h} · ${itemSizing(item) === "fixed" ? "Fixed size" : "Resizable"}`}
-            aria-pressed={active === item}
-            onClick={() => onPick(item)}
-          >
-            <svg
-              aria-hidden="true"
-              viewBox="0 0 8 8"
-              style={{ aspectRatio: w + "/" + h }}
-            >
-              <SpriteArt sprite={item} />
-            </svg>
-            {spriteLabel(item)}
-          </button>
-        );
-      })}
-    </div>
+    <>
+      <input
+        className="piece-symbol"
+        aria-label="Custom glyph"
+        placeholder="◆"
+        value={pending ?? symbol}
+        aria-invalid={pending !== undefined}
+        onFocus={(event) => event.target.select()}
+        aria-describedby={pending !== undefined ? help : undefined}
+        onKeyDown={(e) => {
+          if (e.key === "Escape" && pending !== undefined) {
+            e.preventDefault();
+            e.stopPropagation();
+            setPending(undefined);
+          }
+        }}
+        onChange={(event) => {
+          const value = event.target.value.trim();
+          if (!customGlyph.safeParse(value).success)
+            return setPending(event.target.value);
+          setPending(undefined);
+          if (value !== symbol) onChange(value);
+        }}
+      />
+      {pending !== undefined && (
+        <small id={help} role="alert">
+          Use one emoji, symbol or letter. Press Escape to restore the saved
+          glyph.
+        </small>
+      )}
+    </>
   );
 }
+
 const obviousDetails: Record<Glyph["sprite"], string> = {
   Hero: "A party member. The number on the marker matches the character’s seat.",
   Boat: "Curved sides rise above the water on either side of a narrow hull.",
@@ -167,6 +172,7 @@ const obviousDetails: Record<Glyph["sprite"], string> = {
   Flag: "The loose edge hangs away from the pole.",
   Goblin: "A pair of pointed ears sticks out on either side.",
   House: "The roof projects over the walls.",
+  Custom: "",
   Lamp: "A small frame surrounds the light.",
   Rock: "Uneven ridges break up the surface.",
   Table: "The broad top has room to spread out a map.",
@@ -196,7 +202,8 @@ function PieceHint({
     showHint(tip.current!, anchor);
   }, [anchor]);
   useHintDismiss(true, dismiss);
-  const kind = piece.description.trim() ? "" : spriteLabel(piece.sprite);
+  const kind =
+    piece.description.trim() || piece.symbol ? "" : spriteLabel(piece.sprite);
   return (
     <div
       ref={tip}
@@ -222,6 +229,7 @@ function PieceHint({
 
 export function SceneMap({
   map,
+  objectLibrary,
   editLink,
   board,
   save,
@@ -231,6 +239,7 @@ export function SceneMap({
   undo,
   redo,
 }: {
+  objectLibrary?: ObjectLibraryData;
   editLink?: (piece: Glyph, set: (link: Glyph["link"]) => void) => ReactNode;
   title?: string;
   undo?: () => void;
@@ -252,12 +261,25 @@ export function SceneMap({
           mine.y <= v.y + v.h,
       )
     : [];
-  const [tool, setTool] = useState("Select"),
+  const { shortcuts, remember } = useRecentObjects(objectLibrary);
+  const [palette, setPalette] = useState<
+    "Landscape" | "Structures" | "Objects"
+  >("Landscape");
+  const building = palette === "Structures";
+  const layer = building ? "build" : "ground";
+  const [selectedTool, setTool] = useState("Select"),
     [selection, setSelection] = useState<string[]>([]),
     [tiles, setTiles] = useState({ ground: 0, build: 1 }),
-    [layer, setLayer] = useState<"ground" | "build">("ground"),
-    [sprite, setSprite] = useState<Glyph["sprite"]>("Chest"),
+    [choice, setBrush] = useState<Brush>("Chest"),
     [seat, setSeat] = useState(-1);
+  const current =
+    typeof choice === "string"
+      ? choice
+      : objectLibrary?.objects.find((item) => item.id === choice.id);
+  const tool = selectedTool === "Glyph" && !current ? "Select" : selectedTool;
+  const brush = current ?? "Chest";
+  const sprite = typeof brush === "string" ? brush : "Custom";
+  const brushName = typeof brush === "string" ? spriteLabel(brush) : brush.name;
   const tile = tiles[layer];
   const [overlay, setOverlay] = useState(true);
   const [anchor, setAnchor] = useState<Cell>();
@@ -455,7 +477,11 @@ export function SceneMap({
         Math.min(w, map.width),
         h,
       );
-      v.name = spriteLabel(sprite);
+      v.name = brushName;
+      if (typeof brush !== "string") {
+        v.symbol = brush.symbol;
+        v.image = brush.image;
+      }
       update((m) => m.pieces.push(v));
       setSelected(v.id);
       return;
@@ -521,7 +547,12 @@ export function SceneMap({
     });
     setCursor([0, 0]);
   }
-  function choose(k: string) {
+  function choose(k: string, next = palette) {
+    setPalette(
+      next === "Objects" && ["Brush", "Fill", "Rectangle"].includes(k)
+        ? "Landscape"
+        : next,
+    );
     setLibraryOpen(false);
     setError("");
     setTool(k);
@@ -529,15 +560,31 @@ export function SceneMap({
     setSelected("");
     setAnchor(undefined);
   }
+  function toolButton(name: string, Icon: typeof CursorIcon, info?: string) {
+    return (
+      <IconButton
+        label={name}
+        info={info}
+        aria-pressed={panMode ? name === "Pan" : tool === name}
+        onClick={() => choose(name)}
+      >
+        <Icon />
+      </IconButton>
+    );
+  }
   function inspectPiece(id: string) {
     setSelected(id);
     setTool("Select");
     setMove(false);
   }
-  function pickObject(item: Sprite) {
-    setSprite(item);
-    choose("Glyph");
-    scroll.current?.querySelector("svg")?.focus({ preventScroll: true });
+  function pickObject(item: Brush) {
+    remember(item);
+    setBrush(item);
+    choose("Glyph", "Objects");
+    // The map is inert until the object dialog has closed.
+    requestAnimationFrame(() =>
+      scroll.current?.querySelector("svg")?.focus({ preventScroll: true }),
+    );
   }
   const canRotate =
     !group && !player && p && !hero && (editable || (!!act && p.movable));
@@ -590,7 +637,13 @@ export function SceneMap({
         };
   const selecting = tool === "Select" && !move;
   const painting = ["Brush", "Fill", "Rectangle"].includes(tool);
-  const building = layer === "build";
+  const paletteGroup = useId();
+  function pickLayer(next: typeof palette) {
+    if (next === "Objects") {
+      if (shortcuts[0]) setBrush(shortcuts[0]);
+      choose(shortcuts.length ? "Glyph" : "Select", next);
+    } else choose(painting ? tool : "Brush", next);
+  }
   function pickTile(index: number) {
     setTiles({ ...tiles, [layer]: index });
     choose(painting ? tool : "Brush");
@@ -619,11 +672,6 @@ export function SceneMap({
           if (stroke.current) {
             e.preventDefault();
             cancelStroke();
-            return;
-          }
-          if (libraryOpen) {
-            e.preventDefault();
-            setLibraryOpen(false);
             return;
           }
           if (tool === "Glyph") {
@@ -686,6 +734,14 @@ export function SceneMap({
           piece={hinted}
           anchor={hint.anchor}
           dismiss={() => setHint(undefined)}
+        />
+      )}
+      {editable && libraryOpen && objectLibrary && (
+        <ObjectLibrary
+          data={objectLibrary}
+          active={tool === "Glyph" ? brush : undefined}
+          onPick={pickObject}
+          close={() => setLibraryOpen(false)}
         />
       )}
       <div className={editable ? "map-workspace" : undefined}>
@@ -758,66 +814,30 @@ export function SceneMap({
                   <PlusIcon />
                 </button>
               </div>
-              <div className="dock brushes">
-                {(
-                  [
-                    ["Select", CursorIcon],
-                    ["Brush", PencilSimpleIcon],
-                    ["Erase", EraserIcon],
-                    ["Fill", PaintBucketIcon],
-                    ["Pan", HandPalmIcon],
-                  ] as const
-                ).map(
-                  ([k, Icon]) =>
-                    (editable || k === "Select" || k === "Pan") && (
-                      <button
-                        key={k}
-                        title={k}
-                        aria-label={k}
-                        aria-pressed={panMode ? k === "Pan" : tool === k}
-                        onClick={() => choose(k)}
-                      >
-                        <Icon />
-                      </button>
-                    ),
-                )}
+              <div className="dock brushes" role="group" aria-label="Map tools">
+                {toolButton("Select", CursorIcon)}
+                {toolButton("Pan", HandPalmIcon)}
                 {editable && (
                   <>
-                    <IconButton
-                      label="Rectangle"
-                      info="Draw a rectangle"
-                      aria-pressed={!panMode && tool === "Rectangle"}
-                      onClick={() => choose("Rectangle")}
+                    <div
+                      className="paint-tools"
+                      role="group"
+                      aria-label="Painting tools"
                     >
-                      <RectangleIcon />
-                    </IconButton>
-                    <IconButton
-                      label="Structures"
-                      info={building ? "Switch to terrain" : "Paint structures"}
-                      aria-pressed={building}
-                      onClick={() => {
-                        setLayer(building ? "ground" : "build");
-                        choose(painting ? tool : "Brush");
-                      }}
-                    >
-                      <WallIcon />
-                    </IconButton>
-                    <IconButton
-                      label="Party"
-                      info="Set party starting positions"
-                      aria-pressed={!panMode && tool === "Party"}
-                      onClick={() => choose("Party")}
-                    >
-                      <UsersIcon />
-                    </IconButton>
-                    <IconButton
-                      label="All objects"
-                      aria-expanded={libraryOpen}
-                      aria-pressed={libraryOpen || tool === "Glyph"}
-                      onClick={() => setLibraryOpen(!libraryOpen)}
-                    >
-                      <SquaresFourIcon />
-                    </IconButton>
+                      {toolButton("Brush", PencilSimpleIcon)}
+                      {toolButton("Erase", EraserIcon)}
+                      {toolButton("Fill", PaintBucketIcon)}
+                      {toolButton(
+                        "Rectangle",
+                        RectangleIcon,
+                        "Draw a rectangle",
+                      )}
+                    </div>
+                    {toolButton(
+                      "Party",
+                      UsersIcon,
+                      "Set party starting positions",
+                    )}
                   </>
                 )}
               </div>
@@ -830,80 +850,98 @@ export function SceneMap({
                         ? `${selectedIds.length} items · drag to move`
                         : "Select · drag to move"
                       : tool === "Glyph"
-                        ? `Place ${spriteLabel(sprite)} · Esc to stop`
+                        ? `Place ${brushName} · Esc to stop`
                         : tool === "Erase"
                           ? "Erase all layers"
                           : tool}
                 </div>
               )}
               {editable && (
-                <>
-                  <div
-                    className="dock swatches"
-                    role="group"
-                    aria-label={building ? "Structures" : "Terrain"}
+                <div className="dock tile-palette">
+                  <TabControl
+                    group={paletteGroup}
+                    label="Paint layer"
+                    tabs={["Landscape", "Structures", "Objects"] as const}
+                    tab={palette}
+                    onSelect={pickLayer}
+                  />
+                  <TabPanel
+                    group={paletteGroup}
+                    name="Structures"
+                    className="swatches structure-tiles"
+                    hidden={!building}
                   >
-                    {building
-                      ? structures.map((name, k) => (
-                          <IconButton
-                            key={name}
-                            label={name}
-                            info={k === 0 ? "Clear structures only" : name}
-                            aria-pressed={painting && tile === k}
-                            onClick={() => pickTile(k)}
-                          >
+                    {building &&
+                      structures.map((name, k) => (
+                        <IconButton
+                          key={name}
+                          label={name}
+                          info={k === 0 ? "Clear structures only" : name}
+                          aria-pressed={painting && tile === k}
+                          onClick={() => pickTile(k)}
+                        >
+                          <svg viewBox="0 0 16 16" aria-hidden="true">
+                            <StructureTile name={name} />
+                          </svg>
+                        </IconButton>
+                      ))}
+                  </TabPanel>
+                  <TabPanel
+                    group={paletteGroup}
+                    name="Landscape"
+                    className="swatches"
+                    hidden={palette !== "Landscape"}
+                  >
+                    {palette === "Landscape" &&
+                      (
+                        [
+                          [0, "grass"],
+                          [1, "path"],
+                          [4, "water"],
+                          [2, "stone"],
+                          [3, null],
+                          [5, null],
+                          [6, null],
+                        ] as const
+                      ).map(([k, image]) => (
+                        <IconButton
+                          key={k}
+                          label={terrain[k]}
+                          aria-pressed={painting && tile === k}
+                          onClick={() => pickTile(k)}
+                          style={
+                            image
+                              ? {
+                                  backgroundImage:
+                                    "url(/maps/" + image + ".png)",
+                                }
+                              : undefined
+                          }
+                        >
+                          {!image && (
                             <svg viewBox="0 0 16 16" aria-hidden="true">
-                              <StructureTile name={name} />
+                              <FloorTile tile={k} />
                             </svg>
-                          </IconButton>
-                        ))
-                      : (
-                          [
-                            [0, "grass"],
-                            [1, "path"],
-                            [4, "water"],
-                            [2, "stone"],
-                            [3, null],
-                            [5, null],
-                            [6, null],
-                          ] as const
-                        ).map(([k, image]) => (
-                          <IconButton
-                            key={k}
-                            label={terrain[k]}
-                            aria-pressed={painting && tile === k}
-                            onClick={() => pickTile(k)}
-                            style={
-                              image
-                                ? {
-                                    backgroundImage:
-                                      "url(/maps/" + image + ".png)",
-                                  }
-                                : undefined
-                            }
-                          >
-                            {!image && (
-                              <svg viewBox="0 0 16 16" aria-hidden="true">
-                                <FloorTile tile={k} />
-                              </svg>
-                            )}
-                          </IconButton>
-                        ))}
-                  </div>
-                  {libraryOpen && (
-                    <div className="object-drawer">
-                      <button onClick={() => setLibraryOpen(false)}>
-                        Close
-                      </button>{" "}
-                      <strong>All objects · {library.length}</strong>
-                      <Palette
-                        items={library}
-                        active={tool === "Glyph" ? sprite : undefined}
-                        onPick={pickObject}
+                          )}
+                        </IconButton>
+                      ))}
+                  </TabPanel>
+                  <TabPanel
+                    group={paletteGroup}
+                    name="Objects"
+                    className="swatches object-tiles"
+                    hidden={palette !== "Objects"}
+                  >
+                    {palette === "Objects" && (
+                      <RecentObjects
+                        items={shortcuts}
+                        active={tool === "Glyph" ? brush : undefined}
+                        pick={pickObject}
+                        open={() => setLibraryOpen(true)}
                       />
-                    </div>
-                  )}
-                </>
+                    )}
+                  </TabPanel>
+                </div>
               )}
               {editable && (
                 <MapSettings
@@ -1133,6 +1171,7 @@ export function SceneMap({
             >
               <Art
                 map={drawing}
+                showLocks={!player}
                 animateHeroes={!board && !previewPiece}
                 grid={grid}
                 coords={coords}
@@ -1328,7 +1367,8 @@ export function SceneMap({
                 <option value="">Inspect a piece</option>
                 {pieces.map((v) => (
                   <option key={v.id} value={v.id}>
-                    {v.hidden ? "🔒 " : ""}
+                    {!player && !v.movable ? "🔒 " : ""}
+                    {v.hidden ? "Hidden · " : ""}
                     {v.name} · {address([v.x, v.y])}
                   </option>
                 ))}
@@ -1475,42 +1515,60 @@ export function SceneMap({
               )}
               {editable && !hero ? (
                 <>
-                  <label>
-                    Name
+                  <div className="piece-identity">
+                    {p.symbol && (
+                      <SymbolEditor
+                        key={p.id}
+                        symbol={p.symbol}
+                        onChange={(symbol) => change({ symbol })}
+                      />
+                    )}
                     <input
+                      aria-label="Name"
+                      placeholder="Name"
                       maxLength={90}
                       value={p.name}
                       onChange={(e) => change({ name: e.target.value })}
                     />
-                  </label>
-                  <div className="atlas-tools">
-                    <small>
-                      {sizing === "fixed"
-                        ? `Fixed size · ${p.w} × ${p.h}`
-                        : sizing === "extend"
-                          ? "Resizable · Independent width and height"
-                          : "Resizable · Proportional"}
-                    </small>
-                    {sizing !== "fixed" &&
-                      (["w", "h"] as const).map((k) => (
-                        <label key={k}>
-                          {k === "w" ? "Width" : "Height"}
-                          <input
-                            type="number"
-                            min={1}
-                            max={k === "w" ? map.width - p.x : map.height - p.y}
-                            value={p[k]}
-                            onChange={(e) => {
-                              const size = resizedFootprint(
-                                p,
-                                k,
-                                e.target.valueAsNumber,
-                              );
-                              if (size) change(size);
-                            }}
-                          />
-                        </label>
-                      ))}
+                  </div>
+                  <div
+                    className="piece-size"
+                    role="group"
+                    aria-label="Object size"
+                  >
+                    {sizing === "fixed" ? (
+                      <small>
+                        Fixed size · {p.w} × {p.h}
+                      </small>
+                    ) : (
+                      <>
+                        {(["w", "h"] as const).map((k) => (
+                          <Fragment key={k}>
+                            {k === "h" && <span aria-hidden="true">×</span>}
+                            <input
+                              aria-label={k === "w" ? "Width" : "Height"}
+                              type="number"
+                              min={1}
+                              max={
+                                k === "w" ? map.width - p.x : map.height - p.y
+                              }
+                              value={p[k]}
+                              onChange={(e) => {
+                                const size = resizedFootprint(
+                                  p,
+                                  k,
+                                  e.target.valueAsNumber,
+                                );
+                                if (size) change(size);
+                              }}
+                            />
+                          </Fragment>
+                        ))}
+                        <small>
+                          {sizing === "extend" ? "Independent" : "Proportional"}
+                        </small>
+                      </>
+                    )}
                   </div>
                   {editLink?.(
                     board!.pieces.find((item) => item.id === p.id)!,

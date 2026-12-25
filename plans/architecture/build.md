@@ -10,6 +10,10 @@ See the [UI audit follow-up](../ui-audit/README.md) for the shared components an
 
 Run `bun run test` and `bun run test:publishing`. For the consent, editor and revocation browser test run `TEST_MCP_BROWSER=1 bun run test:publishing` in an isolated checkout with Chromium, Node on PATH and port 3197 free. This uses disposable PostgreSQL and simulated Auth and Storage. Verify the OS keyring, real local Supabase and a ChatGPT attachment over the tunnel separately before relying on those integrations.
 
+## Custom scene objects
+
+[Custom scene objects](../../README.md#custom-scene-objects) use the existing piece data with `sprite: "Custom"` and a required `symbol` containing one Unicode grapheme. The Workshop and MCP use the same validation. The optional draft field `customObjects` holds reusable names, glyphs and image references for the adventure. The Workshop seeds missing libraries from distinct custom pieces across scenes. An explicit empty list stays empty. Only placed copies enter published maps. Optional piece images use the same private uploads and revision pins as scene artwork. Room access follows the visible piece projection. No migration is needed.
+
 ## Scene map item links
 
 [Map interactions](../../README.md#inspection-and-collection) compile into object-specific actions. Inspections, failed checks and pickups persist in the room snapshot. Use the success and failure controls for private outcome images, traps, inventory changes, reveals and encounters. No migration is needed. Run `bun run test` and `bun run test:publishing` for eligibility, rehearsal and shared pickup checks.
@@ -20,7 +24,7 @@ Apply local migrations through `20261224000300_adventure_images.sql` with Supaba
 
 ## Story Map and fog of war
 
-Apply the local migrations through `20261224000200_story_fog.sql` with Storage running. [Story Map](../../README.md#story-map) supports private custom artwork, zoom and polygon regions. Host a new private adventure to use [fog of war](../../README.md#fog-of-war) in Journey. The editor has a route preview. In-memory rehearsal retains the original Journey display.
+Apply the local migrations through `20261224000200_story_fog.sql` with Storage running. [Story Map](../../README.md#story-map) supports private custom artwork, zoom and polygon regions. Host a new private adventure to use [fog of war](../../README.md#fog-of-war) in Journey. The editor has a route preview. In-memory rehearsal retains the original Journey display. Workshop preview and play compile a temporary draft that allows unfinished routes and placeholder text. Check and Host require complete routes, endings and valid fog triggers.
 
 Run `bun run test` and `bun run test:publishing` for trigger, projection, authorization, replay and masked pixel checks. A two-profile Chromium walkthrough on local Supabase covered an uploaded map, author preview, manual changes and entry reveals. The full disposable-stack browser suite is CI-only. No human playtest.
 

@@ -9,10 +9,15 @@ function PieceLabel({ piece }: { piece?: VisiblePiece }) {
   return (
     <>
       <svg aria-hidden="true" viewBox="0 0 8 8">
-        <SpriteArt sprite={piece.sprite} />
+        <SpriteArt
+          sprite={piece.sprite}
+          symbol={piece.symbol}
+          image={piece.image}
+        />
       </svg>
       <span>
-        {piece.hidden ? "🔒 " : ""}
+        {!piece.movable ? "🔒 " : ""}
+        {piece.hidden ? "Hidden · " : ""}
         {piece.name || spriteLabel(piece.sprite)}
       </span>
       <small>

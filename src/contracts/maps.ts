@@ -56,6 +56,18 @@ export const sprites = [
   "Plant",
   "Painting",
 ] as const;
+const segmenter = new Intl.Segmenter("en", { granularity: "grapheme" });
+export const customGlyph = z
+  .string()
+  .max(32)
+  .refine(
+    (value) =>
+      value.length <= 32 &&
+      /[\p{L}\p{N}\p{P}\p{S}]/u.test(value) &&
+      !/[\p{White_Space}\p{Cc}\p{Cs}\p{Bidi_Control}]/u.test(value) &&
+      Array.from(segmenter.segment(value)).length === 1,
+    "Use one emoji, symbol or letter",
+  );
 const coord = z.int().min(0).max(59);
 const point = { x: coord, y: coord };
 const size = z.int().min(1).max(60);
@@ -63,7 +75,9 @@ export const glyph = z
   .strictObject({
     ...point,
     id: z.string().regex(/^g[a-zA-Z0-9_-]{1,60}$/),
-    sprite: z.enum(sprites),
+    sprite: z.enum([...sprites, "Custom"]),
+    symbol: customGlyph.optional(),
+    image: z.uuid().optional(),
     inspect: interaction.optional(),
     collect: interaction.optional(),
     link: z
@@ -81,6 +95,10 @@ export const glyph = z
     h: size,
     rotation: z.int().min(0).max(3),
   })
+  .refine(
+    (piece) => (piece.sprite === "Custom") === (piece.symbol !== undefined),
+    "Only custom objects require a glyph",
+  )
   .refine(
     (piece) =>
       piece.sprite !== "DoubleDoor" ||

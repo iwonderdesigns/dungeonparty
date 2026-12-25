@@ -8,7 +8,12 @@ import type { Interaction } from "../../contracts/action";
 import { ActionGlyph, RouteGlyph } from "../action-glyph";
 import { actionGlyph, type ItemDescription } from "../../contracts/game";
 import { PencilSimpleIcon } from "@phosphor-icons/react/dist/csr/PencilSimple";
-import { ImageCard, ImageField, useImageUpload } from "./image-field";
+import {
+  ImageCard,
+  ImageControls,
+  ImageField,
+  useImageUpload,
+} from "./image-field";
 import { AdventureImage, ImageSource } from "../adventure-image";
 import { MarkdownField } from "../markdown-field";
 import StoryMap from "./story-map";
@@ -37,6 +42,7 @@ import {
   maxThings,
   thingKey,
   thingNameError,
+  withObjectLibrary,
   type Draft,
   type SceneDraft,
 } from "../../contracts/adventure";
@@ -52,6 +58,7 @@ function usesThing(a: SceneAction | undefined, id: string) {
   );
 }
 type PhotoTarget =
+  | { kind: "piece"; id: string; piece: string }
   | { kind: "scenes" | "things"; id: string }
   | {
       kind: "action";
@@ -86,8 +93,8 @@ export default function Editor({
   const [editing, edit] = useState<string>();
   const [mapping, setMapping] = useState(false);
   const router = useRouter();
-  const [doc, D] = useState(draft),
-    [saved, S] = useState(draft),
+  const [doc, D] = useState(() => withObjectLibrary(draft)),
+    [saved, S] = useState(doc),
     [busy, B] = useState(false),
     [error, E] = useState(""),
     [msg, M] = useState(""),
@@ -98,7 +105,13 @@ export default function Editor({
     undo = useRef<Draft[]>([]),
     redo = useRef<Draft[]>([]);
   const photos = useImageUpload(background, (target: PhotoTarget, asset) => {
-    if (target.kind === "action") {
+    if (target.kind === "piece") {
+      const piece = d.scenes
+        .find((scene) => scene.id === target.id)
+        ?.sceneMap?.pieces.find((p) => p.id === target.piece);
+      if (!piece) return;
+      piece.image = asset;
+    } else if (target.kind === "action") {
       const scene = d.scenes.find((scene) => scene.id === target.id);
       const map = target.map;
       const action = map
@@ -546,7 +559,11 @@ export default function Editor({
   }
   async function check(to?: string) {
     try {
-      await api({ op: "check", id, revision: rev.current });
+      await api({
+        op: to === "preview" ? "preview" : "check",
+        id,
+        revision: rev.current,
+      });
       if (to)
         setExit({ action: () => router.push("/adventures/" + id + "/" + to) });
       else M("Ready to rehearse. Test each route before hosting.");
@@ -556,7 +573,14 @@ export default function Editor({
         d.scenes.find((x) => m.includes(x.id)) ??
         d.scenes[Number(m.match(/scenes\.(\d+)/)?.[1])];
       if (target) openScene(target.id);
-      else chooseTab(m.includes("fact") ? "Items & Facts" : "Overview");
+      else
+        chooseTab(
+          m.includes("fog region")
+            ? "Story Map"
+            : m.includes("fact")
+              ? "Items & Facts"
+              : "Overview",
+        );
       M(target ? m.replace(target.id, target.name) : m);
     }
   }
@@ -931,6 +955,15 @@ export default function Editor({
                 <TabPanel group={sceneGroup} name="Scene map" hidden={!mapping}>
                   {mapping && (
                     <SceneMap
+                      objectLibrary={{
+                        adventureId: id,
+                        artwork: background,
+                        objects: d.customObjects ?? [],
+                        save: (objects) => {
+                          d.customObjects = objects;
+                          commit();
+                        },
+                      }}
                       title={s.name}
                       undo={() => travel(undo.current, redo.current)}
                       redo={() => travel(redo.current, undo.current)}
@@ -945,6 +978,25 @@ export default function Editor({
                         }
                         return (
                           <>
+                            <div className="piece-art-controls">
+                              <span>Map image</span>
+                              <ImageControls
+                                label="Map object image"
+                                asset={piece.image}
+                                disabled={!!photos.pending}
+                                upload={(file) =>
+                                  photos.start(file, {
+                                    kind: "piece",
+                                    id: s.id,
+                                    piece: piece.id,
+                                  })
+                                }
+                                remove={() => {
+                                  delete piece.image;
+                                  commit();
+                                }}
+                              />
+                            </div>
                             <div className="map-item-link">
                               <ThingPicker
                                 itemsOnly

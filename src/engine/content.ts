@@ -20,6 +20,8 @@ function predicate(depth = 1): z.ZodType<Condition> {
 }
 const requires = predicate();
 const copy = z.string().trim().min(1).max(2000);
+// The Workshop joins two independently authored 1,800-character fields with a blank line.
+const combinedCopy = z.string().trim().min(1).max(3602);
 const effect = z.discriminatedUnion("type", [
   z.strictObject({
     type: z.literal("damageLead"),
@@ -62,7 +64,7 @@ const scene = z.strictObject({
   image: z.uuid().optional(),
   sceneMap: sceneMap.optional(),
   id,
-  read: copy,
+  read: combinedCopy,
   illustration: z
     .strictObject({
       asset: z.string().regex(/^[a-z][a-z0-9-]{0,63}$/),
@@ -86,7 +88,7 @@ const scene = z.strictObject({
     .max(20)
     .optional(),
   dm: z.strictObject({
-    secret: copy.optional(),
+    secret: combinedCopy.optional(),
     discoveries: z
       .array(
         z.strictObject({
@@ -124,6 +126,17 @@ const schema = z.strictObject({
 export type Campaign = z.infer<typeof schema>;
 
 export function parseCampaign(raw: unknown): Campaign {
+  return validateCampaign(raw, true);
+}
+
+export function parseRehearsal(raw: unknown): Campaign {
+  return validateCampaign(raw, false);
+}
+
+function validateCampaign(
+  raw: unknown,
+  requireCompleteRoutes: boolean,
+): Campaign {
   if (new TextEncoder().encode(JSON.stringify(raw)).length > 1048576)
     throw Error("Reduce package to 1 MiB");
   const pkg = schema.parse(raw);
@@ -302,6 +315,8 @@ export function parseCampaign(raw: unknown): Campaign {
       check(e.requires, path + ".exits." + i);
     });
   }
+  // An in-progress rehearsal may have dead ends. Still validate every reference above.
+  if (!requireCompleteRoutes) return pkg;
   const reached = new Set([pkg.entry]);
   for (const key of reached)
     for (const e of scenes.get(key)!.exits) reached.add(e.to);

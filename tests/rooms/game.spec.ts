@@ -3,6 +3,8 @@ import { existsSync } from "node:fs";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
 import { test, expect, type Page, type Request } from "@playwright/test";
+import { compile } from "../../src/server/compile";
+import { project, initial } from "../../src/engine/game";
 import story from "../../campaigns/bellbringers.json";
 import tower from "../../plans/architecture/examples/copperbell.json";
 import train from "../../plans/architecture/examples/midnight-express.json";
@@ -646,7 +648,25 @@ test("workshop publishes once, restores and revokes staff access", async ({
     const sceneGrid = editor.getByRole("application", { name: /Scene grid/ });
     const objects = sceneGrid.locator("[data-piece]");
     const originalCount = await objects.count();
-    await click(editor, "All objects");
+    await editor.getByRole("tab", { name: "Objects", exact: true }).click();
+    await click(editor, "Browse objects");
+    await click(editor, "Custom");
+    const drawer = editor.getByRole("dialog", { name: "New custom object" });
+    await drawer.getByLabel("Object name").fill("Blue sign");
+    await drawer.getByLabel("Custom object image").setInputFiles({
+      name: "sign.png",
+      mimeType: "image/png",
+      buffer: image,
+    });
+    await expect(drawer.locator('image[href^="blob:"]')).toHaveCount(1);
+    await click(editor, "Create and place");
+    await sceneGrid.press("Enter");
+    await sceneGrid.press("Escape");
+    await expect(sceneGrid.locator('image[href^="blob:"]')).toHaveCount(1);
+    await click(editor, "Undo map edit");
+    await expect(objects).toHaveCount(originalCount);
+    await editor.getByRole("tab", { name: "Objects", exact: true }).click();
+    await click(editor, "Browse objects");
     await editor
       .getByRole("group", { name: "Map objects" })
       .getByRole("button", { name: "Door", exact: true })
@@ -1213,6 +1233,15 @@ test("Workshop guards creation and flushes edits before leaving", async ({
           draft = request.draft;
           draft.scenes[0].image = crypto.randomUUID();
           return route.fulfill({ json: { id } });
+        case "preview":
+          compile(draft, id, request.revision, "rehearsal");
+          return route.fulfill({ json: { valid: true } });
+        case "play": {
+          const campaign = compile(draft, id, request.revision, "rehearsal");
+          return route.fulfill({
+            json: { view: project(campaign, initial(campaign), "guest", 0) },
+          });
+        }
         case "get":
           return route.fulfill({ json: { draft, revision: 1 } });
         case "save":
@@ -1292,6 +1321,272 @@ test("Workshop guards creation and flushes edits before leaving", async ({
     await card.click();
     await page.keyboard.press("Escape");
     await expect(card).toBeFocused();
+    await scene.getByRole("tab", { name: "Scene map", exact: true }).click();
+    const layers = scene.getByRole("tablist", { name: "Paint layer" });
+    const landscape = layers.getByRole("tab", { name: "Landscape" });
+    const structures = layers.getByRole("tab", { name: "Structures" });
+    const tools = scene.getByRole("group", { name: "Map tools", exact: true });
+    await expect(tools.getByRole("button")).toHaveCount(7);
+    await expect(tools.getByRole("button").nth(0)).toHaveAccessibleName(
+      "Select",
+    );
+    await expect(tools.getByRole("button").nth(1)).toHaveAccessibleName("Pan");
+    const paint = tools
+      .getByRole("group", { name: "Painting tools" })
+      .getByRole("button");
+    for (const [i, name] of ["Brush", "Erase", "Fill", "Rectangle"].entries())
+      await expect(paint.nth(i)).toHaveAccessibleName(name);
+    await expect(landscape).toHaveAttribute("aria-selected", "true");
+    await structures.click();
+    await expect(structures).toHaveAttribute("aria-selected", "true");
+    await expect(
+      scene.getByRole("button", { name: "Brush", exact: true }),
+    ).toHaveAttribute("aria-pressed", "true");
+    await scene.getByRole("button", { name: "Fence", exact: true }).click();
+    await landscape.click();
+    await expect(landscape).toHaveAttribute("aria-selected", "true");
+    await scene.getByRole("button", { name: "Water", exact: true }).click();
+    await scene.getByRole("button", { name: "Fill", exact: true }).click();
+    await landscape.press("ArrowRight");
+    await expect(structures).toBeFocused();
+    await expect(
+      scene.getByRole("button", { name: "Fence", exact: true }),
+    ).toHaveAttribute("aria-pressed", "true");
+    await landscape.click();
+    await expect(
+      scene.getByRole("button", { name: "Fill", exact: true }),
+    ).toHaveAttribute("aria-pressed", "true");
+    await expect(
+      scene.getByRole("button", { name: "Water", exact: true }),
+    ).toHaveAttribute("aria-pressed", "true");
+    const objectsTab = layers.getByRole("tab", {
+      name: "Objects",
+      exact: true,
+    });
+    const recents = scene.getByRole("tabpanel", {
+      name: "Objects",
+      exact: true,
+    });
+    const browse = recents.getByRole("button", { name: "Browse objects" });
+    await objectsTab.click();
+    const library = page.getByRole("dialog", { name: "All objects" });
+    const grid = page.getByRole("application", { name: /Scene grid/ });
+    await browse.click();
+    await expect(library).toBeVisible();
+    await expect(library.locator(".modal-heading h2")).toHaveText(
+      "All objects",
+    );
+    await page.keyboard.press("Escape");
+    await expect(library).toBeHidden();
+    await expect(browse).toBeFocused();
+    await browse.click();
+    await page.setViewportSize({ width: 320, height: 560 });
+    await page.addStyleTag({ content: "html { font-size: 200% }" });
+    const body = library.locator(".modal-body");
+    await body.evaluate((el) => (el.scrollTop = el.scrollHeight));
+    expect(
+      await body.evaluate(
+        (el) => el.scrollTop > 0 && el.scrollWidth <= el.clientWidth,
+      ),
+    ).toBe(true);
+    await expect(library.getByRole("heading")).toBeInViewport({ ratio: 1 });
+    await expect(library.getByRole("button", { name: "Close" })).toBeInViewport(
+      { ratio: 1 },
+    );
+    await library.getByRole("button", { name: "Close" }).click();
+    await expect(browse).toBeFocused();
+    await objectsTab.click();
+    await expect(recents.getByRole("button")).toHaveCount(7);
+    await expect(recents.getByRole("button").first()).toHaveAccessibleName(
+      "Tree",
+    );
+    await expect(recents.getByRole("button").nth(5)).toHaveAccessibleName(
+      "Double Door",
+    );
+    await browse.click();
+    await library.getByRole("button", { name: "Door", exact: true }).click();
+    await expect(grid).toBeFocused();
+    await expect(recents.getByRole("button").first()).toHaveAccessibleName(
+      "Door",
+    );
+    await expect(recents.getByRole("button").last()).toHaveAccessibleName(
+      "Browse objects",
+    );
+    await grid.press("Escape");
+    await browse.click();
+    const custom = library.getByRole("button", { name: "Custom", exact: true });
+    await expect(library.getByRole("button").first()).toHaveAccessibleName(
+      "Custom",
+    );
+    await custom.click();
+    const form = page.getByRole("dialog", { name: "New custom object" });
+    await expect(form).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(custom).toBeFocused();
+    await custom.click();
+    const imageId = crypto.randomUUID();
+    const { default: sharp } = await import("sharp");
+    const png = await sharp({
+      create: { width: 24, height: 24, channels: 4, background: "#5795b380" },
+    })
+      .png()
+      .toBuffer();
+    await page.route("**/api/v1/story-background/" + id, (route) =>
+      route.fulfill({ json: { id: imageId } }),
+    );
+    const artwork = Promise.withResolvers<void>();
+    await page.route(
+      "**/api/v1/story-background/" + id + "/" + imageId,
+      async (route) => {
+        await artwork.promise;
+        await route.fulfill({ contentType: "image/png", body: png });
+      },
+    );
+    await form
+      .getByLabel("Custom object image")
+      .setInputFiles({ name: "star.png", mimeType: "image/png", buffer: png });
+    await form.getByLabel("Custom glyph").fill("★");
+    await expect(
+      form.getByRole("button", { name: "Remove image" }),
+    ).toBeVisible();
+    await expect(form.locator(".piece-art-preview text")).toHaveCount(0);
+    artwork.resolve();
+    await expect(form.locator('image[href^="blob:"]')).toHaveCount(1);
+    await expect(form.locator(".piece-art-preview text")).toHaveCount(0);
+    await form.getByLabel("Object name").fill("Star");
+    expect(await form.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
+      true,
+    );
+    await form.getByRole("button", { name: "Create and place" }).click();
+    await expect(grid).toBeFocused();
+    await grid.press("Enter");
+    await expect(grid.locator('image[href^="blob:"]')).toHaveCount(1);
+    await expect(grid.locator("text").filter({ hasText: "★" })).toHaveCount(0);
+    const inspector = scene.locator(".piece-panel .inspector");
+    const glyph = inspector.getByLabel("Custom glyph");
+    const objectName = inspector.getByLabel("Name", { exact: true });
+    await expect(glyph).toHaveValue("★");
+    await expect(objectName).toHaveValue("Star");
+    const width = inspector.getByLabel("Width", { exact: true });
+    const height = inspector.getByLabel("Height", { exact: true });
+    for (const [left, right] of [
+      [glyph, objectName],
+      [width, height],
+    ]) {
+      const a = (await left.boundingBox())!,
+        b = (await right.boundingBox())!;
+      expect(a.y).toBe(b.y);
+      expect(a.x + a.width).toBeLessThan(b.x);
+    }
+    await glyph.fill("xx");
+    await expect(glyph).toHaveAttribute("aria-invalid", "true");
+    await glyph.press("Escape");
+    await expect(glyph).toHaveValue("★");
+    await inspector
+      .getByRole("button", { name: "Public", exact: true })
+      .click();
+    const fixedMarker = grid.locator(".fixed-piece-marker");
+    await inspector
+      .getByRole("button", { name: "Movable", exact: true })
+      .click();
+    await expect(fixedMarker).toHaveCount(1);
+    const hiddenMarker = grid.locator(".hidden-piece-marker");
+    await expect(hiddenMarker.locator("path")).toBeVisible();
+    await grid.press("Escape");
+    await browse.click();
+    await library.getByRole("button", { name: "Edit Star" }).click();
+    const editObject = page.getByRole("dialog", { name: "Edit custom object" });
+    await expect(editObject.locator('image[href^="blob:"]')).toHaveCount(1);
+    await editObject.getByRole("button", { name: "Remove image" }).click();
+    await expect(editObject.locator(".piece-art-preview text")).toHaveText("★");
+    await editObject.getByLabel("Object name").fill("Sun");
+    await editObject.getByLabel("Custom glyph").fill("☀");
+    await editObject.getByRole("button", { name: "Save changes" }).click();
+    await expect(
+      library.getByRole("button", { name: "Sun", exact: true }),
+    ).toBeVisible();
+    await expect.poll(() => draft.customObjects?.[0]?.name).toBe("Sun");
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.reload();
+    await page.getByRole("tab", { name: "Story Map" }).click();
+    await click(page, "Edit Scene");
+    await scene.getByRole("tab", { name: "Scene map", exact: true }).click();
+    await expect(hiddenMarker.locator("path")).toBeVisible();
+    await grid.press("Enter");
+    await inspector
+      .getByRole("button", { name: "Secret", exact: true })
+      .click();
+    await expect(hiddenMarker).toHaveCount(0);
+    await expect(fixedMarker).toHaveCount(1);
+    await objectsTab.click();
+    await expect(recents.getByRole("button").first()).toHaveAccessibleName(
+      "Sun",
+    );
+    await recents.getByRole("button", { name: "Door", exact: true }).click();
+    await expect(recents.getByRole("button").first()).toHaveAccessibleName(
+      "Door",
+    );
+    await recents.getByRole("button", { name: "Sun", exact: true }).click();
+    await expect(recents.getByRole("button")).toHaveCount(3);
+    await expect(grid).toBeFocused();
+    // A second custom piece at the same position must not bleed through the image.
+    await grid.press("Enter");
+    await expect(grid.locator('image[href^="blob:"]')).toHaveCount(1);
+    await expect(grid.locator("circle")).toHaveCount(0);
+    await expect(grid.locator("text").filter({ hasText: "☀" })).toHaveCount(0);
+    await grid.press("ArrowRight");
+    await grid.press("Enter");
+    await expect(grid.locator("text").filter({ hasText: "☀" })).toHaveCount(1);
+    await browse.click();
+    await library.getByRole("button", { name: "Edit Sun" }).click();
+    page.once("dialog", (dialog) => dialog.accept());
+    await editObject
+      .getByRole("button", { name: "Delete", exact: true })
+      .click();
+    await expect(custom).toBeFocused();
+    await expect(
+      library.getByRole("button", { name: "Sun", exact: true }),
+    ).toHaveCount(0);
+    await expect.poll(() => draft.customObjects).toEqual([]);
+    await page.keyboard.press("Escape");
+    await expect(
+      recents.getByRole("button", { name: "Sun", exact: true }),
+    ).toHaveCount(0);
+    await expect(recents.getByRole("button").first()).toHaveAccessibleName(
+      "Door",
+    );
+    const copies = draft!.scenes[0].sceneMap!.pieces.filter(
+      (p) => p.sprite === "Custom",
+    );
+    expect(copies.map((p) => p.image)).toEqual([imageId, undefined, undefined]);
+    expect(copies.map((p) => [p.name, p.symbol])).toEqual([
+      ["Star", "★"],
+      ["Sun", "☀"],
+      ["Sun", "☀"],
+    ]);
+    expect(new Set(copies.map((p) => p.id)).size).toBe(3);
+    for (const name of ["Tree", "Flowers", "House", "Chest", "Rock", "Fire"]) {
+      await browse.click();
+      await library.getByRole("button", { name, exact: true }).click();
+    }
+    await expect(recents.getByRole("button")).toHaveCount(7);
+    await expect(recents.getByRole("button").first()).toHaveAccessibleName(
+      "Fire",
+    );
+    await expect(
+      recents.getByRole("button", { name: "Door", exact: true }),
+    ).toHaveCount(0);
+    await page.setViewportSize({ width: 320, height: 560 });
+    await browse.scrollIntoViewIfNeeded();
+    await expect(browse).toBeInViewport({ ratio: 1 });
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await scene.getByRole("button", { name: "Close", exact: true }).click();
+    await click(page, "Rehearse");
+    await expect(page.getByText(/Draft rehearsal skips/)).toBeVisible();
+    await page.getByRole("button", { name: /Saved before leaving/ }).click();
+    await expect(
+      page.getByRole("button", { name: "Switch to DM" }),
+    ).toBeVisible();
   } finally {
     await stop();
   }

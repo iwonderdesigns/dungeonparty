@@ -378,7 +378,13 @@ export function FieldGuide({
         }
         shapeRendering="crispEdges"
       >
-        <Art map={view.sceneMap} hoverLabels grid coords={false} />
+        <Art
+          map={view.sceneMap}
+          showLocks={!player}
+          hoverLabels
+          grid
+          coords={false}
+        />
       </svg>
     </button>
   );

@@ -7,8 +7,33 @@ import {
   thingNameError,
   type Draft,
 } from "../contracts/adventure";
-import { parseCampaign } from "../engine/content";
-export function compile(d: Draft, key: string, revision: number) {
+import { parseCampaign, parseRehearsal } from "../engine/content";
+export function compile(
+  d: Draft,
+  key: string,
+  revision: number,
+  mode: "publish" | "rehearsal" = "publish",
+) {
+  const rehearsal = mode === "rehearsal";
+  if (rehearsal) {
+    // Fog is only used in hosted rooms. Keep draft scaffolding out of the saved document.
+    d = {
+      ...d,
+      title: d.title.trim() || "Untitled adventure",
+      regions: undefined,
+      scenes: d.scenes.map((scene, index) => ({
+        ...scene,
+        name: scene.name.trim() || "Scene " + (index + 1),
+        read: scene.read.trim() || "[Narration pending]",
+        exits: scene.exits
+          .filter((exit) => exit.to)
+          .map((exit) => ({
+            ...exit,
+            label: exit.label.trim() || "Untitled route",
+          })),
+      })),
+    };
+  }
   for (const region of d.regions ?? []) {
     if (!region.name.trim()) throw Error("Name each fog region");
     if (region.trigger === "enter" || region.trigger === "complete") {
@@ -16,7 +41,11 @@ export function compile(d: Draft, key: string, revision: number) {
         !region.scenes.length ||
         region.scenes.some((id) => !d.scenes.some((s) => s.id === id))
       )
-        throw Error("Choose a scene for the fog region " + region.name);
+        throw Error(
+          "Choose a scene for the fog region " +
+            region.name +
+            " in Story Map → Fog of War, or set it to GM only.",
+        );
     }
   }
   const facts: Record<string, boolean> = { always: true };
@@ -60,7 +89,7 @@ export function compile(d: Draft, key: string, revision: number) {
   const scenes = d.scenes.map((s, i) => {
     if (!s.name.trim() || !s.read.trim())
       throw Error(s.id + " · Add a scene name and narration");
-    if (!s.ending && !s.exits.length)
+    if (!rehearsal && !s.ending && !s.exits.length)
       throw Error(s.id + " · Add a route or mark as ending");
     const entries: {
       action: Interaction;
@@ -116,7 +145,7 @@ export function compile(d: Draft, key: string, revision: number) {
           ? "Sleight"
           : a.skill.trim().replace(/\s+/g, "");
       if (
-        !a.label.trim() ||
+        (!rehearsal && !a.label.trim()) ||
         (a.ability &&
           (!/^[a-z][a-z0-9_-]{0,63}$/i.test(skill) ||
             !Number.isInteger(a.dc) ||
@@ -148,7 +177,7 @@ export function compile(d: Draft, key: string, revision: number) {
               }
             : undefined,
         failureImage: a.ability ? a.failureImage : undefined,
-        label: a.label,
+        label: a.label.trim() || "Untitled action " + (j + 1),
         glyph: a.glyph,
         beforeImage: a.beforeImage,
         successImage: a.successImage,
@@ -261,7 +290,8 @@ export function compile(d: Draft, key: string, revision: number) {
       })),
     };
   });
-  return parseCampaign({
+  const parse = rehearsal ? parseRehearsal : parseCampaign;
+  return parse({
     schemaVersion: 1,
     id: "gm" + key,
     version: "v" + revision,

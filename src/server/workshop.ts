@@ -17,6 +17,7 @@ const request = z.strictObject({
     "save",
     "archive",
     "check",
+    "preview",
     "host",
     "play",
   ]),
@@ -32,11 +33,13 @@ export async function createWorkshopDraft(
   doc: Draft,
   requestId: string = crypto.randomUUID(),
 ) {
-  const [created] = await db().execute(sql`insert into dungeon.adventures(id,owner_id,draft)
+  const [created] = await db()
+    .execute(sql`insert into dungeon.adventures(id,owner_id,draft)
     values(${requestId},${owner},${JSON.stringify(doc)}::jsonb)
     on conflict(id) do nothing returning id, revision, draft->>'entry' as entry`);
   if (created) return created;
-  const [existing] = await db().execute(sql`select id, revision, draft->>'entry' as entry
+  const [existing] = await db()
+    .execute(sql`select id, revision, draft->>'entry' as entry
     from dungeon.adventures where id=${requestId} and owner_id=${owner} and not archived`);
   if (!existing) throw new Denied(409);
   return existing;
@@ -80,7 +83,12 @@ export async function workshop(
   if (row.revision !== revision) throw new Denied(409);
   let pkg;
   try {
-    pkg = compile(draft.parse(row.draft), id, revision!);
+    pkg = compile(
+      draft.parse(row.draft),
+      id,
+      revision!,
+      op === "preview" || op === "play" ? "rehearsal" : "publish",
+    );
   } catch (e) {
     const issue = e instanceof z.ZodError ? e.issues[0] : null;
     return reply(
@@ -92,7 +100,7 @@ export async function workshop(
       422,
     );
   }
-  if (op === "check") return reply({ valid: true });
+  if (op === "check" || op === "preview") return reply({ valid: true });
   if (op === "host" && subject) {
     const doc = draft.parse(row.draft);
     let atlas: Awaited<ReturnType<typeof import("./fog-image").pinAtlas>>;
@@ -113,6 +121,8 @@ export async function workshop(
     const assets = new Set<string>(Object.values(pkg.itemImages ?? {}));
     for (const scene of pkg.scenes) {
       if (scene.image) assets.add(scene.image);
+      for (const piece of scene.sceneMap?.pieces ?? [])
+        if (piece.image) assets.add(piece.image);
       for (const action of scene.actions) {
         if (action.failureImage) assets.add(action.failureImage);
         if (action.beforeImage) assets.add(action.beforeImage);

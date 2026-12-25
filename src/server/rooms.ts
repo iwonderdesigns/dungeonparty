@@ -588,6 +588,7 @@ export async function roomImage(
       view.image !== asset &&
       !view.sceneMap?.pieces.some(
         (p) =>
+          p.image === asset ||
           p.itemPreview?.image === asset ||
           p.discovery?.image === asset ||
           p.interactionResult?.image === asset ||

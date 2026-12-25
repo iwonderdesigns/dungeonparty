@@ -1,4 +1,5 @@
-import { useId } from "react";
+import { useId, useState, type ReactNode } from "react";
+import { useAdventureImage } from "./adventure-image";
 import {
   furnishings,
   footprint,
@@ -337,7 +338,70 @@ const illustrations: Record<string, string> = {
   Footbridge: "bridge",
   Flowers: "flowers",
 };
-export function SpriteArt({ sprite }: { sprite: (typeof sprites)[number] }) {
+// Reserve the artwork while it loads. Never paint a glyph behind transparent pixels.
+function ObjectArtwork({
+  asset,
+  width,
+  height,
+  children,
+}: {
+  asset?: string;
+  width: number;
+  height: number;
+  children: ReactNode;
+}) {
+  const url = useAdventureImage(asset);
+  const [broken, setBroken] = useState<string>();
+  if (!asset || url === null || (url && url === broken)) return children;
+  if (!url) return null;
+  return (
+    <image
+      href={url}
+      width={width}
+      height={height}
+      preserveAspectRatio="xMidYMid meet"
+      onError={() => setBroken(url)}
+    />
+  );
+}
+
+export function SpriteArt({
+  sprite,
+  symbol,
+  image,
+}: Pick<VisiblePiece, "sprite" | "symbol" | "image">) {
+  if (image)
+    return (
+      <ObjectArtwork asset={image} width={8} height={8}>
+        <SpriteArt sprite={sprite} symbol={symbol} />
+      </ObjectArtwork>
+    );
+  if (sprite === "Custom")
+    return (
+      <g aria-hidden="true">
+        <circle
+          cx="4"
+          cy="4"
+          r="3.75"
+          fill="#201d32"
+          stroke="#ffda88"
+          strokeWidth=".35"
+        />
+        <text
+          x="4"
+          y="4"
+          textAnchor="middle"
+          dy=".35em"
+          fill="#fff1d2"
+          fontFamily="system-ui, sans-serif"
+          fontSize="5"
+          fontWeight="bold"
+          letterSpacing="0"
+        >
+          {symbol}
+        </text>
+      </g>
+    );
   const file = illustrations[sprite];
   if (file)
     return (
@@ -459,31 +523,43 @@ function PieceArt({ piece, symbol }: { piece: VisiblePiece; symbol: string }) {
       opacity={piece.hidden ? 0.48 : 1}
       transform={`translate(${piece.w * 8} ${piece.h * 8}) rotate(${rotation * 90}) translate(${-width / 2} ${-height / 2})`}
     >
-      {extend ? (
-        <ExtendedArt
-          file={file}
-          width={width}
-          height={height}
-          unit={Math.min(
-            (baseW * 16) / slices[file][0],
-            (baseH * 16) / slices[file][1],
-          )}
-        />
-      ) : file ? (
-        <image
-          href={`/maps/${file}.png`}
-          width={width}
-          height={height}
-          preserveAspectRatio="xMidYMid meet"
-        />
-      ) : (
-        <use
-          href={symbol}
-          transform={`translate(${(width - side) / 2} ${(height - side) / 2}) scale(${side / 8})`}
-        />
-      )}
+      <ObjectArtwork asset={piece.image} width={width} height={height}>
+        {sprite === "Custom" ? (
+          <g
+            transform={`translate(${(width - side) / 2} ${(height - side) / 2}) scale(${side / 8})`}
+          >
+            <SpriteArt sprite={sprite} symbol={piece.symbol} />
+          </g>
+        ) : extend ? (
+          <ExtendedArt
+            file={file}
+            width={width}
+            height={height}
+            unit={Math.min(
+              (baseW * 16) / slices[file][0],
+              (baseH * 16) / slices[file][1],
+            )}
+          />
+        ) : file ? (
+          <image
+            href={`/maps/${file}.png`}
+            width={width}
+            height={height}
+            preserveAspectRatio="xMidYMid meet"
+          />
+        ) : (
+          <use
+            href={symbol}
+            transform={`translate(${(width - side) / 2} ${(height - side) / 2}) scale(${side / 8})`}
+          />
+        )}
+      </ObjectArtwork>
     </g>
   );
+}
+
+function customSlot(piece: VisiblePiece) {
+  return [piece.x, piece.y, piece.w, piece.h, piece.hidden].join(":");
 }
 
 export function Art({
@@ -494,6 +570,7 @@ export function Art({
   cursor,
   animateHeroes = false,
   hoverLabels = false,
+  showLocks = false,
 }: {
   map: MapView;
   grid: boolean;
@@ -502,7 +579,20 @@ export function Art({
   cursor?: number[];
   animateHeroes?: boolean;
   hoverLabels?: boolean;
+  showLocks?: boolean;
 }) {
+  // Transparent images take precedence over glyphs sharing their full footprint.
+  // Keep the underlying pieces selectable and preserve their data when moving either one.
+  const imageSlots = new Set(
+    map.pieces.filter((p) => p.sprite === "Custom" && p.image).map(customSlot),
+  );
+  function position(p: VisiblePiece) {
+    return {
+      className:
+        animateHeroes && p.id.startsWith("hero") ? "walking-hero" : undefined,
+      transform: `translate(${p.x * 16} ${p.y * 16})`,
+    };
+  }
   const prefix = useId().replace(/:/g, "");
   const ref = (k: string) => "#" + prefix + k;
   return (
@@ -638,51 +728,11 @@ export function Art({
         <rect width="100%" height="100%" fill={"url(" + ref("grid") + ")"} />
       )}
       {map.pieces.map((p) => (
-        <g
-          key={p.id}
-          className={
-            animateHeroes && p.id.startsWith("hero")
-              ? "walking-hero"
-              : undefined
-          }
-          transform={"translate(" + p.x * 16 + " " + p.y * 16 + ")"}
-        >
-          <PieceArt piece={p} symbol={ref(p.sprite)} />
-          {(p.mine || selected?.has(p.id) || p.hidden) && (
-            <rect
-              x=".5"
-              y=".5"
-              width={16 * p.w - 1}
-              height={16 * p.h - 1}
-              fill="none"
-              stroke={
-                selected?.has(p.id) ? "#fff17b" : p.mine ? "#62fff0" : "#ed9eff"
-              }
-              strokeDasharray={p.hidden ? "2 1" : undefined}
-            />
-          )}
-          {p.id.startsWith("hero") && (
-            <text
-              x="15"
-              y="15"
-              textAnchor="end"
-              fontSize="7"
-              fontWeight="bold"
-              fill="white"
-              stroke="#171326"
-              strokeWidth="2"
-              paintOrder="stroke"
-            >
-              {Number(p.id.slice(4)) + 1}
-            </text>
-          )}
-          {p.hidden && (
-            <path
-              fill="#f8cbff"
-              stroke="#211733"
-              strokeWidth=".5"
-              d="M1 4h6v5H1zM2 4V1h4v3"
-            />
+        <g key={p.id} {...position(p)}>
+          {(p.sprite !== "Custom" ||
+            p.image ||
+            !imageSlots.has(customSlot(p))) && (
+            <PieceArt piece={p} symbol={ref(p.sprite)} />
           )}
         </g>
       ))}
@@ -717,6 +767,94 @@ export function Art({
           fill="none"
         />
       )}
+      {/* Draw markers above all artwork, including other pieces on the same square. */}
+      <g pointerEvents="none">
+        {map.pieces.map((p) => {
+          const hero = p.id.startsWith("hero");
+          const active = selected?.has(p.id);
+          // Guest projections mark other pieces immovable regardless of their authored setting.
+          const fixed = showLocks && !hero && !p.movable;
+          if (!hero && !active && !p.mine && !p.hidden && !fixed) return null;
+          return (
+            <g key={p.id} {...position(p)}>
+              {(p.mine || active) && (
+                <rect
+                  x=".5"
+                  y=".5"
+                  width={16 * p.w - 1}
+                  height={16 * p.h - 1}
+                  fill="none"
+                  stroke={active ? "#fff17b" : "#62fff0"}
+                />
+              )}
+              {hero && (
+                <text
+                  x="15"
+                  y="15"
+                  textAnchor="end"
+                  fontSize="7"
+                  fontWeight="bold"
+                  fill="white"
+                  stroke="#171326"
+                  strokeWidth="2"
+                  paintOrder="stroke"
+                >
+                  {Number(p.id.slice(4)) + 1}
+                </text>
+              )}
+              {p.hidden && (
+                <g className="hidden-piece-marker">
+                  <rect
+                    x="1.5"
+                    y="1.5"
+                    width={16 * p.w - 3}
+                    height={16 * p.h - 3}
+                    fill="none"
+                    stroke="#ed9eff"
+                    strokeDasharray="2 1"
+                  />
+                  <g
+                    shapeRendering="geometricPrecision"
+                    transform="translate(.5 .5)"
+                  >
+                    <rect width="7" height="7" rx="1.5" fill="#211733" />
+                    <path
+                      d="M.8 3.5Q3.5 -.3 6.2 3.5Q3.5 7.3 .8 3.5Z M1 1L6 6"
+                      fill="none"
+                      stroke="#f8cbff"
+                      strokeWidth=".8"
+                    />
+                  </g>
+                </g>
+              )}
+              {fixed && (
+                <g
+                  className="fixed-piece-marker"
+                  transform={`translate(${16 * p.w - 7.5} .5)`}
+                  shapeRendering="geometricPrecision"
+                >
+                  <rect width="7" height="7" rx="1.5" fill="#211733" />
+                  <path
+                    d="M2 3.5V2.6a1.5 1.5 0 0 1 3 0v.9"
+                    fill="none"
+                    stroke="#ffda88"
+                    strokeWidth=".85"
+                  />
+                  <rect
+                    x="1.2"
+                    y="3"
+                    width="4.6"
+                    height="3.2"
+                    rx=".6"
+                    fill="#ffda88"
+                  />
+                  <path d="M3.5 4v1.3" stroke="#211733" strokeWidth=".8" />
+                </g>
+              )}
+            </g>
+          );
+        })}
+      </g>
       {/* Keep hit areas above the grid and match the selection order, including transparent sprite pixels. */}
       {hoverLabels &&
         map.pieces.map((piece) => (

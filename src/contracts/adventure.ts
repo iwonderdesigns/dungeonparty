@@ -1,4 +1,4 @@
-import { layout, sceneMap, glyphAt, paint } from "./maps";
+import { customGlyph, layout, sceneMap, glyphAt, paint } from "./maps";
 import { z } from "zod";
 import { regions } from "./fog";
 import { actionDraft } from "./action";
@@ -35,7 +35,21 @@ const scene = z.strictObject({
 });
 export const maxThings = 100;
 export const maxMapBytes = 4 * 1024 * 1024;
+const customObject = z.strictObject({
+  id: z.uuid(),
+  name: z.string().trim().min(1).max(90),
+  symbol: customGlyph,
+  image: z.uuid().optional(),
+});
+export type CustomObject = z.infer<typeof customObject>;
 export const draft = z.strictObject({
+  customObjects: z
+    .array(customObject)
+    .refine(
+      (items) => new Set(items.map((item) => item.id)).size === items.length,
+      "Duplicate custom object ID",
+    )
+    .optional(),
   regions: regions.optional(),
   storyBackground: z.uuid().optional(),
   title: text,
@@ -60,6 +74,23 @@ export const draft = z.strictObject({
     .max(maxThings),
 });
 export type Draft = z.infer<typeof draft>;
+
+// Only seed older drafts once. An empty library can mean the author deleted every entry.
+export function withObjectLibrary(draft: Draft): Draft {
+  if (draft.customObjects) return draft;
+  const objects = new Map<string, CustomObject>();
+  for (const scene of draft.scenes) {
+    for (const piece of scene.sceneMap?.pieces ?? []) {
+      if (piece.sprite !== "Custom" || !piece.symbol) continue;
+      const { symbol, image } = piece;
+      const name = piece.name.trim() || "Custom object";
+      const key = JSON.stringify([name, symbol, image]);
+      if (!objects.has(key))
+        objects.set(key, { id: crypto.randomUUID(), name, symbol, image });
+    }
+  }
+  return { ...draft, customObjects: [...objects.values()] };
+}
 export type SceneDraft = Draft["scenes"][number];
 // Separate authored blocks so a list or quote cannot absorb the next field.
 export function narration(d: Draft, scene?: SceneDraft) {

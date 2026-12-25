@@ -104,7 +104,7 @@ export const edits = [
     piece: glyph.shape.id,
     changes: z
       .strictObject(glyph.shape)
-      .omit({ id: true })
+      .omit({ id: true, image: true })
       .partial()
       .extend({
         link: glyph.shape.link.nullable(),
@@ -123,6 +123,7 @@ export const edits = [
     op: z.literal("attach_artwork"),
     slot: z.enum([
       "storyBackground",
+      "piece",
       "scene",
       "item",
       "beforeImage",
@@ -258,6 +259,11 @@ function step(d: Draft, e: Edit) {
       else {
         const s = scene(e.scene);
         if (e.slot === "scene") s.image = asset;
+        else if (e.slot === "piece")
+          need(
+            s.sceneMap?.pieces.find((p) => p.id === e.piece),
+            "piece",
+          ).image = asset;
         else {
           const a = e.piece
             ? need(
@@ -327,6 +333,7 @@ function step(d: Draft, e: Edit) {
           m.pieces.push(piece);
         }
         if (c.sprite) {
+          if (c.sprite !== "Custom") delete piece.symbol;
           const [w, h] = footprint(c.sprite);
           Object.assign(
             piece,

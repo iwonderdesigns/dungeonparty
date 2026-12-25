@@ -49,6 +49,7 @@ export function useAdventureImage(asset?: string) {
       }
     };
   }, [asset, load]);
+  if (!load && asset) return null;
   return result && result.load === load && result.asset === asset
     ? result.url
     : undefined;
