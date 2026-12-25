@@ -65,6 +65,14 @@ Write Markdown in the introduction and **Read aloud** fields. Try `**bold**`, `*
 
 **Check** validates structure. It cannot guarantee every conditional path is playable. **Rehearse** starts an isolated, in-memory test using standard heroes. You can try unfinished routes before writing an ending. Rehearsal uses temporary labels and narration for blank fields, skips routes without destinations and leaves fog to the Story Map preview. It preserves the saved draft. A dead end may require restarting rehearsal. Invalid references and rule errors still need correction. **Host privately** opens the lobby chooser for the saved version. Confirm by choosing the adventure, then share the lobby invitation. Later changes do not affect existing rooms. Creator sign-out leaves the guest session intact.
 
+### Link to an editor
+
+Open an editor and copy the address bar. A signed-in author with access sees the saved draft with the same tab and dialogs open. Escape closes the top dialog. Unsaved form values stay out of the URL.
+
+For example, `/adventures/<id>/edit?tab=items&modal1=edititem|lens&modal2=editscene|<sceneId>` opens Edit Scene above the lens. Browsers may encode `|` as `%7C`. Use `tab=map` for Story Map or omit the tab for Overview. Number dialogs from the bottom up. A missing or invalid target stops the stack at the last valid dialog.
+
+Scene maps use `editscene|<sceneId>|map` with an optional object ID. Actions and routes use `editaction|<sceneId>|<index>` and `editroute|<sceneId>|<index>`. These indexes start at zero and can point to another entry after deletion or reordering.
+
 ### Scene actions and routes
 
 In **Edit Scene**, select an action card or choose **Add action**. Pick a glyph, set the player choice and requirements, and write the outcome. Choose an ability to set the skill, difficulty and failure outcome. The hand is the default glyph. Changes autosave. Choose **Done** or press **Escape** to return to the cards.

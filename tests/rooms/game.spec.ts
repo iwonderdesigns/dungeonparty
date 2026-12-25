@@ -531,7 +531,6 @@ test("workshop publishes once, restores and revokes staff access", async ({
     const pins = editor.locator(".story-atlas-pin");
     await pins.first().press("ArrowRight");
     await expect(editor.getByText("✓ Saved")).toBeVisible();
-    await editor.reload();
     let releaseBackground!: () => void;
     const pendingBackground = new Promise<void>((resolve) => {
       releaseBackground = resolve;
@@ -545,7 +544,7 @@ test("workshop publishes once, restores and revokes staff access", async ({
       { times: 1 },
     );
     try {
-      await editor.getByRole("tab", { name: "Story Map" }).click();
+      await editor.reload();
       await expect(atlas).toHaveCSS("background-image", /^conic-gradient/);
     } finally {
       releaseBackground();
@@ -1369,6 +1368,27 @@ test("Workshop guards creation and flushes edits before leaving", async ({
     await click(page, "Undo");
     await expect(fact).toBeVisible();
 
+    await expect.poll(() => draft.things.length).toBe(2);
+    await page.getByRole("button", { name: /Silver lamp/ }).click();
+    const params = () => new URL(page.url()).searchParams;
+    const itemLink = "edititem|" + draft!.things[0].id;
+    expect(params().get("modal1")).toBe(itemLink);
+    const stacked = new URL(page.url());
+    stacked.searchParams.set("modal2", "editscene|" + draft!.scenes[0].id);
+    await page.goto(stacked.href);
+    const parent = page.getByLabel("Item name");
+    const nested = page.getByRole("dialog", {
+      name: "Edit Scene",
+      exact: true,
+    });
+    await expect(nested).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(parent).toHaveValue("Silver lamp");
+    expect(params().get("modal1")).toBe(itemLink);
+    expect(params().has("modal2")).toBe(false);
+    await page.keyboard.press("Escape");
+    await expect(parent).toBeHidden();
+
     const asset = Promise.withResolvers<void>();
     await page.route("**/api/v1/story-background/**", async (route) => {
       await asset.promise;
@@ -1386,6 +1406,18 @@ test("Workshop guards creation and flushes edits before leaving", async ({
     await scene.getByRole("button", { name: /Add action/ }).click();
     const edit = page.getByRole("dialog", { name: "Edit action" });
     await expect(edit).toBeVisible();
+    expect(params().get("modal2")).toBe(
+      "editaction|" + draft!.scenes[0].id + "|0",
+    );
+    await edit.getByLabel("Player choice").fill("Find lamp");
+    await edit
+      .getByLabel("Give item or set fact")
+      .selectOption({ label: "Silver lamp" });
+    await page.goBack();
+    await expect(edit).toBeHidden();
+    await expect(scene).toBeVisible();
+    await page.goForward();
+    await expect(edit).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(edit).toBeHidden();
     await expect(scene).toBeVisible();
@@ -1393,6 +1425,19 @@ test("Workshop guards creation and flushes edits before leaving", async ({
     await card.click();
     await page.keyboard.press("Escape");
     await expect(card).toBeFocused();
+    await page.keyboard.press("Escape");
+    await page.getByRole("tab", { name: "Items & Facts" }).click();
+    await page.getByRole("button", { name: /Silver lamp/ }).click();
+    await parent.fill("Unsaved name");
+    await page.locator(".reference-scene h4 button").click();
+    await expect(scene).toBeVisible();
+    expect(params().get("modal1")).toBe(itemLink);
+    expect(params().get("modal2")).toBe("editscene|" + draft!.scenes[0].id);
+    await page.goBack();
+    await expect(parent).toHaveValue("Unsaved name");
+    await page.getByRole("button", { name: "Cancel", exact: true }).click();
+    await page.getByRole("tab", { name: "Story Map" }).click();
+    await click(page, "Edit Scene");
     await scene.getByRole("tab", { name: "Scene map", exact: true }).click();
     const layers = scene.getByRole("tablist", { name: "Paint layer" });
     const landscape = layers.getByRole("tab", { name: "Landscape" });
@@ -1579,10 +1624,18 @@ test("Workshop guards creation and flushes edits before leaving", async ({
     ).toBeVisible();
     await expect.poll(() => draft.customObjects?.[0]?.name).toBe("Sun");
     await page.setViewportSize({ width: 1280, height: 800 });
+    await library.getByRole("button", { name: "Edit Sun" }).click();
+    await expect(editObject).toBeVisible();
     await page.reload();
-    await page.getByRole("tab", { name: "Story Map" }).click();
-    await click(page, "Edit Scene");
-    await scene.getByRole("tab", { name: "Scene map", exact: true }).click();
+    await expect(editObject.getByLabel("Object name")).toHaveValue("Sun");
+    await editObject.getByLabel("Object name").press("Escape");
+    await expect(editObject).toBeHidden();
+    await expect(library).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(library).toBeHidden();
+    await expect(
+      scene.getByRole("tab", { name: "Scene map", exact: true }),
+    ).toHaveAttribute("aria-selected", "true");
     await expect(hiddenMarker.locator("path")).toBeVisible();
     await grid.press("Enter");
     await inspector

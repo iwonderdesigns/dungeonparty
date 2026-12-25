@@ -266,7 +266,7 @@ export function SceneMap({
   const { shortcuts, remember } = useRecentObjects(objectLibrary);
   const [palette, setPalette] = useState<
     "Landscape" | "Structures" | "Objects"
-  >("Landscape");
+  >(objectLibrary?.library ? "Objects" : "Landscape");
   const building = palette === "Structures";
   const layer = building ? "build" : "ground";
   const initial =
@@ -295,7 +295,10 @@ export function SceneMap({
     [full, setFull] = useState(false),
     [error, setError] = useState(""),
     [move, setMove] = useState(false);
-  const [libraryOpen, setLibraryOpen] = useState(false);
+  const libraryOpen = !!objectLibrary?.library;
+  function setLibraryOpen(open: boolean) {
+    if (open !== libraryOpen) objectLibrary?.navigate(open ? {} : undefined);
+  }
   const [trail, setTrail] = useState<Cell[]>([]);
   const { scroll, zoom, setZoom, space } = useMapNavigation();
   useEffect(() => {

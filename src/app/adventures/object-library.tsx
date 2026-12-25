@@ -4,7 +4,7 @@ import { QuestionIcon } from "@phosphor-icons/react/dist/csr/Question";
 import { PencilSimpleIcon } from "@phosphor-icons/react/dist/csr/PencilSimple";
 import { ModalLayout } from "../modal-layout";
 import { IconButton } from "../icon-button";
-import { showDialog } from "./entry";
+import { showDialog, escapeDialog } from "./entry";
 import { ImageControls, useImageUpload } from "./image-field";
 import type { BackgroundRequest } from "./use-story-background";
 import { SpriteArt } from "../map-art";
@@ -32,6 +32,8 @@ type Sprite = (typeof sprites)[number];
 
 export type ObjectLibraryData = {
   adventureId: string;
+  library?: { editing?: string };
+  navigate: (library?: { editing?: string }) => void;
   artwork: BackgroundRequest;
   objects: CustomObject[];
   save: (objects: CustomObject[]) => void;
@@ -166,6 +168,7 @@ function CustomObjectDialog({
       ref={showDialog}
       className="entry-editor"
       aria-labelledby={title}
+      onKeyDown={escapeDialog(close)}
       onCancel={close}
     >
       <form
@@ -300,13 +303,21 @@ export function ObjectLibrary({
   const title = useId();
   const descriptionId = useId();
   const launcher = useRef<HTMLButtonElement>(null);
-  const [editing, edit] = useState<CustomObject | "new">();
+  const selected = data.library?.editing;
+  const editing =
+    selected === "new" ? "new" : objects.find((o) => o.id === selected);
+  function edit(item?: CustomObject | "new") {
+    data.navigate({ editing: item === "new" ? item : item?.id });
+  }
   return (
     <dialog
       ref={showDialog}
       className="object-library"
       aria-labelledby={title}
-      onKeyDown={(event) => event.stopPropagation()}
+      onKeyDown={(event) => {
+        event.stopPropagation();
+        escapeDialog(close)(event);
+      }}
       onCancel={(event) => {
         if (event.target === event.currentTarget) close();
       }}

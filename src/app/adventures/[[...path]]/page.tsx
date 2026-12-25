@@ -4,18 +4,31 @@ import { issuer } from "../../../mcp/oauth";
 import Workshop from "../workshop";
 export default async function Page({
   params,
+  searchParams,
 }: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
   params: Promise<{ path?: string[] }>;
 }) {
   const workshop = await workshopOrigin();
   if (!workshop) notFound();
   const { path = [] } = await params;
-  if (workshop.alias)
-    redirect(
+  if (workshop.alias) {
+    const url = new URL(
       [workshop.origin, "adventures", ...path.map(encodeURIComponent)].join(
         "/",
       ),
     );
+    if (path[1] === "edit") {
+      for (const [key, value] of Object.entries(await searchParams)) {
+        if (
+          (key === "tab" || /^modal[1-4]$/.test(key)) &&
+          typeof value === "string"
+        )
+          url.searchParams.set(key, value);
+      }
+    }
+    redirect(url.href);
+  }
   return (
     <Workshop
       agents={!!issuer(new URL(workshop.origin).host)}

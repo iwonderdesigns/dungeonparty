@@ -226,7 +226,11 @@ export default function Workshop({
                   location.replace(
                     location.pathname === "/login"
                       ? "/adventures"
-                      : location.pathname,
+                      : location.pathname +
+                          (mode === "edit" &&
+                          !location.search.includes("reset=1")
+                            ? location.search
+                            : ""),
                   );
                 });
               }}

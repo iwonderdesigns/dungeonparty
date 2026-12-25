@@ -4,8 +4,33 @@ import { PencilSimpleIcon } from "@phosphor-icons/react/dist/csr/PencilSimple";
 
 export function showDialog(dialog: HTMLDialogElement | null) {
   if (!dialog) return;
-  dialog.showModal();
+  // On a deep link React attaches nested refs before their parents.
+  const parents: HTMLDialogElement[] = [];
+  for (
+    let parent = dialog.parentElement?.closest("dialog");
+    parent && !parent.open;
+    parent = parent.parentElement?.closest("dialog")
+  )
+    parents.unshift(parent);
+  for (const parent of parents) parent.showModal();
+  if (!dialog.open) dialog.showModal();
   return () => dialog.close();
+}
+
+// Browsers can group dialogs opened without separate user gestures.
+// Handle Escape on the focused layer before native dismissal closes the group.
+export function escapeDialog(close: () => void) {
+  return (event: React.KeyboardEvent<HTMLDialogElement>) => {
+    if (
+      event.key === "Escape" &&
+      !event.defaultPrevented &&
+      event.target instanceof Element &&
+      event.target.closest(":modal") === event.currentTarget
+    ) {
+      event.preventDefault();
+      close();
+    }
+  };
 }
 
 export function EntryCard({
@@ -62,17 +87,7 @@ export function EntryDialog({
       ref={showDialog}
       className="entry-editor"
       aria-labelledby={id}
-      onKeyDown={(event) => {
-        if (
-          event.key === "Escape" &&
-          !event.defaultPrevented &&
-          event.target instanceof Element &&
-          event.target.closest(":modal") === event.currentTarget
-        ) {
-          event.preventDefault();
-          close();
-        }
-      }}
+      onKeyDown={escapeDialog(close)}
       onCancel={(event) => {
         if (event.target === event.currentTarget) close();
       }}

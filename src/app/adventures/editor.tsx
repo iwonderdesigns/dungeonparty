@@ -1,5 +1,5 @@
 "use client";
-import { showDialog, EntryCard, EntryDialog } from "./entry";
+import { escapeDialog, showDialog, EntryCard, EntryDialog } from "./entry";
 import { GiftIcon } from "@phosphor-icons/react/dist/csr/Gift";
 import { MapPinIcon } from "@phosphor-icons/react/dist/csr/MapPin";
 import { showHint } from "../hint";
@@ -42,6 +42,7 @@ import { useRouter } from "next/navigation";
 import {
   useId,
   useImperativeHandle,
+  useSyncExternalStore,
   useState,
   useEffect,
   useRef,
@@ -59,6 +60,14 @@ import {
   type SceneDraft,
 } from "../../contracts/adventure";
 import type { Api } from "./workshop";
+import {
+  adventureTabs,
+  editorView,
+  editorURL,
+  type EditorView,
+  type ThingEditor,
+} from "./editor-location";
+
 type ActionImageSlot = "beforeImage" | "successImage" | "failureImage";
 type MapSlot = { piece: string; kind: "inspect" | "collect" };
 type PhotoTarget =
@@ -71,8 +80,16 @@ type PhotoTarget =
       map?: MapSlot;
       slot: ActionImageSlot;
     };
-const adventureTabs = ["Overview", "Story Map", "Items & Facts"] as const;
-
+// Next applies search param changes in a transition. Read the URL synchronously
+// so closing a dialog restores focus in the same commit as its save.
+function subscribeLocation(update: () => void) {
+  window.addEventListener("popstate", update);
+  window.addEventListener("editorchange", update);
+  return () => {
+    window.removeEventListener("popstate", update);
+    window.removeEventListener("editorchange", update);
+  };
+}
 export type EditorHandle = { leave: (action: () => void) => void };
 export default function Editor({
   ref,
@@ -94,22 +111,49 @@ export default function Editor({
   const adventureGroup = useId(),
     sceneGroup = useId();
   const [selected, select] = useState<string>();
-  const [editing, edit] = useState<string>();
-  const [reference, setReference] = useState<{
-    sceneId: string;
-    target: ReferenceTarget;
-    itemId: string;
-  }>();
-  const [mapping, setMapping] = useState(false);
   const router = useRouter();
   const [doc, D] = useState(() => withObjectLibrary(draft)),
     [saved, S] = useState(doc),
     [busy, B] = useState(false),
     [error, E] = useState(""),
     [msg, M] = useState(""),
-    [activeTab, chooseTab] =
-      useState<(typeof adventureTabs)[number]>("Overview"),
     [dm, G] = useState(false);
+  const search = useSyncExternalStore(
+    subscribeLocation,
+    () => location.search,
+    () => "",
+  );
+  const view = editorView(new URLSearchParams(search), doc);
+  const { tab: activeTab, thing, scene, detail, linkedItem } = view;
+  const mapping = !!scene?.map;
+  const sceneId = scene?.id ?? detail?.sceneId;
+  const reference =
+    thing?.id && sceneId ? { itemId: thing.id, sceneId } : undefined;
+  function navigate(next: EditorView, replace = false) {
+    const url = editorURL(new URL(location.href), next);
+    if (url.href === location.href) return;
+    if (replace) history.replaceState(null, "", url);
+    else history.pushState(null, "", url);
+    window.dispatchEvent(new Event("editorchange"));
+  }
+  function chooseTab(tab: EditorView["tab"]) {
+    navigate({ tab });
+  }
+  function openReference(sceneId: string, target: ReferenceTarget) {
+    if (target.kind === "scene" || target.kind === "piece")
+      navigate({
+        ...view,
+        scene: {
+          id: sceneId,
+          map: target.kind === "piece",
+          piece: target.kind === "piece" ? target.piece : undefined,
+        },
+      });
+    else navigate({ ...view, detail: { sceneId, target } });
+  }
+  function closeDetail() {
+    navigate({ ...view, detail: undefined, linkedItem: undefined }, true);
+  }
   const [previewId, setPreviewId] = useState("");
   const rev = useRef(revision),
     undo = useRef<Draft[]>([]),
@@ -541,18 +585,15 @@ export default function Editor({
       </article>
     );
   }
-  const target = reference?.target;
-  const i = d.scenes.findIndex((s) => s.id === (reference?.sceneId ?? editing)),
+  const i = d.scenes.findIndex((s) => s.id === sceneId),
     s = d.scenes[i];
+  const linked = d.things.find((t) => t.id === linkedItem);
   function closeScene() {
-    setReference(undefined);
-    edit(undefined);
+    navigate({ tab: activeTab, thing }, true);
   }
   function openScene(id: string) {
-    chooseTab("Story Map");
     select(id);
-    setMapping(false);
-    edit(id);
+    navigate({ tab: "Story Map", scene: { id } });
   }
   function duplicateScene() {
     const next = {
@@ -635,13 +676,21 @@ export default function Editor({
           current={current}
           status={saveStatus}
           feedback={feedback}
-          close={closeScene}
+          close={closeDetail}
           uploading={photos.pending?.target.kind === "action"}
           commit={commit}
           remove={() => {
             entries.splice(target.index, 1);
             commit();
-            closeScene();
+            closeDetail();
+            if (view.scene)
+              requestAnimationFrame(() =>
+                document
+                  .querySelector<HTMLButtonElement>(
+                    `[data-add-entry="${target.kind}"]`,
+                  )
+                  ?.focus(),
+              );
           }}
         >
           {"ability" in current
@@ -656,7 +705,7 @@ export default function Editor({
       return (
         <MapInteractions
           piece={piece}
-          direct={{ kind: target.kind, close: closeScene }}
+          direct={{ kind: target.kind, close: closeDetail }}
           commit={(kind, action) => {
             piece[kind] = action;
             commit();
@@ -827,10 +876,11 @@ export default function Editor({
             <ThingLibrary
               draft={d}
               request={background}
-              openReference={(itemId, sceneId, target) => {
-                setMapping(target.kind === "piece");
-                setReference({ itemId, sceneId, target });
-              }}
+              editor={thing}
+              setEditor={(editor) =>
+                navigate({ tab: activeTab, thing: editor }, !editor)
+              }
+              openReference={openReference}
               save={(item, fields, entry) => {
                 if (entry) patch(entry, fields);
                 else addThing(item, fields);
@@ -856,7 +906,7 @@ export default function Editor({
               }}
               undo={() => travel(undo.current, redo.current)}
               redo={() => travel(redo.current, undo.current)}
-              selected={selected ?? d.entry}
+              selected={scene?.id ?? selected ?? d.entry}
               select={select}
               draft={d}
               reached={reached}
@@ -892,12 +942,12 @@ export default function Editor({
         </section>
         {activeTab === "Overview" && preview}
       </TabPanel>
-      {s && target && referenceEditor(s, target)}
-      {s && (!target || target.kind === "scene" || target.kind === "piece") && (
+      {s && scene && (
         <dialog
           ref={showDialog}
           className="scene-editor"
           aria-label="Edit Scene"
+          onKeyDown={escapeDialog(closeScene)}
           onCancel={(event) => {
             if (event.target === event.currentTarget) closeScene();
           }}
@@ -911,7 +961,15 @@ export default function Editor({
                   label="Scene"
                   tabs={["Scene details", "Scene map"]}
                   tab={mapping ? "Scene map" : "Scene details"}
-                  onSelect={(name) => setMapping(name === "Scene map")}
+                  onSelect={(name) =>
+                    navigate(
+                      {
+                        ...view,
+                        scene: { id: s.id, map: name === "Scene map" },
+                      },
+                      true,
+                    )
+                  }
                 />
                 <span className="save-status" role="status">
                   {saveStatus}
@@ -985,11 +1043,16 @@ export default function Editor({
                 <TabPanel group={sceneGroup} name="Scene map" hidden={!mapping}>
                   {mapping && (
                     <SceneMap
-                      initialPiece={
-                        target?.kind === "piece" ? target.piece : undefined
-                      }
+                      initialPiece={scene.piece}
                       objectLibrary={{
                         adventureId: id,
+                        library: view.library,
+                        navigate: (library) =>
+                          navigate(
+                            { ...view, library },
+                            !library ||
+                              (!!view.library?.editing && !library.editing),
+                          ),
                         artwork: background,
                         objects: d.customObjects ?? [],
                         save: (objects) => {
@@ -1041,10 +1104,12 @@ export default function Editor({
                                 onEdit={
                                   reference && reference.itemId === link?.item
                                     ? undefined
-                                    : (item, fields) => {
-                                        patch(item, fields);
-                                        commit();
-                                      }
+                                    : (item) =>
+                                        navigate({
+                                          ...view,
+                                          scene: { ...scene, piece: piece.id },
+                                          linkedItem: item.id,
+                                        })
                                 }
                                 onCreate={(_, fields) =>
                                   selectItem(addThing(true, fields))
@@ -1112,6 +1177,9 @@ export default function Editor({
                             </div>
                             {!s.ending && (
                               <MapInteractions
+                                open={(kind) =>
+                                  openReference(s.id, { kind, piece: piece.id })
+                                }
                                 key={piece.id}
                                 piece={piece}
                                 commit={(kind, action) => {
@@ -1165,28 +1233,25 @@ export default function Editor({
                       {!s.ending && (
                         <>
                           <SceneCards
+                            open={(index) =>
+                              openReference(s.id, { kind: "action", index })
+                            }
                             kind="action"
-                            uploading={photos.pending?.target.kind === "action"}
                             entries={s.actions}
                             create={blankAction}
                             draft={d}
                             commit={commit}
-                            status={saveStatus}
-                            feedback={feedback}
-                          >
-                            {(a) => actionFields(s, a)}
-                          </SceneCards>
+                          />
                           <SceneCards
+                            open={(index) =>
+                              openReference(s.id, { kind: "route", index })
+                            }
                             kind="route"
                             entries={s.exits}
                             create={() => ({ label: "", to: "", when: "" })}
                             draft={d}
                             commit={commit}
-                            status={saveStatus}
-                            feedback={feedback}
-                          >
-                            {routeFields}
-                          </SceneCards>
+                          />
                         </>
                       )}
                     </>
@@ -1196,6 +1261,23 @@ export default function Editor({
             </div>
           </ModalLayout>
         </dialog>
+      )}
+      {s && detail && referenceEditor(s, detail.target)}
+      {linked && (
+        <ThingDialog
+          key={linked.id}
+          request={background}
+          things={d.things}
+          item
+          entry={linked}
+          submitLabel="Save changes"
+          cancel={closeDetail}
+          save={(fields) => {
+            patch(linked, fields);
+            commit();
+            closeDetail();
+          }}
+        />
       )}
     </ImageSource>
   );
@@ -1245,10 +1327,10 @@ function ThingPicker({
   itemsOnly?: boolean;
   things: Draft["things"];
   onSelect: (id: string) => void;
-  onEdit?: (item: Draft["things"][number], fields: ThingFields) => void;
+  onEdit?: (item: Thing) => void;
   onCreate: (item: boolean, fields: ThingFields) => void;
 }) {
-  const [kind, setKind] = useState<"item" | "fact" | "edit">();
+  const [kind, setKind] = useState<"item" | "fact">();
   const linked = onEdit && things.find((t) => t.item && t.id === value);
   const full = things.length >= maxThings;
   return (
@@ -1257,7 +1339,7 @@ function ThingPicker({
         <button
           className="edit-linked-item"
           type="button"
-          onClick={() => setKind("edit")}
+          onClick={() => onEdit?.(linked)}
         >
           <PencilSimpleIcon aria-hidden="true" /> Edit item
         </button>
@@ -1290,17 +1372,15 @@ function ThingPicker({
           </optgroup>
         </Dropdown>
       </label>
-      {kind && (kind !== "edit" || linked) && (
+      {kind && (
         <ThingDialog
           request={request}
           things={things}
           item={kind !== "fact"}
-          entry={kind === "edit" ? linked : undefined}
-          submitLabel={kind === "edit" ? "Save changes" : "Add and select"}
+          submitLabel="Add and select"
           cancel={() => setKind(undefined)}
           save={(fields) => {
-            if (kind === "edit" && linked) onEdit?.(linked, fields);
-            else onCreate(kind === "item", fields);
+            onCreate(kind === "item", fields);
             setKind(undefined);
           }}
         />
@@ -1401,6 +1481,8 @@ function UsageSummary({ uses = [] }: { uses?: ThingUse[] }) {
 }
 
 function ThingLibrary({
+  editor,
+  setEditor,
   openReference,
   draft,
   request,
@@ -1411,7 +1493,9 @@ function ThingLibrary({
 }: {
   draft: Draft;
   request: BackgroundRequest;
-  openReference: (itemId: string, ...args: Parameters<OpenReference>) => void;
+  openReference: OpenReference;
+  editor?: ThingEditor;
+  setEditor: (editor?: ThingEditor) => void;
   save: (item: boolean, fields: ThingFields, entry?: Thing) => void;
   remove: (entry: Thing) => void;
   undo: () => void;
@@ -1419,7 +1503,7 @@ function ThingLibrary({
 }) {
   const [filter, setFilter] = useState("All");
   const [search, setSearch] = useState("");
-  const [editor, setEditor] = useState<{ item: boolean; id?: string }>();
+
   const { things } = draft;
   const entry = things.find((t) => t.id === editor?.id);
   const query = search.trim().toLowerCase();
@@ -1511,6 +1595,7 @@ function ThingLibrary({
       )}
       {editor && (!editor.id || entry) && (
         <ThingDialog
+          key={editor.id ?? String(editor.item)}
           item={editor.item}
           entry={entry}
           request={request}
@@ -1520,11 +1605,7 @@ function ThingLibrary({
           }
           cancel={() => setEditor(undefined)}
           uses={entry && usage.get(entry.id)}
-          openReference={
-            entry
-              ? (scene, target) => openReference(entry.id, scene, target)
-              : undefined
-          }
+          openReference={entry ? openReference : undefined}
           remove={
             entry
               ? () => {
@@ -1646,6 +1727,7 @@ function ThingDialog({
       }
       aria-label={title}
       ref={showDialog}
+      onKeyDown={escapeDialog(cancel)}
       onCancel={cancel}
     >
       <form
@@ -1737,42 +1819,30 @@ type SceneRoute = SceneDraft["exits"][number];
 
 function SceneCards<T extends SceneAction | SceneRoute>({
   kind,
-  uploading,
+  open,
   entries,
   create,
   draft,
   commit,
-  status,
-  feedback,
-  children,
 }: {
   kind: "action" | "route";
-  uploading?: boolean;
+  open: (index: number) => void;
   entries: T[];
   create: () => T;
   draft: Draft;
   commit: () => void;
-  status: string;
-  feedback: ReactNode;
-  children: (entry: T) => ReactNode;
 }) {
-  const [index, setIndex] = useState<number>();
-  const current = index === undefined ? undefined : entries[index];
   const names = new Map(draft.things.map((t) => [t.id, t.name || "Unnamed"]));
-  const add = useRef<HTMLButtonElement>(null);
-  function close() {
-    setIndex(undefined);
-  }
   return (
     <>
       <div className="entry-heading">
         <h2>{kind === "action" ? "Actions" : "Routes"}</h2>
         <button
-          ref={add}
+          data-add-entry={kind}
           disabled={entries.length >= (kind === "action" ? 50 : 100)}
           aria-haspopup="dialog"
           onClick={() => {
-            setIndex(entries.length);
+            open(entries.length);
             entries.push(create());
             commit();
           }}
@@ -1784,7 +1854,7 @@ function SceneCards<T extends SceneAction | SceneRoute>({
         {entries.map((a, i) => (
           <EntryCard
             key={i}
-            onClick={() => setIndex(i)}
+            onClick={() => open(i)}
             symbol={
               "to" in a ? <RouteGlyph /> : <ActionGlyph glyph={a.glyph} />
             }
@@ -1824,24 +1894,6 @@ function SceneCards<T extends SceneAction | SceneRoute>({
           </EntryCard>
         ))}
       </div>
-      {current && index !== undefined && (
-        <SceneEntry
-          current={current}
-          feedback={feedback}
-          status={status}
-          uploading={uploading}
-          close={close}
-          commit={commit}
-          remove={() => {
-            entries.splice(index, 1);
-            commit();
-            close();
-            requestAnimationFrame(() => add.current?.focus());
-          }}
-        >
-          {children(current)}
-        </SceneEntry>
-      )}
     </>
   );
 }

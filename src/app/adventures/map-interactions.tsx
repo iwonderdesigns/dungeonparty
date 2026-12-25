@@ -1,5 +1,5 @@
 import { EntryCard, EntryDialog } from "./entry";
-import { useState, type ReactNode } from "react";
+import { type ReactNode } from "react";
 import { ActionGlyph } from "../action-glyph";
 import { blankAction } from "../../contracts/adventure";
 import type { Glyph } from "../../contracts/maps";
@@ -10,6 +10,7 @@ type Kind = "inspect" | "collect";
 export function MapInteractions({
   piece,
   direct,
+  open,
   commit,
   status,
   feedback,
@@ -17,6 +18,7 @@ export function MapInteractions({
   fields,
 }: {
   piece: Glyph;
+  open?: (kind: Kind) => void;
   direct?: { kind: Kind; close: () => void };
   commit: (kind: Kind, value?: Interaction) => void;
   status: string;
@@ -24,10 +26,9 @@ export function MapInteractions({
   uploading: boolean;
   fields: (action: Interaction, kind: Kind) => ReactNode;
 }) {
-  const [selected, edit] = useState<Kind>();
-  const editing = direct?.kind ?? selected;
+  const editing = direct?.kind;
   const action = editing && piece[editing];
-  const close = direct?.close ?? (() => edit(undefined));
+
   function card(kind: Kind, title: string) {
     const entry = piece[kind];
     return (
@@ -44,7 +45,7 @@ export function MapInteractions({
                 (kind === "inspect" ? "Inspect " : "Collect ") + piece.name,
             });
           }
-          edit(kind);
+          open?.(kind);
         }}
       >
         {entry ? (
@@ -78,14 +79,14 @@ export function MapInteractions({
         <EntryDialog
           kind={editing === "inspect" ? "inspection" : "collection action"}
           status={status}
-          close={close}
+          close={direct.close}
           disabled={
             uploading || (editing === "inspect" && !!piece.collect?.inspection)
           }
           remove={() => {
             if (editing === "inspect" && piece.collect?.inspection) return;
             commit(editing);
-            close();
+            direct.close();
           }}
         >
           {feedback}
