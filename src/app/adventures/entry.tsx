@@ -11,11 +11,13 @@ export function showDialog(dialog: HTMLDialogElement | null) {
 export function EntryCard({
   symbol,
   title,
+  footer,
   children,
   onClick,
 }: {
   symbol: ReactNode;
   title: string;
+  footer?: ReactNode;
   children: ReactNode;
   onClick: () => void;
 }) {
@@ -32,6 +34,7 @@ export function EntryCard({
         {children}
       </span>
       <PencilSimpleIcon aria-hidden="true" size={18} />
+      {footer && <span className="entry-footer">{footer}</span>}
     </button>
   );
 }

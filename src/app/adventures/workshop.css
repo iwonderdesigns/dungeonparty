@@ -70,7 +70,7 @@
 }
 .scene-tools .room-tabs { margin: 0; }
 .scene-tools .room-tabs button { padding-inline: 12px; }
-.desk.mapping > section { grid-column: 1 / -1; }
+.scene-editor .desk > section { grid-column: 1 / -1; }
 .desk > * { min-width: 0; box-sizing: border-box; }
 .desk small {
   margin: 16px 0 8px;
@@ -661,7 +661,6 @@ body:has(.scene-editor:modal) { overflow: hidden; }
 .scene-editor .scene-tools { padding: 8px 0; }
 .scene-editor .scene-tools .save-status { margin-left: auto; }
 .scene-tools strong { color: #ffcf79; font: bold 22px Georgia; }
-.scene-editor .desk > aside { top: 0; max-height: calc(94dvh - 166px); }
 .scene-editor .desk.mapping > section { padding: 6px; }
 .scene-preview :is(h2, .rich-text, ul) {
   display: -webkit-box;
@@ -1023,3 +1022,93 @@ body:has(.scene-editor:modal) { overflow: hidden; }
 
 .work .save-status {font:15px/1.4 system-ui;color:var(--mint)}
 .work .custom-object button[type=submit] {line-height:1.5}
+
+.desk > section:has(.thing-cards) { grid-column: 1 / -1; }
+.thing-heading, .thing-tools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.thing-heading h1 { margin: 0 auto 0 0; }
+.thing-tools { align-items: end; margin-bottom: 20px; }
+.work .thing-tools > .form-field { flex: 1 1 240px; min-width: 0; margin: 0; }
+.work .thing-tools > label { flex: 0 1 130px; margin: 0; }
+.work .thing-tools span.editor-dropdown > select,
+.work :is(.thing-heading, .thing-tools) button { min-height: 44px; margin: 0; }
+.thing-cards { grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); }
+.thing-cards .item-art { margin: 0; image-rendering: pixelated; border-radius: inherit; }
+.thing-description {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+@media (max-width: 540px) {
+  .desk > section:has(.thing-cards) { padding: 14px; }
+  .work .thing-tools > :is(label, .form-field) { flex-basis: 100%; }
+  .thing-tools button { flex: 1; padding-inline: 8px; }
+  .work .thing-cards .entry-card { padding: 14px; gap: 8px; }
+}
+.entry-footer { grid-column: 1 / -1; font: 14px/1.4 system-ui; overflow-wrap: anywhere; }
+.thing-cards .entry-card { align-content: start; }
+.thing-usage {
+  display: grid;
+  gap: 5px;
+  border-top: 1px solid #46415e;
+  padding-top: 7px;
+}
+.thing-scene { display: grid; gap: 3px; }
+.thing-cards .thing-use { display: flex; align-items: start; gap: 6px; }
+.usage-icon { display: inline-flex; align-items: center; min-height: 20px; color: var(--mint); }
+.usage-icon svg { flex: none; }
+.usage-label { display: none; }
+.entry-card:focus-visible .usage-label { display: inline; margin-left: 5px; }
+.entry-card:focus-visible .thing-use { flex-wrap: wrap; }
+.thing-cards .thing-use > span:last-child {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+.thing-usage b { color: var(--gold); }
+.thing-dialog.edit-item { width: min(640px, 94vw); }
+.thing-dialog.with-references { width: min(1000px, 94vw); }
+.thing-fields { min-width: 0; }
+.thing-references {
+  min-width: 0;
+  padding: 16px;
+  background: #19182c;
+  border: 1px solid #665779;
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+  font: 15px/1.45 system-ui;
+}
+.thing-references h3 { color: var(--gold); font: bold 22px Georgia; }
+.thing-references p, .thing-fields .map-hint { font: 14px/1.45 system-ui; margin: 8px 0; }
+.reference-scene { border-top: 1px solid #46415e; margin-top: 14px; padding-top: 12px; }
+.reference-scene h4 { font-weight: 600; }
+.reference-scene li { margin-top: 12px; color: #cfcadd; }
+.reference-scene li > span { display: block; font-size: 14px; }
+.work .reference-scene button {
+  margin: 0;
+  padding: 2px 0;
+  border: none;
+  color: var(--mint);
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.work .reference-scene button:hover { background: transparent; color: var(--ink); }
+@media (min-width: 760px) {
+  .with-references > form > .modal-layout > .modal-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1.6fr) minmax(250px, 1fr);
+    gap: 24px;
+    align-items: start;
+    padding-block: 20px;
+  }
+  .thing-fields > .form-field:first-child { margin-top: 0; }
+}

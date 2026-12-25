@@ -882,8 +882,34 @@ test("workshop publishes once, restores and revokes staff access", async ({
       .click();
     await editor.getByRole("tab", { name: "Items & Facts" }).click();
     await expect(
-      editor.getByRole("img", { name: "Signal flag" }),
+      editor
+        .getByRole("button", { name: /Signal flag/ })
+        .locator("img.item-art"),
     ).toBeVisible();
+    await expect(
+      editor.getByRole("button", { name: /Signal flag/ }),
+    ).toContainText("Scene · The lighthouse");
+    const flagCard = editor.getByRole("button", { name: /Signal flag/ });
+    await expect(flagCard).toContainText("Search the stairs");
+    await flagCard.getByRole("img", { name: "Given on success" }).hover();
+    await expect(
+      editor.getByRole("tooltip", { name: "Given on success" }),
+    ).toBeVisible();
+    await expect(
+      editor.getByRole("button", { name: /Tower unlocked/ }),
+    ).toContainText("Required · Search the stairs");
+    await flagCard.click();
+    const flagEditor = editor.getByRole("dialog", { name: "Edit item" });
+    await flagEditor.getByLabel("Item name").fill("Draft flag");
+    const reference = flagEditor.getByRole("button", {
+      name: "Search the stairs",
+    });
+    await reference.click();
+    await expect(actionEditor).toBeVisible();
+    await editor.keyboard.press("Escape");
+    await expect(reference).toBeFocused();
+    await expect(flagEditor.getByLabel("Item name")).toHaveValue("Draft flag");
+    await flagEditor.getByRole("button", { name: "Cancel" }).click();
     await editor.getByRole("tab", { name: "Story Map" }).click();
     for (let i = 0; i < 6; i++) await click(editor, "Undo");
     await click(editor, "Edit Scene");
@@ -1296,6 +1322,52 @@ test("Workshop guards creation and flushes edits before leaving", async ({
     expect(saves).toBe(2);
     await page.getByRole("link", { name: /Saved before leaving/ }).click();
     await expect(title).toHaveValue("Saved before leaving");
+
+    await expect(page.getByText(/Copy preview/)).toBeVisible();
+    await page.getByRole("tab", { name: "Items & Facts" }).click();
+    await expect(page.getByText(/Copy preview/)).toHaveCount(0);
+    await expect(page.getByText("No items or facts yet.")).toBeVisible();
+    const dialog = page.getByRole("dialog");
+    await click(page, "Add item");
+    await dialog.getByLabel("Item name").fill("Copper lamp");
+    await dialog
+      .getByRole("textbox", { name: "Description", exact: true })
+      .fill("A bright light");
+    await dialog.getByRole("button", { name: "Add item" }).click();
+    await click(page, "Add fact");
+    await dialog.getByLabel("Fact name").fill("Door unlocked");
+    await dialog.getByRole("button", { name: "Add fact" }).click();
+    const filter = page.getByRole("combobox", { name: "Type" });
+    const search = page.getByRole("searchbox");
+    const lamp = page.getByRole("button", { name: /Copper lamp/ });
+    const fact = page.getByRole("button", { name: /Door unlocked/ });
+    await expect(fact).toContainText("Not used yet");
+    await filter.selectOption("Facts");
+    await expect(lamp).toHaveCount(0);
+    await fact.click();
+    await dialog.getByLabel("Fact name").fill("Copper lamp");
+    await expect(
+      dialog.getByRole("button", { name: "Save changes" }),
+    ).toBeDisabled();
+    await page.keyboard.press("Escape");
+    await expect(fact).toBeFocused();
+    await search.fill("LIGHT");
+    await expect(page.getByText(/No matches/)).toBeVisible();
+    await filter.selectOption("Items");
+    await expect(lamp).toBeVisible();
+    await lamp.click();
+    await dialog.getByLabel("Item name").fill("Silver lamp");
+    await dialog.getByRole("button", { name: "Save changes" }).click();
+    await expect(
+      page.getByRole("button", { name: /Silver lamp/ }),
+    ).toBeVisible();
+    await search.clear();
+    await filter.selectOption("All");
+    await fact.click();
+    await dialog.getByRole("button", { name: "Remove fact" }).click();
+    await expect(fact).toHaveCount(0);
+    await click(page, "Undo");
+    await expect(fact).toBeVisible();
 
     const asset = Promise.withResolvers<void>();
     await page.route("**/api/v1/story-background/**", async (route) => {

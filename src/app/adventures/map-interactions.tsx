@@ -9,6 +9,7 @@ import { Dropdown } from "./dropdown";
 type Kind = "inspect" | "collect";
 export function MapInteractions({
   piece,
+  direct,
   commit,
   status,
   feedback,
@@ -16,15 +17,17 @@ export function MapInteractions({
   fields,
 }: {
   piece: Glyph;
+  direct?: { kind: Kind; close: () => void };
   commit: (kind: Kind, value?: Interaction) => void;
   status: string;
   feedback: ReactNode;
   uploading: boolean;
   fields: (action: Interaction, kind: Kind) => ReactNode;
 }) {
-  const [editing, edit] = useState<Kind>();
+  const [selected, edit] = useState<Kind>();
+  const editing = direct?.kind ?? selected;
   const action = editing && piece[editing];
-  const close = () => edit(undefined);
+  const close = direct?.close ?? (() => edit(undefined));
   function card(kind: Kind, title: string) {
     const entry = piece[kind];
     return (
@@ -67,8 +70,9 @@ export function MapInteractions({
   }
   return (
     <div className="object-actions">
-      {card("inspect", "Inspection")}
-      {(piece.link?.mode === "collect" || piece.collect) &&
+      {!direct && card("inspect", "Inspection")}
+      {!direct &&
+        (piece.link?.mode === "collect" || piece.collect) &&
         card("collect", "Collection action")}
       {editing && action && (
         <EntryDialog

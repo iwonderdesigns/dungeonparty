@@ -228,6 +228,7 @@ function PieceHint({
 }
 
 export function SceneMap({
+  initialPiece,
   map,
   objectLibrary,
   editLink,
@@ -239,6 +240,7 @@ export function SceneMap({
   undo,
   redo,
 }: {
+  initialPiece?: string;
   objectLibrary?: ObjectLibraryData;
   editLink?: (piece: Glyph, set: (link: Glyph["link"]) => void) => ReactNode;
   title?: string;
@@ -267,8 +269,10 @@ export function SceneMap({
   >("Landscape");
   const building = palette === "Structures";
   const layer = building ? "build" : "ground";
+  const initial =
+    initialPiece && map.pieces.find((piece) => piece.id === initialPiece);
   const [selectedTool, setTool] = useState("Select"),
-    [selection, setSelection] = useState<string[]>([]),
+    [selection, setSelection] = useState<string[]>(initial ? [initial.id] : []),
     [tiles, setTiles] = useState({ ground: 0, build: 1 }),
     [choice, setBrush] = useState<Brush>("Chest"),
     [seat, setSeat] = useState(-1);
@@ -283,7 +287,9 @@ export function SceneMap({
   const tile = tiles[layer];
   const [overlay, setOverlay] = useState(true);
   const [anchor, setAnchor] = useState<Cell>();
-  const [cursor, setCursor] = useState<Cell>([0, 0]),
+  const [cursor, setCursor] = useState<Cell>(
+      initial ? [initial.x, initial.y] : [0, 0],
+    ),
     [grid, setGrid] = useState(true),
     [coords, setCoords] = useState(false),
     [full, setFull] = useState(false),
@@ -292,6 +298,12 @@ export function SceneMap({
   const [libraryOpen, setLibraryOpen] = useState(false);
   const [trail, setTrail] = useState<Cell[]>([]);
   const { scroll, zoom, setZoom, space } = useMapNavigation();
+  useEffect(() => {
+    if (!initialPiece) return;
+    scroll.current
+      ?.querySelector(`[data-piece="${CSS.escape(initialPiece)}"]`)
+      ?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [initialPiece, scroll]);
   const [panning, setPanning] = useState(false);
   const [ghost, setGhost] = useState<{ id: string; x: number; y: number }>();
   const [boxStart, setBoxStart] = useState<Cell>();

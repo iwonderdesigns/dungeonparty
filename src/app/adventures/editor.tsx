@@ -1,5 +1,17 @@
 "use client";
 import { showDialog, EntryCard, EntryDialog } from "./entry";
+import { GiftIcon } from "@phosphor-icons/react/dist/csr/Gift";
+import { MapPinIcon } from "@phosphor-icons/react/dist/csr/MapPin";
+import { showHint } from "../hint";
+import { FlagIcon } from "@phosphor-icons/react/dist/csr/Flag";
+import { PackageIcon } from "@phosphor-icons/react/dist/csr/Package";
+import type { BackgroundRequest } from "./use-story-background";
+import {
+  thingUsage,
+  type ThingUse,
+  type ReferenceTarget,
+  type OpenReference,
+} from "./thing-usage";
 import { Field } from "../field";
 import { PendingButton, usePendingAction } from "../pending-button";
 import { ModalLayout } from "../modal-layout";
@@ -19,7 +31,7 @@ import { MarkdownField } from "../markdown-field";
 import StoryMap from "./story-map";
 import { Dropdown } from "./dropdown";
 import { TabControl, TabPanel } from "../tab-control";
-import { IconButton } from "../icon-button";
+import { IconButton, useHintDismiss } from "../icon-button";
 import { SealCheckIcon } from "@phosphor-icons/react/dist/csr/SealCheck";
 import { PlayIcon } from "@phosphor-icons/react/dist/csr/Play";
 import { LockKeyIcon } from "@phosphor-icons/react/dist/csr/LockKey";
@@ -49,17 +61,9 @@ import {
 import type { Api } from "./workshop";
 type ActionImageSlot = "beforeImage" | "successImage" | "failureImage";
 type MapSlot = { piece: string; kind: "inspect" | "collect" };
-function usesThing(a: SceneAction | undefined, id: string) {
-  return (
-    !!a &&
-    [a.when, a.effect, a.loss, a.onSuccess?.spend, a.onFailure?.spend].includes(
-      id,
-    )
-  );
-}
 type PhotoTarget =
   | { kind: "piece"; id: string; piece: string }
-  | { kind: "scenes" | "things"; id: string }
+  | { kind: "scenes"; id: string }
   | {
       kind: "action";
       id: string;
@@ -91,6 +95,11 @@ export default function Editor({
     sceneGroup = useId();
   const [selected, select] = useState<string>();
   const [editing, edit] = useState<string>();
+  const [reference, setReference] = useState<{
+    sceneId: string;
+    target: ReferenceTarget;
+    itemId: string;
+  }>();
   const [mapping, setMapping] = useState(false);
   const router = useRouter();
   const [doc, D] = useState(() => withObjectLibrary(draft)),
@@ -101,6 +110,7 @@ export default function Editor({
     [activeTab, chooseTab] =
       useState<(typeof adventureTabs)[number]>("Overview"),
     [dm, G] = useState(false);
+  const [previewId, setPreviewId] = useState("");
   const rev = useRef(revision),
     undo = useRef<Draft[]>([]),
     redo = useRef<Draft[]>([]);
@@ -194,7 +204,20 @@ export default function Editor({
     M("");
   }
   function travel(from: Draft[], to: Draft[]) {
-    const next = from.pop();
+    // A map opened above an unsaved item shares the adventure undo history.
+    const next = from.at(-1);
+    if (
+      next &&
+      reference &&
+      (!next.things.some((thing) => thing.id === reference.itemId) ||
+        !next.scenes.some((scene) => scene.id === reference.sceneId))
+    ) {
+      M(
+        "Close the scene and item editors to undo changes that remove either one.",
+      );
+      return;
+    }
+    from.pop();
     if (next) {
       // Undo can change which action occupies the upload's target index.
       if (photos.pending?.target.kind === "action") photos.clear();
@@ -221,7 +244,7 @@ export default function Editor({
     return <Field label={label} {...props} />;
   }
   const scenes = d.scenes.map((s) => [s.id, s.name || "Unnamed scene"]);
-  function addThing(item: boolean, fields: ThingFields = { name: "" }) {
+  function addThing(item: boolean, fields: ThingFields) {
     const id = "t" + crypto.randomUUID();
     d.things.push({ id, item, ...fields });
     return id;
@@ -269,25 +292,6 @@ export default function Editor({
           ))}
         </Dropdown>
       </label>
-    );
-  }
-  function imageField(
-    kind: "scenes" | "things",
-    entry: { id: string; name: string; image?: string },
-  ) {
-    const label = kind === "scenes" ? "Scene image" : "Item image";
-    return (
-      <ImageField
-        label={label}
-        asset={entry.image}
-        alt={entry.name || label}
-        disabled={!!photos.pending}
-        upload={(file) => photos.start(file, { kind, id: entry.id })}
-        remove={() => {
-          delete entry.image;
-          commit();
-        }}
-      />
     );
   }
   function actionImages(scene: SceneDraft, action: SceneAction, map?: MapSlot) {
@@ -537,8 +541,13 @@ export default function Editor({
       </article>
     );
   }
-  const i = d.scenes.findIndex((s) => s.id === editing),
+  const target = reference?.target;
+  const i = d.scenes.findIndex((s) => s.id === (reference?.sceneId ?? editing)),
     s = d.scenes[i];
+  function closeScene() {
+    setReference(undefined);
+    edit(undefined);
+  }
   function openScene(id: string) {
     chooseTab("Story Map");
     select(id);
@@ -555,7 +564,7 @@ export default function Editor({
     d.scenes.splice(i + 1, 0, next);
     commit();
     select(next.id);
-    edit(undefined);
+    closeScene();
   }
   async function check(to?: string) {
     try {
@@ -617,22 +626,87 @@ export default function Editor({
       {msg && <p role="status">{msg}</p>}
     </>
   );
+  function referenceEditor(scene: SceneDraft, target: ReferenceTarget) {
+    if (target.kind === "action" || target.kind === "route") {
+      const entries = target.kind === "action" ? scene.actions : scene.exits;
+      const current = entries[target.index];
+      return (
+        <SceneEntry
+          current={current}
+          status={saveStatus}
+          feedback={feedback}
+          close={closeScene}
+          uploading={photos.pending?.target.kind === "action"}
+          commit={commit}
+          remove={() => {
+            entries.splice(target.index, 1);
+            commit();
+            closeScene();
+          }}
+        >
+          {"ability" in current
+            ? actionFields(scene, current)
+            : routeFields(current)}
+        </SceneEntry>
+      );
+    }
+    if (target.kind === "inspect" || target.kind === "collect") {
+      const piece = scene.sceneMap?.pieces.find((p) => p.id === target.piece);
+      if (!piece) return null;
+      return (
+        <MapInteractions
+          piece={piece}
+          direct={{ kind: target.kind, close: closeScene }}
+          commit={(kind, action) => {
+            piece[kind] = action;
+            commit();
+          }}
+          status={saveStatus}
+          feedback={feedback}
+          uploading={!!photos.pending}
+          fields={(a, kind) =>
+            actionFields(scene, a, { piece: piece.id, kind })
+          }
+        />
+      );
+    }
+    return null;
+  }
+  const previewScene = d.scenes.find((scene) => scene.id === previewId);
   const preview = (
     <aside>
       <small className="eyebrow">Copy preview · all choices</small>
+      <label>
+        Preview scene
+        <Dropdown
+          value={previewScene?.id ?? ""}
+          onChange={(event) => setPreviewId(event.target.value)}
+        >
+          <option value="">Introduction</option>
+          {scenes.map(([id, name]) => (
+            <option key={id} value={id}>
+              {name}
+            </option>
+          ))}
+        </Dropdown>
+      </label>
       <button aria-current={!dm} onClick={() => G(false)}>
         Player
       </button>
       <button aria-current={dm} onClick={() => G(true)}>
         GM
       </button>
-      <h2>{s?.name || d.title}</h2>
-      {s?.image && (
-        <AdventureImage asset={s.image} alt={s.name} className="scene-art" />
+      <h2>{previewScene?.name || d.title}</h2>
+      {previewScene?.image && (
+        <AdventureImage
+          asset={previewScene.image}
+          alt={previewScene.name}
+          className="scene-art"
+        />
       )}
-      <RichText story>{narration(d, s)}</RichText>
-      <RichText>{s?.goal}</RichText>
-      {s?.actions.map((a, n) => (
+      <RichText story>{narration(d, previewScene)}</RichText>
+      <RichText>{previewScene?.goal}</RichText>
+      {previewScene?.actions.map((a, n) => (
         <div key={n}>
           <p>
             <ActionGlyph glyph={a.glyph} /> {a.label}
@@ -669,9 +743,9 @@ export default function Editor({
         <>
           <small className="eyebrow">Private notes</small>
           <RichText>{d.background}</RichText>
-          <RichText>{s?.secret}</RichText>
-          <RichText>{s?.clue}</RichText>
-          {s?.exits.map((e, n) => (
+          <RichText>{previewScene?.secret}</RichText>
+          <RichText>{previewScene?.clue}</RichText>
+          {previewScene?.exits.map((e, n) => (
             <p key={n}>
               <RouteGlyph /> {e.label}
             </p>
@@ -750,70 +824,25 @@ export default function Editor({
       <TabPanel group={adventureGroup} name={activeTab} className="desk">
         <section>
           {activeTab === "Items & Facts" ? (
-            <>
-              <h1>Items & Facts</h1>
-              <button onClick={() => travel(undo.current, redo.current)}>
-                Undo
-              </button>
-              <button onClick={() => travel(redo.current, undo.current)}>
-                Redo
-              </button>
-              <p>
-                Actions can give an item or make a fact true. Use these to
-                unlock later choices.
-              </p>
-              {d.things.map((t, n) => (
-                <article key={t.id}>
-                  {t.item && imageField("things", t)}
-                  {field(t.item ? "Item" : "Fact", t.name, (v) => (t.name = v))}
-                  {t.item && (
-                    <ItemDescriptionFields
-                      value={t}
-                      change={(changes) => {
-                        patch(t, changes);
-                        commit();
-                      }}
-                    />
-                  )}
-                  <button
-                    onClick={() => {
-                      if (
-                        d.scenes.some(
-                          (x) =>
-                            x.sceneMap?.pieces.some(
-                              (p) =>
-                                p.link?.item === t.id ||
-                                usesThing(p.inspect, t.id) ||
-                                usesThing(p.collect, t.id),
-                            ) ||
-                            x.actions.some((a) => usesThing(a, t.id)) ||
-                            x.exits.some((e) => e.when === t.id),
-                        )
-                      )
-                        return M(
-                          "Remove references in scene maps, actions and routes first.",
-                        );
-                      d.things.splice(n, 1);
-                      commit();
-                    }}
-                  >
-                    Remove {t.name || (t.item ? "item" : "fact")}
-                  </button>
-                </article>
-              ))}
-              {["Item", "Fact"].map((k) => (
-                <button
-                  key={k}
-                  disabled={d.things.length >= maxThings}
-                  onClick={() => {
-                    addThing(k === "Item");
-                    commit();
-                  }}
-                >
-                  ＋ {k}
-                </button>
-              ))}
-            </>
+            <ThingLibrary
+              draft={d}
+              request={background}
+              openReference={(itemId, sceneId, target) => {
+                setMapping(target.kind === "piece");
+                setReference({ itemId, sceneId, target });
+              }}
+              save={(item, fields, entry) => {
+                if (entry) patch(entry, fields);
+                else addThing(item, fields);
+                commit();
+              }}
+              remove={(entry) => {
+                d.things = d.things.filter((t) => t.id !== entry.id);
+                commit();
+              }}
+              undo={() => travel(undo.current, redo.current)}
+              redo={() => travel(redo.current, undo.current)}
+            />
           ) : activeTab === "Story Map" ? (
             <StoryMap
               background={background}
@@ -861,15 +890,16 @@ export default function Editor({
             </>
           )}
         </section>
-        {activeTab !== "Story Map" && preview}
+        {activeTab === "Overview" && preview}
       </TabPanel>
-      {s && (
+      {s && target && referenceEditor(s, target)}
+      {s && (!target || target.kind === "scene" || target.kind === "piece") && (
         <dialog
           ref={showDialog}
           className="scene-editor"
           aria-label="Edit Scene"
           onCancel={(event) => {
-            if (event.target === event.currentTarget) edit(undefined);
+            if (event.target === event.currentTarget) closeScene();
           }}
         >
           <ModalLayout
@@ -912,7 +942,7 @@ export default function Editor({
                             patch(d, { entry: d.scenes[0].id });
                           commit();
                           select(d.entry);
-                          edit(undefined);
+                          closeScene();
                         }
                       }}
                     >
@@ -943,7 +973,7 @@ export default function Editor({
                     </button>
                   </>
                 )}
-                <button className="gold" onClick={() => edit(undefined)}>
+                <button className="gold" onClick={closeScene}>
                   Close
                 </button>
               </>
@@ -955,6 +985,9 @@ export default function Editor({
                 <TabPanel group={sceneGroup} name="Scene map" hidden={!mapping}>
                   {mapping && (
                     <SceneMap
+                      initialPiece={
+                        target?.kind === "piece" ? target.piece : undefined
+                      }
                       objectLibrary={{
                         adventureId: id,
                         artwork: background,
@@ -1005,10 +1038,14 @@ export default function Editor({
                                 value={link?.item ?? ""}
                                 things={d.things}
                                 onSelect={selectItem}
-                                onEdit={(item, fields) => {
-                                  patch(item, fields);
-                                  commit();
-                                }}
+                                onEdit={
+                                  reference && reference.itemId === link?.item
+                                    ? undefined
+                                    : (item, fields) => {
+                                        patch(item, fields);
+                                        commit();
+                                      }
+                                }
                                 onCreate={(_, fields) =>
                                   selectItem(addThing(true, fields))
                                 }
@@ -1109,7 +1146,19 @@ export default function Editor({
                   {!mapping && (
                     <>
                       <div className="scene-hero">
-                        {imageField("scenes", s)}
+                        <ImageField
+                          label="Scene image"
+                          asset={s.image}
+                          alt={s.name || "Scene image"}
+                          disabled={!!photos.pending}
+                          upload={(file) =>
+                            photos.start(file, { kind: "scenes", id: s.id })
+                          }
+                          remove={() => {
+                            delete s.image;
+                            commit();
+                          }}
+                        />
                         <small className="eyebrow">Scene {i + 1}</small>
                       </div>
                       {sceneFields(s)}
@@ -1144,7 +1193,6 @@ export default function Editor({
                   )}{" "}
                 </TabPanel>
               </section>
-              {!mapping && preview}
             </div>
           </ModalLayout>
         </dialog>
@@ -1193,7 +1241,7 @@ function ThingPicker({
 }: {
   label: string;
   value: string;
-  request: (source: File | string) => Promise<Response>;
+  request: BackgroundRequest;
   itemsOnly?: boolean;
   things: Draft["things"];
   onSelect: (id: string) => void;
@@ -1201,26 +1249,7 @@ function ThingPicker({
   onCreate: (item: boolean, fields: ThingFields) => void;
 }) {
   const [kind, setKind] = useState<"item" | "fact" | "edit">();
-  const [name, setName] = useState("");
-  const [details, setDetails] = useState<ItemDescription>({});
-  const [image, setImage] = useState<string>();
-  const photo = useImageUpload(request, (_: void, id) => setImage(id));
   const linked = onEdit && things.find((t) => t.item && t.id === value);
-  const editing = kind === "edit";
-  const title = editing ? "Edit item" : "Add " + kind;
-  const error =
-    kind && name.trim()
-      ? thingNameError(
-          thingKey(name),
-          things
-            .filter((t) => !editing || t.id !== value)
-            .map((t) => thingKey(t.name)),
-        )
-      : undefined;
-  function cancel() {
-    photo.clear();
-    setKind(undefined);
-  }
   const full = things.length >= maxThings;
   return (
     <>
@@ -1228,16 +1257,7 @@ function ThingPicker({
         <button
           className="edit-linked-item"
           type="button"
-          onClick={() => {
-            photo.clear();
-            setName(linked.name);
-            setDetails({
-              description: linked.description,
-              gmDescription: linked.gmDescription,
-            });
-            setImage(linked.image);
-            setKind("edit");
-          }}
+          onClick={() => setKind("edit")}
         >
           <PencilSimpleIcon aria-hidden="true" /> Edit item
         </button>
@@ -1249,10 +1269,6 @@ function ThingPicker({
           onChange={(event) => {
             const id = event.target.value;
             if (id === "+item" || id === "+fact") {
-              setName("");
-              setDetails({});
-              setImage(undefined);
-              photo.clear();
               setKind(id === "+item" ? "item" : "fact");
             } else onSelect(id);
           }}
@@ -1274,91 +1290,444 @@ function ThingPicker({
           </optgroup>
         </Dropdown>
       </label>
-      {kind && (!editing || linked) && (
-        <dialog
-          className="thing-dialog"
-          aria-label={title}
-          ref={showDialog}
-          onCancel={cancel}
-        >
-          <form
-            onSubmit={(event) => {
-              event.preventDefault();
-              if (!name.trim() || error || (!editing && full) || photo.pending)
-                return;
-              const fields = { name: name.trim(), image, ...details };
-              if (editing) {
-                if (!linked || !onEdit) return;
-                onEdit(linked, fields);
-              } else
-                onCreate(
-                  kind === "item",
-                  kind === "item" ? fields : { name: fields.name },
-                );
-              setKind(undefined);
-            }}
-          >
-            <ModalLayout
-              heading={<h2>{title}</h2>}
-              actions={
-                <>
-                  <button type="button" onClick={cancel}>
-                    Cancel
-                  </button>
-                  <button
-                    className="gold"
-                    type="submit"
-                    disabled={
-                      !name.trim() ||
-                      !!error ||
-                      (!editing && full) ||
-                      !!photo.pending
-                    }
-                  >
-                    {editing ? "Save changes" : "Add and select"}
-                  </button>
-                </>
-              }
-            >
-              {kind !== "fact" && (
-                <>
-                  <ImageField
-                    label="Item image"
-                    alt={name || "Item image"}
-                    asset={image}
-                    upload={(file) => photo.start(file)}
-                    remove={() => setImage(undefined)}
-                    disabled={!!photo.pending}
-                  />
-                  {photo.pending && <p role="status">Uploading image…</p>}
-                  {photo.error && <p role="alert">{photo.error}</p>}
-                </>
-              )}
-              {editing && (
-                <p className="map-hint">
-                  Changes apply everywhere this item is used in the adventure.
-                </p>
-              )}
-              <Field
-                label={kind === "fact" ? "Fact name" : "Item name"}
-                name="thingName"
-                required
-                maxLength={1800}
-                value={name}
-                onChange={(event) => setName(event.target.value)}
-                error={error || undefined}
-              />
-              {kind !== "fact" && (
-                <ItemDescriptionFields
-                  value={details}
-                  change={(changes) => setDetails({ ...details, ...changes })}
-                />
-              )}
-            </ModalLayout>
-          </form>
-        </dialog>
+      {kind && (kind !== "edit" || linked) && (
+        <ThingDialog
+          request={request}
+          things={things}
+          item={kind !== "fact"}
+          entry={kind === "edit" ? linked : undefined}
+          submitLabel={kind === "edit" ? "Save changes" : "Add and select"}
+          cancel={() => setKind(undefined)}
+          save={(fields) => {
+            if (kind === "edit" && linked) onEdit?.(linked, fields);
+            else onCreate(kind === "item", fields);
+            setKind(undefined);
+          }}
+        />
       )}
     </>
+  );
+}
+
+type Thing = Draft["things"][number];
+
+function UsageIcon({
+  label,
+  icon: Icon,
+}: {
+  label: string;
+  icon: typeof GiftIcon;
+}) {
+  const tip = useRef<HTMLSpanElement>(null);
+  const [open, setOpen] = useState(false);
+  function hide() {
+    tip.current?.hidePopover?.();
+  }
+  useHintDismiss(open, hide);
+  return (
+    <span
+      className="usage-icon"
+      role="img"
+      aria-label={label}
+      onPointerEnter={(event) => {
+        if (event.pointerType !== "touch" && tip.current)
+          showHint(tip.current, event.currentTarget.getBoundingClientRect());
+      }}
+      onPointerLeave={hide}
+      onPointerDown={hide}
+    >
+      <Icon size={17} weight="fill" aria-hidden="true" />
+      <span aria-hidden="true" className="usage-label">
+        {label}
+      </span>
+      <span
+        ref={tip}
+        popover="auto"
+        role="tooltip"
+        className="map-action-tip"
+        onToggle={(event) => setOpen(event.newState === "open")}
+      >
+        {label}
+      </span>
+    </span>
+  );
+}
+
+function UsageSummary({ uses = [] }: { uses?: ThingUse[] }) {
+  if (!uses.length) return <span>Not used yet</span>;
+  const scenes = Map.groupBy(uses, (use) => use.sceneId);
+  const visible = [...scenes.values()].slice(0, 2);
+  return (
+    <span className="thing-usage">
+      {visible.map((group) => (
+        <span key={group[0].sceneId} className="thing-scene">
+          <b>Scene · {group[0].scene}</b>
+          {group.slice(0, 2).map(({ role, source, objects }, i) => {
+            const text = objects
+              ? source + " (via " + objects.map((o) => o.name).join(", ") + ")"
+              : source;
+            const icon =
+              role === "Given on success"
+                ? GiftIcon
+                : role === "Shown on map"
+                  ? MapPinIcon
+                  : undefined;
+            return (
+              <span className="thing-use" key={i}>
+                {icon ? (
+                  <>
+                    <UsageIcon label={role} icon={icon} />
+                    <span>{text}</span>
+                  </>
+                ) : (
+                  <span>
+                    {role} · {text}
+                  </span>
+                )}
+              </span>
+            );
+          })}
+          {group.length > 2 && <span>+{group.length - 2} more</span>}
+        </span>
+      ))}
+      {scenes.size > visible.length && (
+        <span>
+          +{scenes.size - visible.length} more{" "}
+          {scenes.size - visible.length === 1 ? "scene" : "scenes"}
+        </span>
+      )}
+    </span>
+  );
+}
+
+function ThingLibrary({
+  openReference,
+  draft,
+  request,
+  save,
+  remove,
+  undo,
+  redo,
+}: {
+  draft: Draft;
+  request: BackgroundRequest;
+  openReference: (itemId: string, ...args: Parameters<OpenReference>) => void;
+  save: (item: boolean, fields: ThingFields, entry?: Thing) => void;
+  remove: (entry: Thing) => void;
+  undo: () => void;
+  redo: () => void;
+}) {
+  const [filter, setFilter] = useState("All");
+  const [search, setSearch] = useState("");
+  const [editor, setEditor] = useState<{ item: boolean; id?: string }>();
+  const { things } = draft;
+  const entry = things.find((t) => t.id === editor?.id);
+  const query = search.trim().toLowerCase();
+  function matches({ name, description }: ThingFields) {
+    return (
+      name.toLowerCase().includes(query) ||
+      description?.toLowerCase().includes(query)
+    );
+  }
+  const results = things.filter(
+    (t) =>
+      (filter === "All" || filter === (t.item ? "Items" : "Facts")) &&
+      matches(t),
+  );
+  const full = things.length >= maxThings;
+  const usage = thingUsage(draft);
+  return (
+    <>
+      <div className="thing-heading">
+        <h1>Items & Facts</h1>
+        <button onClick={undo}>Undo</button>
+        <button onClick={redo}>Redo</button>
+      </div>
+      <p>
+        Actions can give an item or make a fact true to unlock later choices.
+      </p>
+      <div className="thing-tools">
+        <Field
+          label="Search names and descriptions"
+          type="search"
+          value={search}
+          onChange={(event) => setSearch(event.target.value)}
+        />
+        <label>
+          Type
+          <Dropdown
+            value={filter}
+            onChange={(event) => setFilter(event.target.value)}
+          >
+            <option>All</option>
+            <option>Items</option>
+            <option>Facts</option>
+          </Dropdown>
+        </label>
+        {["item", "fact"].map((kind) => (
+          <button
+            key={kind}
+            disabled={full}
+            aria-haspopup="dialog"
+            onClick={() => setEditor({ item: kind === "item" })}
+          >
+            Add {kind}
+          </button>
+        ))}
+      </div>
+      {full && <p>Item and fact limit reached.</p>}
+      <div className="entry-cards thing-cards">
+        {results.map((t) => (
+          <EntryCard
+            key={t.id}
+            footer={<UsageSummary uses={usage.get(t.id)} />}
+            title={t.name || (t.item ? "Unnamed item" : "Unnamed fact")}
+            symbol={
+              t.item ? (
+                t.image ? (
+                  <AdventureImage asset={t.image} alt="" className="item-art" />
+                ) : (
+                  <PackageIcon aria-hidden="true" />
+                )
+              ) : (
+                <FlagIcon aria-hidden="true" />
+              )
+            }
+            onClick={() => setEditor({ item: t.item, id: t.id })}
+          >
+            <span className="entry-roll">{t.item ? "Item" : "Fact"}</span>
+            {t.item && t.description && (
+              <span className="thing-description">{t.description}</span>
+            )}
+          </EntryCard>
+        ))}
+      </div>
+      {!results.length && (
+        <p role="status">
+          {!things.length
+            ? "No items or facts yet."
+            : "No matches. Try another search or type."}
+        </p>
+      )}
+      {editor && (!editor.id || entry) && (
+        <ThingDialog
+          item={editor.item}
+          entry={entry}
+          request={request}
+          things={things}
+          submitLabel={
+            entry ? "Save changes" : editor.item ? "Add item" : "Add fact"
+          }
+          cancel={() => setEditor(undefined)}
+          uses={entry && usage.get(entry.id)}
+          openReference={
+            entry
+              ? (scene, target) => openReference(entry.id, scene, target)
+              : undefined
+          }
+          remove={
+            entry
+              ? () => {
+                  remove(entry);
+                  setEditor(undefined);
+                }
+              : undefined
+          }
+          save={(fields) => {
+            save(editor.item, fields, entry);
+            if (!entry && filter !== "All")
+              setFilter(editor.item ? "Items" : "Facts");
+            if (!matches(fields)) setSearch("");
+            setEditor(undefined);
+          }}
+        />
+      )}
+    </>
+  );
+}
+
+function ThingReferences({
+  uses,
+  open,
+}: {
+  uses: ThingUse[];
+  open: OpenReference;
+}) {
+  return (
+    <div className="thing-references">
+      <h3>Where used ({uses.length})</h3>
+      <p>Changes in linked editors save automatically.</p>
+      {[...Map.groupBy(uses, (u) => u.sceneId)].map(([sceneId, group]) => {
+        function link(label: string, target: ReferenceTarget) {
+          return (
+            <button
+              type="button"
+              aria-haspopup="dialog"
+              onClick={() => open(sceneId, target)}
+            >
+              {label}
+            </button>
+          );
+        }
+        return (
+          <div className="reference-scene" key={sceneId}>
+            <h4>Scene · {link(group[0].scene, { kind: "scene" })}</h4>
+            <ul>
+              {group.map(({ source, role, target, objects }, i) => (
+                <li key={i}>
+                  <span>{role}</span>
+                  {link(source, target)}
+                  {objects?.map((o) => (
+                    <div key={o.id}>
+                      via {link(o.name, { kind: "piece", piece: o.id })}
+                    </div>
+                  ))}
+                </li>
+              ))}
+            </ul>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function ThingDialog({
+  request,
+  things,
+  item,
+  entry,
+  submitLabel,
+  cancel,
+  save,
+  remove,
+  uses = [],
+  openReference,
+}: {
+  request: BackgroundRequest;
+  things: Thing[];
+  item: boolean;
+  entry?: Thing;
+  submitLabel: string;
+  cancel: () => void;
+  save: (fields: ThingFields) => void;
+  remove?: () => void;
+  uses?: ThingUse[];
+  openReference?: OpenReference;
+}) {
+  const [name, setName] = useState(entry?.name ?? "");
+  const [details, setDetails] = useState<ItemDescription>({
+    description: entry?.description,
+    gmDescription: entry?.gmDescription,
+  });
+  const [image, setImage] = useState(entry?.image);
+  const photo = useImageUpload(request, (_: void, id) => setImage(id));
+  const kind = item ? "item" : "fact";
+  const title = (entry ? "Edit " : "Add ") + kind;
+  const error = name.trim()
+    ? thingNameError(
+        thingKey(name),
+        things.filter((t) => t.id !== entry?.id).map((t) => thingKey(t.name)),
+      )
+    : undefined;
+  const disabled =
+    !name.trim() ||
+    !!error ||
+    (!entry && things.length >= maxThings) ||
+    !!photo.pending;
+  return (
+    <dialog
+      className={
+        openReference && uses.length
+          ? "thing-dialog with-references"
+          : item && entry
+            ? "thing-dialog edit-item"
+            : "thing-dialog"
+      }
+      aria-label={title}
+      ref={showDialog}
+      onCancel={cancel}
+    >
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (disabled) return;
+          save(
+            item
+              ? { name: name.trim(), image, ...details }
+              : { name: name.trim() },
+          );
+        }}
+      >
+        <ModalLayout
+          heading={<h2>{title}</h2>}
+          actions={
+            <>
+              {remove && (
+                <button
+                  type="button"
+                  className="remove-entry"
+                  disabled={uses.length > 0 || !!photo.pending}
+                  onClick={remove}
+                >
+                  Remove {kind}
+                </button>
+              )}
+              <button type="button" onClick={cancel}>
+                Cancel
+              </button>
+              <button className="gold" type="submit" disabled={disabled}>
+                {submitLabel}
+              </button>
+            </>
+          }
+        >
+          <div className="thing-fields">
+            {item && (
+              <>
+                <ImageField
+                  label="Item image"
+                  alt={name || "Item image"}
+                  asset={image}
+                  upload={(file) => photo.start(file)}
+                  remove={() => setImage(undefined)}
+                  disabled={!!photo.pending}
+                />
+                {photo.pending && <p role="status">Uploading image…</p>}
+                {photo.error && <p role="alert">{photo.error}</p>}
+              </>
+            )}
+            {entry && (
+              <p className="map-hint">
+                {uses.length
+                  ? "Clear all references before removing this " + kind + "."
+                  : "Changes apply everywhere this " +
+                    kind +
+                    " is used in the adventure."}
+              </p>
+            )}
+            <Field
+              label={kind === "fact" ? "Fact name" : "Item name"}
+              name="thingName"
+              required
+              maxLength={1800}
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+              error={error || undefined}
+            />
+            {item && (
+              <ItemDescriptionFields
+                value={details}
+                change={(changes) => setDetails({ ...details, ...changes })}
+              />
+            )}
+          </div>
+          {openReference && uses.length > 0 && (
+            <ThingReferences uses={uses} open={openReference} />
+          )}
+        </ModalLayout>
+      </form>
+    </dialog>
   );
 }
 
@@ -1456,12 +1825,13 @@ function SceneCards<T extends SceneAction | SceneRoute>({
         ))}
       </div>
       {current && index !== undefined && (
-        <EntryDialog
-          kind={kind}
-          heading={kind === "route" && <RouteGlyph />}
-          close={close}
+        <SceneEntry
+          current={current}
+          feedback={feedback}
           status={status}
-          disabled={uploading}
+          uploading={uploading}
+          close={close}
+          commit={commit}
           remove={() => {
             entries.splice(index, 1);
             commit();
@@ -1469,41 +1839,73 @@ function SceneCards<T extends SceneAction | SceneRoute>({
             requestAnimationFrame(() => add.current?.focus());
           }}
         >
-          {feedback}
-          {"ability" in current ? (
-            <fieldset className="glyph-picker">
-              <legend>
-                Action glyph · {current.glyph || "hand (default)"}
-              </legend>
-              <div>
-                {actionGlyph.options.map((glyph) => {
-                  const title =
-                    glyph === "hand"
-                      ? "Hand (default)"
-                      : glyph[0].toUpperCase() + glyph.slice(1);
-                  return (
-                    <button
-                      type="button"
-                      key={glyph}
-                      aria-label={title}
-                      title={title}
-                      aria-pressed={(current.glyph ?? "hand") === glyph}
-                      onClick={() => {
-                        if (glyph === (current.glyph ?? "hand")) return;
-                        current.glyph = glyph === "hand" ? undefined : glyph;
-                        commit();
-                      }}
-                    >
-                      <ActionGlyph glyph={glyph} />
-                    </button>
-                  );
-                })}
-              </div>
-            </fieldset>
-          ) : null}
           {children(current)}
-        </EntryDialog>
+        </SceneEntry>
       )}
     </>
+  );
+}
+
+function SceneEntry({
+  current,
+  feedback,
+  status,
+  uploading,
+  close,
+  remove,
+  commit,
+  children,
+}: {
+  current: SceneAction | SceneRoute;
+  feedback: ReactNode;
+  status: string;
+  uploading?: boolean;
+  close: () => void;
+  remove: () => void;
+  commit: () => void;
+  children: ReactNode;
+}) {
+  const kind = "ability" in current ? "action" : "route";
+  return (
+    <EntryDialog
+      kind={kind}
+      heading={kind === "route" && <RouteGlyph />}
+      close={close}
+      status={status}
+      disabled={uploading}
+      remove={remove}
+    >
+      {feedback}
+      {"ability" in current ? (
+        <fieldset className="glyph-picker">
+          <legend>Action glyph · {current.glyph || "hand (default)"}</legend>
+          <div>
+            {actionGlyph.options.map((glyph) => {
+              const title =
+                glyph === "hand"
+                  ? "Hand (default)"
+                  : glyph[0].toUpperCase() + glyph.slice(1);
+              return (
+                <button
+                  type="button"
+                  key={glyph}
+                  aria-label={title}
+                  title={title}
+                  aria-pressed={(current.glyph ?? "hand") === glyph}
+                  onClick={() => {
+                    if (glyph === (current.glyph ?? "hand")) return;
+                    current.glyph = glyph === "hand" ? undefined : glyph;
+                    commit();
+                  }}
+                >
+                  <ActionGlyph glyph={glyph} />
+                </button>
+              );
+            })}
+          </div>
+        </fieldset>
+      ) : null}
+      {children}
+    </EntryDialog>
   );
 }

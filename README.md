@@ -75,6 +75,8 @@ Route cards use the same S-shaped icon as **Connect route**. Select a card or ch
 
 ### Scene and item images
 
+In **Items & Facts**, filter by **Items** or **Facts**, or search by name or public description. Each card groups uses by scene, showing up to two scenes and two uses per scene. Map objects that offer a scene action appear alongside its reward. Select a card to see **Where used** alongside the fields or below them on narrow screens. Select a scene, action, route, object, inspection or collection action to open its editor. Changes there save automatically. Close it to return to your unsaved item or fact. Edit the entry, then choose **Save changes** or **Cancel**. On **Overview**, use **Preview scene** to switch the copy preview between the introduction and individual scenes.
+
 Items have two optional Markdown fields in **Items & Facts**, **Add item** and **Edit item**. **Description** is public when the item is visible on a map or in party inventory. Expand the item in inventory to read it. **GM description · Private** is only sent to the GM during play. Map objects keep their own descriptions and private notes.
 
 Scene, item and action image selectors show a landscape placeholder. Use the top-right picture icon to add an image, then the swap and trash icons to replace or remove it. The banner crops the preview to fit. Find these controls at the top of Scene details or on the item in **Items & Facts**. You can also attach a picture when choosing **Add item…** in a scene dropdown. Each scene and item supports one still PNG, JPEG or WebP up to 4 MB and 32 megapixels. Wait for **Saved** before leaving.
