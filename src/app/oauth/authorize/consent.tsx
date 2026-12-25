@@ -1,4 +1,5 @@
 "use client";
+import { CredentialFields } from "../../field";
 import { useState } from "react";
 import { createClient } from "@supabase/supabase-js";
 import { browserSupabase } from "../../../contracts/origin";
@@ -11,7 +12,7 @@ export default function Consent({ query }: { query: string }) {
   return (
     <main className="work mx-auto max-w-xl p-5">
       <section>
-        <small>Dungeon Party · Adventure Workshop</small>
+        <small className="eyebrow">Dungeon Party · Adventure Workshop</small>
         <h1>Connect {client}?</h1>
         <p>
           Allow {client} to read and edit all your active adventures, including
@@ -67,19 +68,7 @@ export default function Consent({ query }: { query: string }) {
             }
           }}
         >
-          <label>
-            Email
-            <input name="email" type="email" required autoComplete="username" />
-          </label>
-          <label>
-            Password
-            <input
-              name="password"
-              type="password"
-              required
-              autoComplete="current-password"
-            />
-          </label>
+          <CredentialFields />
           {error && <p role="alert">{error}</p>}
           <button className="gold" disabled={busy}>
             Sign in and allow

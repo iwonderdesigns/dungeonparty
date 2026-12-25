@@ -1,4 +1,4 @@
-import { RoomIcon } from "./room-icon";
+import { IconButton } from "./icon-button";
 import type { RoomView } from "../contracts/room";
 import { Sheet } from "./field-guide";
 
@@ -20,9 +20,9 @@ export function PlayerSidebar({
   return (
     <aside aria-label={title} className="character-card">
       <div className="flex items-center justify-between gap-2">
-        <small>{title}</small>
+        <small className="eyebrow">{title}</small>
         {view.lobby && hero && (
-          <RoomIcon
+          <IconButton
             label="Change hero"
             hint="Return to hero selection before the game starts."
             disabled={offline}
@@ -40,7 +40,7 @@ export function PlayerSidebar({
             >
               <path d="m4 16 13-13 4 4-13 13-5 1zM14 6l4 4" />
             </svg>
-          </RoomIcon>
+          </IconButton>
         )}
       </div>
       {party && hero ? (

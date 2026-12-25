@@ -208,6 +208,15 @@ test("one ready player and the DM can play the opening turn", async ({
     await guest.getByText("Join campaign").click();
     await guest.setViewportSize({ width: 375, height: 740 });
     const wizard = guest.getByRole("dialog");
+    await guest.setViewportSize({ width: 320, height: 480 });
+    await wizard
+      .locator(".modal-body")
+      .evaluate((body) => (body.scrollTop = body.scrollHeight));
+    await expect(wizard.getByRole("heading")).toBeInViewport({ ratio: 1 });
+    await expect(wizard.getByRole("button", { name: /Next/ })).toBeInViewport({
+      ratio: 1,
+    });
+    await guest.setViewportSize({ width: 375, height: 740 });
     const next = wizard.getByRole("button", { name: /Next/ });
     await next.click();
     await wizard.getByLabel("Hero name").fill("Ash");
@@ -304,4 +313,34 @@ test("room tabs show one panel and support keyboard navigation", async ({
   await expect(page.getByLabel("Campaign code")).toBeHidden();
   await page.getByRole("tab", { name: "Resume" }).press("ArrowLeft");
   await expect(page.getByLabel("Campaign code")).toHaveValue("AB23");
+});
+
+test("rejected codes remain correctable and recovery clears on dismissal", async ({
+  page,
+}) => {
+  await page.route("**/api/practice/{join,recover}", (route) =>
+    route.fulfill({ status: 403, json: {} }),
+  );
+  await page.goto("/");
+  await page.getByRole("tab", { name: "Join" }).click();
+  const field = page.getByLabel("Campaign code");
+  await field.fill("AB23");
+  await page.getByRole("button", { name: "Join campaign" }).click();
+  await expect(field).toBeFocused();
+  await expect(field).toHaveValue("AB23");
+  await expect(field).toHaveAccessibleDescription(/Access unavailable/);
+  await field.fill("AB24");
+  await expect(
+    page.getByRole("alert").filter({ hasText: /Access unavailable/ }),
+  ).toHaveCount(0);
+  await page.getByRole("tab", { name: "Resume" }).click();
+  const toggle = page.getByText("Use a private return code", { exact: true });
+  await toggle.click();
+  const recovery = page.getByLabel("Private return code", { exact: true });
+  await recovery.fill("a".repeat(48));
+  await page.getByRole("button", { name: "Reclaim seat" }).click();
+  await expect(recovery).toBeFocused();
+  await expect(recovery).toHaveAccessibleDescription(/Access unavailable/);
+  await toggle.click();
+  await expect(recovery).toHaveValue("");
 });

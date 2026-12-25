@@ -1,5 +1,5 @@
 "use client";
-import { RoomIcon } from "./room-icon";
+import { IconButton } from "./icon-button";
 import { useState } from "react";
 import { HeroWizard } from "./hero-wizard";
 import type { Profile } from "../contracts/game";
@@ -18,7 +18,7 @@ export function Invitation({ invite }: { invite: string }) {
       className="campaign-invite"
       aria-label="Campaign invitation"
     >
-      <small>Share with players</small>
+      <small className="eyebrow">Share with players</small>
       <div className="flex items-center justify-between gap-2">
         <code
           className="block text-3xl font-bold tracking-widest"
@@ -26,7 +26,7 @@ export function Invitation({ invite }: { invite: string }) {
         >
           {invite}
         </code>
-        <RoomIcon
+        <IconButton
           label="Copy invite link"
           hint="Copy the room link to share with your players."
           onClick={async () => {
@@ -56,7 +56,7 @@ export function Invitation({ invite }: { invite: string }) {
               strokeLinecap="round"
             />
           </svg>
-        </RoomIcon>
+        </IconButton>
       </div>
       <div className="text-sm text-[#cfcadd]">
         Valid for one hour or until the game starts.
@@ -133,7 +133,7 @@ export function Lobby({
         <HeroWizard lobby={lobby} act={act} error={error} />
       )}
       {guests > (seat >= 0 ? 1 : 0) && (
-        <small>
+        <small className="eyebrow">
           Party · {count} of {guests} ready
         </small>
       )}

@@ -1,7 +1,18 @@
 @import "tailwindcss";
+:root {
+ --field: #151427;
+ --field-border: #71658c;
+ --label: #e4dafb;
+ --ink: #fff1d2;
+ --error: #ff9984;
+ --mint: #8ee3cc;
+ --gold: #ffcf79;
+ --primary-ink: #211931;
+ color-scheme:dark;
+}
 body {
   background: #141323;
-  color: #fff1d2;
+  color: var(--ink);
   font:
     17px/1.55 system-ui,
     sans-serif;
@@ -9,14 +20,14 @@ body {
 header {
   margin-bottom: 24px;
   font: bold 24px Georgia;
-  color: #ffcf79;
+  color: var(--gold);
 }
-small {
-  display: block;
+small { display:block; font:14px/1.4 system-ui; color:#cfcadd }
+.eyebrow {
   font: bold 13px monospace;
   letter-spacing: 0.11em;
   text-transform: uppercase;
-  color: #8ee3cc;
+  color: var(--mint);
 }
 .landscape {
   height: clamp(125px, 23vw, 216px);
@@ -392,10 +403,6 @@ main:has(.scene-art) > .landscape {
 .lobby input,
 .lobby select {
   display: block;
-  width: 100%;
-  background: #19182c;
-  border: 1px solid #9389ac;
-  padding: 10px;
   margin-top: 6px;
 }
 .lobby button[aria-pressed="true"] {
@@ -510,7 +517,7 @@ body:has(.hero-wizard[open]) {
 .hero-wizard h2 {
   font: bold clamp(26px, 4vw, 34px) Georgia;
   margin: 22px 0 12px;
-  outline: none;
+  outline-offset: 4px;
 }
 .hero-wizard button {
   padding: 10px 12px;
@@ -988,10 +995,10 @@ button.room-icon {margin:0; padding:0; user-select:none; -webkit-touch-callout:n
 
 .action-art {
   display: block;
-  width: auto;
-  height: auto;
+  width: 100%;
+  height: min(36dvh, 240px);
   max-width: 100%;
-  max-height: min(36dvh, 300px);
+
   margin: 10px auto;
   border-radius: 8px;
   object-fit: contain;
@@ -999,7 +1006,7 @@ button.room-icon {margin:0; padding:0; user-select:none; -webkit-touch-callout:n
 [data-propose]:has(.action-art) > span { width: 100%; min-width: 0; }
 
 .map-item-preview { display: grid; gap: 8px; margin-top: 12px; }
-.map-item-art { width: 100%; height: auto; max-height: 200px; object-fit: contain; border-radius: 8px; }
+.map-item-art { width: 100%; height: min(28dvh, 200px); object-fit: contain; border-radius: 8px; }
 .map-discovery { margin: 12px 0; padding: 12px; background: #19182c; border-radius: 10px; }
 .map-discovery strong { color: #8ee3cc; }
 .map-discovery.setback strong { color: #ffbb96; }
@@ -1025,7 +1032,7 @@ dialog[open] > form:has(> .modal-layout),
   min-height: 0;
   overflow: auto;
   overscroll-behavior: contain;
-  padding: 12px 5px;
+  padding: 12px 8px;
   scrollbar-width: thin;
 }
 .modal-actions {
@@ -1040,3 +1047,42 @@ dialog[open] > form:has(> .modal-layout),
 .modal-actions > button { margin: 0; }
 .modal-actions > .remove-entry { margin-right: auto; }
 .modal-body:has(dialog:modal) { overflow: hidden; }
+
+.credentials { display:grid; gap:14px; margin-block:16px }
+main .form-field label {display:grid;gap:6px;margin:0;color:var(--label)}
+main .form-field label input, main .standard-input, .lobby :is(input,select) {
+  width:100%;min-width:0;min-height:44px;padding:8px 10px;
+  border:1px solid var(--field-border);background:var(--field);color:var(--ink);
+  font:1.0625rem/1.5 system-ui;
+}
+main .form-field label input {margin:0}
+.form-field > span {display:block;font:14px/1.4 system-ui;margin-top:6px}
+main .form-field label input[aria-invalid=true], .work .piece-panel input[aria-invalid=true] {border-color:var(--error)}
+.form-field [role=alert],main p[role=alert] {color:var(--error)}
+button.primary {color:var(--primary-ink);background:var(--gold);margin:0}
+button.primary:enabled:hover,.work button.gold:enabled:hover {color:#151328;background:#93ebd4}
+.guide button[aria-pressed=true]::before,.lobby button[aria-pressed=true]::before {content:"✓ " / ""}
+.hero-wizard .modal-heading h2 {margin:4px 0 10px;font-size:clamp(21px,4vw,28px)}
+.hero-wizard .modal-heading small {margin-top:10px}
+@media (max-width: 420px) {
+ .hero-wizard .modal-body .grid-cols-2 {grid-template-columns:1fr}
+}
+
+/* Pending, failed and loaded media occupy the same slot. */
+:is(.artwork-placeholder,img).scene-art:not([src^="/scenes/"]) {
+  aspect-ratio:16/9;object-fit:contain;
+}
+.artwork-placeholder {display:grid;place-items:center;background:#19182c;color:#cfcadd;font:14px/1.4 system-ui}
+.artwork-placeholder.item-art {display:inline-grid}
+.map-action-tip {
+  position:fixed;
+  inset:auto;
+  margin:0;
+  padding:6px 10px;
+  border:1px solid #847593;
+  border-radius:7px;
+  background:#151427;
+  color:#fff1d2;
+  font:14px/1.4 system-ui;
+  pointer-events:none;
+}

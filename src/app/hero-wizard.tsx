@@ -103,7 +103,14 @@ export function HeroWizard({
           <ModalLayout
             heading={
               <div className="flex items-center justify-between">
-                <small>Hero creation · {step + 1} / 4</small>
+                <div>
+                  <small className="eyebrow">
+                    Hero creation · {step + 1} / 4
+                  </small>
+                  <h2 id="hero-title" ref={heading} tabIndex={-1}>
+                    {titles[step]}
+                  </h2>
+                </div>
                 <button
                   type="button"
                   aria-label="Close hero creator"
@@ -134,9 +141,6 @@ export function HeroWizard({
                 </li>
               ))}
             </ol>
-            <h2 id="hero-title" ref={heading} tabIndex={-1}>
-              {titles[step]}
-            </h2>
             {step === 0 && (
               <>
                 <label>

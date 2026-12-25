@@ -1181,3 +1181,118 @@ test("party members recover a pending crossing job after restart", async ({
     await stop();
   }
 });
+
+// Exercise client-side navigation independently of staff grants and persistent drafts.
+test("Workshop guards creation and flushes edits before leaving", async ({
+  page,
+  baseURL,
+}) => {
+  test.setTimeout(90000);
+  const stop = await boot(baseURL!);
+  try {
+    const id = crypto.randomUUID();
+    let creates = 0,
+      saves = 0;
+    let draft: import("../../src/contracts/adventure").Draft;
+    let fail = true;
+    await page.route("**/auth/v1/**", (route) =>
+      route.fulfill({
+        json: {
+          access_token: "fixture",
+          refresh_token: "fixture",
+          expires_in: 3600,
+          user: { id },
+        },
+      }),
+    );
+    await page.route("**/api/v1/workshop", async (route) => {
+      const request = route.request().postDataJSON();
+      switch (request.op) {
+        case "create":
+          creates++;
+          draft = request.draft;
+          draft.scenes[0].image = crypto.randomUUID();
+          return route.fulfill({ json: { id } });
+        case "get":
+          return route.fulfill({ json: { draft, revision: 1 } });
+        case "save":
+          saves++;
+          if (fail)
+            return route.fulfill({
+              status: 409,
+              json: { message: "Save conflict" },
+            });
+          draft = request.draft;
+          return route.fulfill({ json: { revision: 2 } });
+        case "list":
+          return route.fulfill({
+            json: [
+              {
+                id,
+                title: draft.title,
+                revision: 2,
+                count: 1,
+                updated: "2026-01-01",
+              },
+            ],
+          });
+        default:
+          throw Error("Unexpected Workshop command");
+      }
+    });
+    await page.goto("/adventures/new");
+    await page
+      .getByLabel("Email", { exact: true })
+      .fill("creator@example.invalid");
+    await page.getByLabel("Password", { exact: true }).fill("fixture-only");
+    await click(page, "Sign in");
+    const create = page.getByRole("button", { name: /Blank adventure/ });
+    await create.evaluate((button) => {
+      if (!(button instanceof HTMLButtonElement))
+        throw Error("Expected create button");
+      button.click();
+      button.click();
+    });
+    const title = page.getByLabel("Title", { exact: true });
+    await title.fill("Saved before leaving");
+    expect(creates).toBe(1);
+    await page.getByRole("link", { name: "My adventures" }).click();
+    await expect(page.getByText(/Save conflict/)).toBeVisible();
+    await expect(title).toHaveValue("Saved before leaving");
+    fail = false;
+    await click(page, "Retry");
+    await expect(
+      page.getByRole("link", { name: /Saved before leaving/ }),
+    ).toBeVisible();
+    expect(saves).toBe(2);
+    await page.getByRole("link", { name: /Saved before leaving/ }).click();
+    await expect(title).toHaveValue("Saved before leaving");
+
+    const asset = Promise.withResolvers<void>();
+    await page.route("**/api/v1/story-background/**", async (route) => {
+      await asset.promise;
+      await route.fulfill({ status: 404 });
+    });
+    await page.getByRole("tab", { name: "Story Map" }).click();
+    const art = page.locator(".scene-preview .scene-art");
+    await expect(art).toBeVisible();
+    const size = await art.boundingBox();
+    asset.resolve();
+    await expect(art).toHaveText("Image unavailable");
+    expect(await art.boundingBox()).toEqual(size);
+    await click(page, "Edit Scene");
+    const scene = page.getByRole("dialog", { name: "Edit Scene", exact: true });
+    await scene.getByRole("button", { name: /Add action/ }).click();
+    const edit = page.getByRole("dialog", { name: "Edit action" });
+    await expect(edit).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(edit).toBeHidden();
+    await expect(scene).toBeVisible();
+    const card = scene.locator(".entry-card").first();
+    await card.click();
+    await page.keyboard.press("Escape");
+    await expect(card).toBeFocused();
+  } finally {
+    await stop();
+  }
+});

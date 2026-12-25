@@ -1,5 +1,6 @@
 import { AdventureImage } from "./adventure-image";
 import { ActionGlyph } from "./action-glyph";
+import { MoveSummary } from "./move-summary";
 import type { View } from "../contracts/game";
 import { RichText } from "./rich-text";
 
@@ -13,23 +14,19 @@ function Moves({
   if (!moves.length) return null;
   return (
     <div className="clue-moves">
-      <small>
+      <small className="eyebrow">
         {moves.length === 1 ? "Player response" : "Possible player responses"}
       </small>
       {moves.map((move) => (
         <div key={move.id}>
-          <strong>
-            <ActionGlyph glyph={move.glyph} /> {move.label}
-          </strong>
-          {move.beforeImage && pending !== move.id && (
-            <AdventureImage
-              asset={move.beforeImage}
-              alt=""
-              className="action-art"
-            />
-          )}
-          <RichText>{move.hint}</RichText>
-          {move.check && <small>{move.check}</small>}
+          <MoveSummary
+            label={move.label}
+            glyph={move.glyph}
+            image={pending !== move.id ? move.beforeImage : undefined}
+            check={move.check}
+          >
+            <RichText>{move.hint}</RichText>
+          </MoveSummary>
           {pending === move.id ? (
             <div className="text-[#8ee3cc]">Proposed · Review above</div>
           ) : (
@@ -77,10 +74,10 @@ export function DmGuide({
   const proposed = pending?.id;
   return (
     <aside tabIndex={-1} className="dm-guide" aria-label="Private scene guide">
-      <small>DM only · Scene guide</small>
+      <small className="eyebrow">DM only · Scene guide</small>
       {pending && (
         <div tabIndex={-1} className="dm-ruling">
-          <small>Awaiting confirmation</small>
+          <small className="eyebrow">Awaiting confirmation</small>
           <h2>
             <ActionGlyph glyph={pending.glyph} /> {pending.label}
           </h2>

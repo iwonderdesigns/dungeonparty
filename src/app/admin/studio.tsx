@@ -1,4 +1,5 @@
 "use client";
+import { CredentialFields } from "../field";
 import { browserSupabase } from "../../contracts/origin";
 import DirectoryTable from "./directory";
 import type { AdventureRow, CampaignRow, Paging } from "../../contracts/admin";
@@ -128,13 +129,13 @@ export default function Studio() {
   const has = (role: string) => catalog?.roles.includes(role);
   const expected = (slug: string) =>
     catalog?.releases.find((r) => r.slug === slug && r.current)?.id ?? null;
-  const input = "block w-full border border-[#736b91] bg-[#141323] p-3 my-2";
+  const input = "standard-input block w-full my-2";
   return (
     <main className={catalog ? "staff" : "mx-auto max-w-lg px-5 py-10"}>
       <header>◆ Dungeon Party</header>
       <section>
-        <small>Staff · Local practice</small>
-        {!catalog && <h1>Adventure workshop</h1>}
+        <small className="eyebrow">Staff · Local practice</small>
+        {!catalog && <h1>Staff sign in</h1>}
         <fieldset disabled={!ready || busy}>
           {!ready ? (
             <p>Checking staff session…</p>
@@ -154,20 +155,8 @@ export default function Studio() {
                 });
               }}
             >
-              <label>
-                Staff email
-                <input className={input} required type="email" name="email" />
-              </label>
-              <label>
-                Password
-                <input
-                  className={input}
-                  required
-                  type="password"
-                  name="password"
-                />
-              </label>
-              <button className="choice">Sign in</button>
+              <CredentialFields staff />
+              <button className="primary">Sign in</button>
             </form>
           ) : (
             <>
@@ -273,7 +262,7 @@ export default function Studio() {
                     });
                   }}
                 >
-                  <small>Campaign draft</small>
+                  <small className="eyebrow">Campaign draft</small>
                   <label>
                     Adventure JSON
                     <input
@@ -307,7 +296,7 @@ export default function Studio() {
                     });
                   }}
                 >
-                  <small>Practice preset</small>
+                  <small className="eyebrow">Practice preset</small>
                   <label>
                     Preset version
                     <input
@@ -353,7 +342,7 @@ export default function Studio() {
                     });
                   }}
                 >
-                  <small>Publish for new rooms</small>
+                  <small className="eyebrow">Publish for new rooms</small>
                   {["campaign", "preset"].map((kind) => (
                     <label key={kind}>
                       Choose {kind}
@@ -380,7 +369,7 @@ export default function Studio() {
               )}
               {catalog.roles.some((role) => role !== "operator") && (
                 <footer>
-                  <small>Release history</small>
+                  <small className="eyebrow">Release history</small>
                   {catalog.releases.map((r) => (
                     <div className="my-3" key={r.id}>
                       {r.slug} · {r.version} · {r.preset}{" "}

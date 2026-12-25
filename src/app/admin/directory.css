@@ -64,9 +64,12 @@
 }
 .directory select,
 .directory input {
-  border: 1px solid #736b91;
-  background: #18172a;
-  padding: 6px 8px;
+  border: 1px solid var(--field-border);
+  background: var(--field);
+  color: var(--ink);
+  font: 1.0625rem/1.5 system-ui;
+  min-height: 44px;
+  padding: 8px;
 }
 .directory input {
   width: 5em;

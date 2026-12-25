@@ -780,18 +780,18 @@ function ScenePreview({ scene, draft }: { scene: SceneDraft; draft: Draft }) {
         ([label, value]) =>
           value.trim() && (
             <div key={label}>
-              <small>{label}</small>
+              <small className="eyebrow">{label}</small>
               <RichText>{value}</RichText>
             </div>
           ),
       )}
       {scene.ending ? (
-        <small>Ending</small>
+        <small className="eyebrow">Ending</small>
       ) : (
         <>
           {scene.actions.length > 0 && (
             <>
-              <small>Actions</small>
+              <small className="eyebrow">Actions</small>
               <ul>
                 {scene.actions.map((action, index) => (
                   <li key={index}>
@@ -802,7 +802,7 @@ function ScenePreview({ scene, draft }: { scene: SceneDraft; draft: Draft }) {
               </ul>
             </>
           )}
-          <small>Routes</small>
+          <small className="eyebrow">Routes</small>
           {scene.exits.length ? (
             <ul>
               {scene.exits.map((exit, index) => (

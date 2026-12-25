@@ -11,7 +11,7 @@ export default async function Home() {
       <header className="flex items-center justify-between gap-3">
         <strong>◆ Dungeon Party</strong>
         {workshop ? (
-          <small>
+          <small className="eyebrow">
             <a href={workshop.origin + "/adventures"} className="underline">
               My adventures
             </a>{" "}
@@ -26,7 +26,7 @@ export default async function Home() {
           </small>
         ) : (
           enabled() && (
-            <small>
+            <small className="eyebrow">
               {embeddedEnabled() ? "Practice rooms" : "Solo rehearsal"}
             </small>
           )

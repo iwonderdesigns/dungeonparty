@@ -1,5 +1,5 @@
 "use client";
-import { AdventureImage } from "./adventure-image";
+import { AdventureImage, ArtworkSlot } from "./adventure-image";
 import { LiveAtlas, type LiveMap } from "./live-atlas";
 import { AtlasLayer } from "./atlas-layer";
 import { useId, useState } from "react";
@@ -158,7 +158,7 @@ export function Sheet({
 }) {
   return (
     <article className="sheet">
-      <small>
+      <small className="eyebrow">
         Hero {index + 1}
         {party.seat === index ? " · You" : ""}
         {party.lead === index ? " · Lead" : ""}
@@ -187,19 +187,19 @@ export function Sheet({
           </div>
         ))}
       </dl>
-      <small>Training · +2</small>
+      <small className="eyebrow">Training · +2</small>
       <p>
         {hero.trained
           .map((t) => t.replace(/([a-z])([A-Z])/g, "$1 $2"))
           .join(" · ")}
       </p>
-      <small>Primary action</small>
+      <small className="eyebrow">Primary action</small>
       <p>
         <strong>{hero.attack}</strong> · {hero.range}
         <br />
         {hero.damage} damage
       </p>
-      <small>Supplies and status</small>
+      <small className="eyebrow">Supplies and status</small>
       <p>
         {hero.potion ? "One potion · restores up to 5 HP" : "Potion used"}
         {hero.position && " · " + hero.position}
@@ -215,6 +215,7 @@ function Inventory({
   itemImages,
   itemDescriptions,
 }: Pick<View, "pack" | "itemImages" | "itemDescriptions">) {
+  const hasArt = pack.some((id) => itemImages?.[id]);
   return (
     <div
       className="inventory"
@@ -222,7 +223,7 @@ function Inventory({
       aria-label="Party inventory"
       aria-live="polite"
     >
-      <small>
+      <small className="eyebrow">
         <svg
           aria-hidden="true"
           width="18"
@@ -243,13 +244,15 @@ function Inventory({
             const description = itemDescriptions?.[item];
             const label = (
               <>
-                {itemImages?.[item] && (
+                {itemImages?.[item] ? (
                   <AdventureImage
                     asset={itemImages[item]}
                     alt=""
                     className="item-art"
                   />
-                )}
+                ) : hasArt ? (
+                  <ArtworkSlot className="item-art" failed />
+                ) : null}
                 {itemNames.get(item) ??
                   item
                     .replace(/([a-z])([A-Z])/g, "$1 $2")
@@ -322,7 +325,7 @@ function Trail({ view }: { view: View }) {
       <ol className="trail">
         {[...view.history].reverse().map((event, i) => (
           <li key={view.history.length - i}>
-            <small>
+            <small className="eyebrow">
               {event.place} · {event.actor}
             </small>
             <strong>{event.action}</strong>
@@ -401,7 +404,9 @@ export function FieldGuide({
         {(!player || view.party) && (
           <div className="guide-block player-character">
             {children || (
-              <small>{player ? "My Character" : "Game master"}</small>
+              <small className="eyebrow">
+                {player ? "My Character" : "Game master"}
+              </small>
             )}
             {!player && view.party?.sheets[view.party.lead] && (
               <p>
@@ -419,7 +424,7 @@ export function FieldGuide({
             role="region"
             aria-label="Current Goal"
           >
-            <small>Current Goal</small>
+            <small className="eyebrow">Current Goal</small>
             {view.goal && <RichText>{view.goal}</RichText>}
             {dmStatus && <TurnGuide view={view} />}
           </div>
@@ -429,7 +434,7 @@ export function FieldGuide({
           role="region"
           aria-label={locationLabel}
         >
-          <small>{locationLabel}</small>
+          <small className="eyebrow">{locationLabel}</small>
           <strong>{view.location}</strong>
           {map}
         </div>
@@ -438,7 +443,7 @@ export function FieldGuide({
           role="region"
           aria-label="Journey Map"
         >
-          <small>Journey Map</small>
+          <small className="eyebrow">Journey Map</small>
           <button
             className="journey-preview"
             aria-label="Journey"
@@ -463,7 +468,7 @@ export function FieldGuide({
           role="region"
           aria-label={actionsLabel}
         >
-          <small>{actionsLabel}</small>
+          <small className="eyebrow">{actionsLabel}</small>
           {latest && (
             <p>
               <strong>{latest.actor}</strong> · {latest.action}

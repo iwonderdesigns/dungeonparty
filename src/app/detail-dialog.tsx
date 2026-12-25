@@ -50,7 +50,7 @@ export function DetailDialog({
         heading={
           <div className="guide-heading">
             <div>
-              {subtitle && <small>{subtitle}</small>}
+              {subtitle && <small className="eyebrow">{subtitle}</small>}
               <h2 id={heading}>{dialog.title}</h2>
             </div>
             <button type="button" onClick={() => ref.current?.close()}>

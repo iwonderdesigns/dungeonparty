@@ -1,51 +1,121 @@
 "use client";
-import { useId, useRef, type ComponentProps } from "react";
 import { showHint } from "./hint";
+import {
+  useState,
+  useEffectEvent,
+  useEffect,
+  useId,
+  useRef,
+  type ComponentProps,
+} from "react";
 
+export function useHintDismiss(open: boolean, hide: () => void) {
+  const dismiss = useEffectEvent(hide);
+  useEffect(() => {
+    if (!open) return;
+    window.addEventListener("scroll", dismiss, true);
+    window.addEventListener("resize", dismiss);
+    return () => {
+      window.removeEventListener("scroll", dismiss, true);
+      window.removeEventListener("resize", dismiss);
+    };
+  }, [open]);
+}
 export function IconButton({
   label,
+  hint,
   info,
+  className,
+  onKeyDown,
+  type = "button",
+  onClick,
   children,
   ...props
-}: ComponentProps<"button"> & { label: string; info?: string }) {
+}: ComponentProps<"button"> & { label: string; hint?: string; info?: string }) {
   const id = useId();
-  const tip = useRef<HTMLSpanElement>(null);
-  function show(e: React.SyntheticEvent<HTMLButtonElement>) {
-    showHint(tip.current!, e.currentTarget.getBoundingClientRect());
+  const tip = useRef<HTMLDivElement>(null);
+  const timer = useRef<number | undefined>(undefined);
+  const held = useRef(false);
+  const [open, setOpen] = useState(false);
+
+  function show(button: HTMLButtonElement) {
+    const box = tip.current;
+    if (!box || !button.isConnected || button.matches(":disabled")) return;
+    showHint(box, button.getBoundingClientRect());
   }
   function hide() {
+    window.clearTimeout(timer.current);
     tip.current?.hidePopover?.();
   }
+  useHintDismiss(open, hide);
+  useEffect(() => () => window.clearTimeout(timer.current), []);
   return (
     <>
       <button
-        type="button"
-        className="map-action"
-        aria-label={label}
-        aria-describedby={id}
-        onPointerEnter={show}
-        onFocus={show}
-        onPointerLeave={hide}
-        onBlur={hide}
+        {...props}
+        type={type}
+        className={className ?? (hint ? "room-icon" : "map-action")}
         onKeyDown={(e) => {
           if (e.key === "Escape" && tip.current?.matches(":popover-open")) {
             e.stopPropagation();
+            e.preventDefault();
             hide();
+            return;
           }
+          onKeyDown?.(e);
         }}
-        {...props}
+        aria-label={label}
+        aria-describedby={id}
+        onPointerEnter={(e) => {
+          if (e.pointerType === "mouse") show(e.currentTarget);
+        }}
+        onPointerLeave={(e) => {
+          if (e.pointerType !== "touch") hide();
+        }}
+        onFocus={(e) => {
+          if (e.currentTarget.matches(":focus-visible")) show(e.currentTarget);
+        }}
+        onBlur={hide}
+        onPointerDown={(e) => {
+          held.current = false;
+          if (e.pointerType !== "touch") return;
+          const button = e.currentTarget;
+          timer.current = window.setTimeout(() => {
+            held.current = true;
+            show(button);
+          }, 450);
+        }}
+        onPointerUp={() => window.clearTimeout(timer.current)}
+        onPointerCancel={hide}
+        onClick={(e) => {
+          if (held.current && e.detail !== 0) {
+            held.current = false;
+            e.preventDefault();
+            return;
+          }
+          hide();
+          onClick?.(e);
+        }}
       >
         {children}
       </button>
-      <span
-        className="map-action-tip"
-        role="tooltip"
-        popover="manual"
+      <div
+        popover={hint ? "auto" : "manual"}
+        onToggle={(e) => setOpen(e.newState === "open")}
         ref={tip}
         id={id}
+        role="tooltip"
+        className={hint ? "room-hint" : "map-action-tip"}
       >
-        {info ?? label}
-      </span>
+        {hint ? (
+          <>
+            <strong>{label}</strong>
+            {hint}
+          </>
+        ) : (
+          (info ?? label)
+        )}
+      </div>
     </>
   );
 }

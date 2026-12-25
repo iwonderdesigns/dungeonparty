@@ -8,6 +8,7 @@ A cooperative pixel-art RPG for 1–6 remote players and one human game master. 
 |---|---|
 | First coding session, stack, work order and boundaries | [Build guide](plans/architecture/build.md) |
 | Guest identity, tables, concurrency, realtime and recovery | [Data and security](plans/architecture/data.md) |
+| UI design, color tokens, components and review checklist | [Design guide](DESIGN.md) |
 | Requests, responses, screens and action semantics | [API and client](plans/architecture/api.md) |
 | Multi-campaign engine, rules and examples | [Content contract](plans/architecture/content.md) |
 | Deployments, environments, testing and recovery | [Operations](plans/architecture/operations.md) |

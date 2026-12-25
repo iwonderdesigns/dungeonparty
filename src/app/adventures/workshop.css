@@ -6,7 +6,7 @@
   gap: 10px;
 }
 .work header a:first-child,
-.work .tools small {
+.work .tools .save-status {
   margin-right: auto;
 }
 .work header a + a,
@@ -15,8 +15,8 @@
 }
 .work .gold,
 .work button[aria-current="true"] {
-  background: #ffcf79;
-  color: #211931;
+  background: var(--gold);
+  color: var(--primary-ink);
   padding: 10px 15px;
   display: inline-block;
   font-weight: bold;
@@ -38,18 +38,21 @@
 .work label {
   display: block;
   margin: 14px 0;
-  color: #e4dafb;
+  color: var(--label);
 }
 .work :is(input:not([type="checkbox"]), select, textarea) {
   display: block;
   width: 100%;
-  background: #151427;
-  border: 1px solid #71658c;
-  padding: 10px;
-  color: #fff1d2;
+  background: var(--field);
+  border: 1px solid var(--field-border);
+  min-height: 44px;
+  padding: 8px 10px;
+  color: var(--ink);
   margin-top: 6px;
-  font: 17px/1.5 system-ui;
+  font: 1.0625rem/1.5 system-ui;
 }
+.work .form-field label input { margin: 0; }
+.work :where(.desk,.modal-body) .form-field {margin-block:14px}
 .work .desk {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(260px, 27%);
@@ -132,6 +135,7 @@
   background: transparent;
 }
 .work .piece-panel label small {
+  text-transform:none;letter-spacing:normal;font:14px/1.4 system-ui;
   float: right;
   color: #bcb4d2;
   margin: 2px 0;
@@ -159,21 +163,9 @@
 .work .atlas :is(.piece-panel,.map-options) .map-action[aria-pressed=true],
 .work .story-tools .map-action[aria-pressed=true] { background:#8ee3cc; color:#151427 }
 .work .atlas :is(.piece-panel,.map-options) .map-action[aria-label="Delete glyph"] { color:#ffabb6; margin-left:auto }
-.work .atlas :is(.piece-panel,.map-options) .map-action:is(:hover,:focus-visible),
-.work .story-tools .map-action:is(:hover,:focus-visible) { outline:2px solid #ffcf79 }
+.work .atlas :is(.piece-panel,.map-options) .map-action:hover:not(:focus-visible),
+.work .story-tools .map-action:hover:not(:focus-visible) { outline:2px solid #ffcf79 }
 .map-action svg { width:20px; cursor:inherit }
-.map-action-tip {
-  position:fixed;
-  inset:auto;
-  margin:0;
-  padding:6px 10px;
-  border:1px solid #847593;
-  border-radius:7px;
-  background:#151427;
-  color:#fff1d2;
-  font:14px/1.4 system-ui;
-  pointer-events:none;
-}
 @media (min-width: 921px) {
   .map-workspace { grid-template-columns: minmax(0,1fr) clamp(268px,22vw,330px) }
   .map-workspace .map-options { grid-area: 2 / 1 }
@@ -624,7 +616,7 @@ body:has(.scene-editor:modal) { overflow: hidden; }
 }
 .scene-editor::backdrop { background: #090917bf; }
 .scene-editor .scene-tools { padding: 8px 0; }
-.scene-editor .scene-tools small { margin-left: auto; }
+.scene-editor .scene-tools .save-status { margin-left: auto; }
 .scene-tools strong { color: #ffcf79; font: bold 22px Georgia; }
 .scene-editor .desk > aside { top: 0; max-height: calc(94dvh - 166px); }
 .scene-editor .desk.mapping > section { padding: 6px; }
@@ -761,7 +753,7 @@ body:has(.scene-editor:modal) { overflow: hidden; }
 .entry-heading > span { margin-left: auto; font-size: 14px; color: #8ee3cc; }
 
 .action-check-fields { display: flex; flex-wrap: wrap; column-gap: 12px; }
-.work .action-check-fields > label { flex: 1 1 130px; min-width: 0; margin: 0 0 10px; }
+.work .action-check-fields > :is(label,.form-field) { flex: 1 1 130px; min-width: 0; margin: 0 0 10px; }
 .glyph-picker > div { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 6px; margin-top: 8px; }
 @media (max-width: 390px) { .glyph-picker > div { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .work .glyph-picker button {
@@ -778,7 +770,7 @@ body:has(.scene-editor:modal) { overflow: hidden; }
 }
 .work .glyph-picker button:hover { border-color: #ffcf79; color: #ffcf79; }
 .work .glyph-picker button[aria-pressed=true] { background: #8ee3cc; color: #19182c; }
-.entry-editor .remove-entry:not(:hover) { color: #ffabb6; border-color: #965975; }
+.work .remove-entry:not(:hover) { color: #ffabb6; border-color: #965975; }
 
 .scene-hero {
   position: relative;
@@ -831,7 +823,7 @@ body:has(.scene-editor:modal) { overflow: hidden; }
 }
 .work .map-item-link .map-hint { margin: 8px 0 12px; font-size: 14px; line-height: 1.45; }
 .object-actions { display: grid; gap: 8px; margin: 12px 0; }
-.work .object-actions .entry-card { grid-template-columns: auto minmax(0,1fr); padding: 10px; gap: 9px; }
+.work .object-actions .entry-card { grid-template-columns: auto minmax(0,1fr) auto; padding: 10px; gap: 9px; }
 .object-actions .entry-summary strong { margin-bottom: 0; font-size: 15px; }
 .object-actions .entry-symbol { width: 32px; height: 32px; font-size: 18px; }
 .object-context { color: #cfcadd; font-size: 15px; line-height: 1.45; margin-bottom: 14px; }
@@ -861,6 +853,14 @@ body:has(.scene-editor:modal) { overflow: hidden; }
   .work .modal-actions .scene-order { width: 34px; font-size: 17px; padding: 4px; }
   .scene-order span { display: none; }
   .scene-editor .scene-tools .room-tabs { order: 1; width: 100%; }
-  .scene-editor .scene-tools small { margin-block: 0; }
+  .scene-editor .scene-tools .save-status { margin-block: 0; }
 }
 .thing-dialog .image-field:first-child { margin-top: 0; }
+
+.work button[aria-current=true]::before {content:"✓ " / ""}
+.work .form-actions {display:flex; flex-wrap:wrap; gap:10px; margin-top:16px}
+.work .form-actions button {margin:0}
+.work .glyph-picker button[aria-pressed=true] {box-shadow:inset 0 0 0 3px #19182c,inset 0 0 0 5px #fff}
+.piece-list [aria-selected=true]::after {content:"✓" / "";color:#8ee3cc}
+.work .piece-panel label small[role=alert] {float:none;color:var(--error)}
+.work .save-status {font:15px/1.4 system-ui;color:var(--mint)}

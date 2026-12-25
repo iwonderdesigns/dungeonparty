@@ -73,7 +73,7 @@ dialog.markdown-field:modal button.md-expand {
   border-radius: 0 0 7px 7px;
 }
 .md-source:focus-within {
-  outline: 2px solid #8ee3cc;
+  outline: 3px solid white; outline-offset:4px;
 }
 dialog.markdown-field[open] .md-source > :is(div, textarea) {
   box-sizing: border-box;

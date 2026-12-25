@@ -94,6 +94,7 @@ try {
     "/adventures/" + process.argv[2] + "/edit",
   );
   await page.getByText("Connected agents", { exact: true }).click();
+  page.once("dialog", dialog=>dialog.accept());
   await page
     .locator("details article")
     .filter({ hasText: origin })

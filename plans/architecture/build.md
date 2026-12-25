@@ -1,5 +1,9 @@
 # Implementation handoff · start here
 
+## Shared UI and draft safety
+
+See the [UI audit follow-up](../ui-audit/README.md) for the shared components and visual checks. Run `TEST_SHARED=1 bun run test:e2e --workers=1` for room entry and hero creation. With the local room setup, `bun run test:rooms -g "Workshop guards"` exercises the editor using simulated auth, draft and artwork responses. No new migration is required.
+
 ## Adventure authoring MCP
 
 [Enable MCP](../../README.md#adventure-authoring-with-mcp) with the local Workshop and migrations through `20261225000100_mcp.sql`. The stateless HTTP route and Bun stdio adapter share 24 tools. OAuth grants use hashed codes and rotating credentials, a separate encrypted Supabase session per client and a live creator identity check. The Workshop continues to own revision checks and private file handling. The remote issuer is limited to the configured HTTPS development tunnel.

@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { useHintDismiss } from "../icon-button";
 import { showHint } from "../hint";
 import type { Draft, SceneDraft } from "../../contracts/adventure";
 import type { Point } from "../../contracts/fog";
@@ -59,13 +60,8 @@ export function StoryRoutes({
   useLayoutEffect(() => {
     if (!hint || !tip.current) return;
     showHint(tip.current, hint.anchor);
-    window.addEventListener("scroll", dismiss, true);
-    window.addEventListener("resize", dismiss);
-    return () => {
-      window.removeEventListener("scroll", dismiss, true);
-      window.removeEventListener("resize", dismiss);
-    };
   }, [hint]);
+  useHintDismiss(!!hint, dismiss);
   const byId = new Map(scenes.map((s) => [s.id, s]));
   const requirements = new Map(
     things.map((t) => [t.id, t.name.trim() || "Unnamed item or fact"]),

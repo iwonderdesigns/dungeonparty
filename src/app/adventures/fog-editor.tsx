@@ -221,7 +221,7 @@ export function useFogEditor(
       </div>
       {preview ? (
         <>
-          <small>Current scene</small>
+          <small className="eyebrow">Current scene</small>
           <h3>{current.name}</h3>
           <p>
             Follow a route to preview the reveal. Item and fact requirements are

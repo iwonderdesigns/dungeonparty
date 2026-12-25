@@ -1,5 +1,6 @@
 "use client";
 import { useState, useRef, useEffect } from "react";
+import { MoveSummary } from "./move-summary";
 import { ActionGlyph, RouteGlyph } from "./action-glyph";
 import { AdventureImage } from "./adventure-image";
 import Image from "next/image";
@@ -125,7 +126,7 @@ export default function Table({
       <fieldset ref={field} disabled={busy || retry !== undefined}>
         {!view ? (
           <>
-            <small>Local play · One player</small>
+            <small className="eyebrow">Local play · One player</small>
             <h1 tabIndex={-1}>Choose your adventure</h1>
             <p>
               Propose a move as a guest, then switch to the game master to
@@ -152,7 +153,7 @@ export default function Table({
         ) : (
           <>
             <div className="role-bar flex flex-wrap items-center justify-between gap-2">
-              <small>
+              <small className="eyebrow">
                 {dm ? "Game master" : "Guest"} · Turn{" "}
                 {Number(view.observedSeq) + 1}
               </small>
@@ -166,7 +167,7 @@ export default function Table({
             <Scene view={view} act={act} />
             {dm && !view.terminal && (
               <aside className="mt-6">
-                <small>Practice bots</small>
+                <small className="eyebrow">Practice bots</small>
                 <p>
                   Compare two paths from this turn. Your adventure stays where
                   it is.
@@ -257,9 +258,9 @@ export function Scene({
           <div data-outcome tabIndex={-1} role="status" aria-atomic="true">
             {latest ? (
               <>
-                <small>Last action · {latest.actor}</small>
+                <small className="eyebrow">Last action · {latest.actor}</small>
                 <strong>{latest.action}</strong>
-                <small>Result</small>
+                <small className="eyebrow">Result</small>
                 <RichText>{latest.result}</RichText>
                 {(latest.successImage || latest.failureImage) && (
                   <AdventureImage
@@ -274,7 +275,7 @@ export function Scene({
               </>
             ) : (
               <>
-                <small>Last result</small>
+                <small className="eyebrow">Last result</small>
                 <RichText>{party.log}</RichText>
               </>
             )}
@@ -367,7 +368,7 @@ export function Scene({
                 )}
               {party.combat && (
                 <>
-                  <small tabIndex={-1} data-round>
+                  <small className="eyebrow" tabIndex={-1} data-round>
                     Round {party.combat.round} · {party.combat.turn}
                   </small>
                   {party.combat.zones.map((text, i) => (
@@ -419,49 +420,43 @@ export function Scene({
           <>
             {pending && !dm && (
               <div tabIndex={-1} data-pending className="move-notes">
-                <b>
-                  <ActionGlyph glyph={pending.glyph} /> Awaiting confirmation ·{" "}
-                  {pending.label}
-                </b>
-                {pending.beforeImage && (
-                  <AdventureImage
-                    asset={pending.beforeImage}
-                    alt=""
-                    className="action-art"
-                  />
-                )}
-                {pending.hint && <p>{pending.hint}</p>}
-                {party && (
-                  <p>
-                    {party.seat === undefined
-                      ? "Switch to DM to review the scene guide and confirm this move."
-                      : "The game master is reviewing this move."}
-                  </p>
-                )}
-                {pending.check && <small>{pending.check}</small>}
+                <MoveSummary
+                  prefix="Awaiting confirmation · "
+                  label={pending.label}
+                  glyph={pending.glyph}
+                  image={pending.beforeImage}
+                  check={pending.check}
+                >
+                  {pending.hint && <p>{pending.hint}</p>}
+                  {party && (
+                    <p>
+                      {party.seat === undefined
+                        ? "Switch to DM to review the scene guide and confirm this move."
+                        : "The game master is reviewing this move."}
+                    </p>
+                  )}
+                </MoveSummary>
               </div>
             )}
             {!!view.leadMoves?.length && (
               <div data-options tabIndex={-1}>
-                <small>Moves available to {party?.leadName}</small>
+                <small className="eyebrow">
+                  Moves available to {party?.leadName}
+                </small>
                 <p>
                   Discuss these options or take the lead to propose one
                   yourself.
                 </p>
                 {view.leadMoves.map((a) => (
                   <div key={a.id} className="move-notes">
-                    <strong>
-                      <ActionGlyph glyph={a.glyph} /> {a.label}
-                    </strong>
-                    {a.beforeImage && (
-                      <AdventureImage
-                        asset={a.beforeImage}
-                        alt=""
-                        className="action-art"
-                      />
-                    )}
-                    {a.hint && <p>{a.hint}</p>}
-                    {a.check && <small>{a.check}</small>}
+                    <MoveSummary
+                      label={a.label}
+                      glyph={a.glyph}
+                      image={a.beforeImage}
+                      check={a.check}
+                    >
+                      {a.hint && <p>{a.hint}</p>}
+                    </MoveSummary>
                   </div>
                 ))}
               </div>
@@ -488,7 +483,7 @@ export function Scene({
               </button>
             ))}
             {view.exits.length > 0 && (
-              <small data-exit tabIndex={-1}>
+              <small className="eyebrow" data-exit tabIndex={-1}>
                 {dm
                   ? pending
                     ? "Leave and cancel proposal"

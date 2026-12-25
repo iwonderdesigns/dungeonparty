@@ -57,7 +57,9 @@ export function TurnGuide({ view }: { view: View }) {
       aria-label="Turn guide"
     >
       <div aria-live="polite" aria-atomic="true">
-        {view.role === "guest" && <small>{view.location}</small>}
+        {view.role === "guest" && (
+          <small className="eyebrow">{view.location}</small>
+        )}
         {prompt}
       </div>
       {selector && (

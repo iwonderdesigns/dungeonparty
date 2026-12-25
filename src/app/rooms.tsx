@@ -1,7 +1,8 @@
 "use client";
 import { ImageSource } from "./adventure-image";
-import { TabControl } from "./tab-control";
-import { RoomIcon } from "./room-icon";
+import { Field } from "./field";
+import { TabControl, TabPanel } from "./tab-control";
+import { IconButton } from "./icon-button";
 import { PauseIcon } from "@phosphor-icons/react/dist/csr/Pause";
 import { PlayIcon } from "@phosphor-icons/react/dist/csr/Play";
 import { browserSupabase } from "../contracts/origin";
@@ -10,6 +11,7 @@ import { PlayerSidebar } from "./player-sidebar";
 import { Invitation, Lobby, type Setup } from "./lobby";
 import { changed, follow } from "../client/follow";
 import {
+  useId,
   useCallback,
   useState,
   useRef,
@@ -76,11 +78,19 @@ export default function Rooms({
       });
     }
   }, []);
+  const [busy, setBusy] = useState(false);
+  const group = useId();
+  const [invalid, setInvalid] = useState<"join" | "recover">();
+  const code = useRef<HTMLInputElement>(null);
+  const previous = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (!busy && invalid)
+      (invalid === "join" ? code : previous).current?.focus();
+  }, [busy, invalid]);
   const [view, setView] = useState<RoomView>();
   const [codes, setCodes] = useState<{ secret: string }>();
   // Serialize writes without dimming the table or stealing map focus during a move.
   const moving = useRef(false);
-  const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [retry, setRetry] = useState<RequestInfo>();
   const [status, setStatus] = useState("Connecting");
@@ -120,6 +130,7 @@ export default function Rooms({
     moving.current = movement;
     if (!movement) {
       setBusy(true);
+      setInvalid(undefined);
       setError("");
       setRetry(undefined);
     }
@@ -186,6 +197,7 @@ export default function Rooms({
             setError("Too many attempts. Retry in one minute.");
             setRetry(pending);
           } else {
+            if (path === "join" || path === "recover") setInvalid(path);
             setView(undefined);
             setCodes(undefined);
             setError(
@@ -290,26 +302,26 @@ export default function Rooms({
     (recovery || view.phase === "active" || view.phase === "paused") && (
       <aside className="character-card" aria-label="Game master controls">
         <div className="flex items-center justify-between gap-2">
-          <small>Game master</small>
+          <small className="eyebrow">Game master</small>
           {view.phase === "active" && (
-            <RoomIcon
+            <IconButton
               label="Pause game"
               hint="Pause play for everyone and keep the current turn."
               disabled={status === "Offline"}
               onClick={() => act({ type: "pause" })}
             >
               <PauseIcon aria-hidden="true" weight="fill" size={22} />
-            </RoomIcon>
+            </IconButton>
           )}
           {view.phase === "paused" && (
-            <RoomIcon
+            <IconButton
               label="Resume game"
               hint="Let everyone continue from the saved turn."
               disabled={status === "Offline"}
               onClick={() => act({ type: "resume" })}
             >
               <PlayIcon aria-hidden="true" weight="fill" size={22} />
-            </RoomIcon>
+            </IconButton>
           )}
         </div>
         {recovery}
@@ -319,7 +331,7 @@ export default function Rooms({
   return (
     <ImageSource value={roomId && !practice ? loadImage : null}>
       <section aria-busy={busy}>
-        {error && <p role="alert">{error}</p>}
+        {error && !invalid && <p role="alert">{error}</p>}
         {retry && (
           <button disabled={busy} onClick={() => send(retry)}>
             {retry.body ? "Retry" : "Refresh"}
@@ -335,20 +347,18 @@ export default function Rooms({
                   : "Gather your party"}
               </h1>
               <TabControl
+                group={group}
                 label="Campaign"
                 tabs={tabs}
                 tab={tab}
                 onSelect={(name) => {
                   selectTab(name);
+                  setInvalid(undefined);
+                  if (previous.current) previous.current.value = "";
                   setError("");
                 }}
               />
-              <div
-                role="tabpanel"
-                id="panel-Host"
-                aria-labelledby="tab-Host"
-                hidden={tab !== "Host"}
-              >
+              <TabPanel group={group} name="Host" hidden={tab !== "Host"}>
                 <p>
                   Choose an adventure, then invite your players. Each player
                   needs a separate device or browser profile. No signup
@@ -376,14 +386,9 @@ export default function Rooms({
                     </span>
                   </button>
                 ))}
-              </div>
-              <div
-                role="tabpanel"
-                id="panel-Join"
-                aria-labelledby="tab-Join"
-                hidden={tab !== "Join"}
-              >
-                <p>
+              </TabPanel>
+              <TabPanel group={group} name="Join" hidden={tab !== "Join"}>
+                <p id={group + "-help"}>
                   {invitation
                     ? "Your campaign code is filled in. Join when you’re ready."
                     : "Enter the four-character code from your game master."}
@@ -399,27 +404,32 @@ export default function Rooms({
                       invite: code,
                       secret: randomCode(24),
                     });
-                    e.currentTarget.reset();
                   }}
                 >
-                  <label>
-                    Campaign code
-                    <input
-                      className="block w-full border p-3"
-                      key={invitation}
-                      defaultValue={invitation}
-                      name="code"
-                      type="text"
-                      placeholder="K7QM"
-                      spellCheck={false}
-                      autoCapitalize="characters"
-                      autoComplete="off"
-                      required
-                      pattern="[a-zA-Z0-9]{4}|[a-f0-9]{16}"
-                      maxLength={16}
-                      title="Enter the four letters or numbers from your DM"
-                    />
-                  </label>
+                  <Field
+                    label="Campaign code"
+                    aria-describedby={group + "-help"}
+                    ref={code}
+                    error={invalid === "join" ? error : undefined}
+                    onChange={() => {
+                      if (invalid) {
+                        setInvalid(undefined);
+                        setError("");
+                      }
+                    }}
+                    key={invitation}
+                    defaultValue={invitation}
+                    name="code"
+                    type="text"
+                    placeholder="K7QM"
+                    spellCheck={false}
+                    autoCapitalize="characters"
+                    autoComplete="off"
+                    required
+                    pattern="[a-zA-Z0-9]{4}|[a-f0-9]{16}"
+                    maxLength={16}
+                    title="Enter the four letters or numbers from your DM"
+                  />
                   <button className="choice">Join campaign</button>
                 </form>
                 {invitation && (
@@ -427,19 +437,15 @@ export default function Rooms({
                     onClick={() => {
                       setInvitation("");
                       selectTab("Host");
+                      setInvalid(undefined);
                       setError("");
                     }}
                   >
                     Cancel invitation
                   </button>
                 )}
-              </div>
-              <div
-                role="tabpanel"
-                id="panel-Resume"
-                aria-labelledby="tab-Resume"
-                hidden={tab !== "Resume"}
-              >
+              </TabPanel>
+              <TabPanel group={group} name="Resume" hidden={tab !== "Resume"}>
                 <p>
                   Return to your last room on this device or use your private
                   return code on a new device.
@@ -455,7 +461,18 @@ export default function Rooms({
                 >
                   Resume last room
                 </button>
-                <details className="mt-3">
+                <details
+                  className="mt-3"
+                  onToggle={(e) => {
+                    if (!e.currentTarget.open && previous.current) {
+                      previous.current.value = "";
+                      if (invalid === "recover") {
+                        setInvalid(undefined);
+                        setError("");
+                      }
+                    }
+                  }}
+                >
                   <summary className="cursor-pointer">
                     Use a private return code
                   </summary>
@@ -469,24 +486,28 @@ export default function Rooms({
                         ),
                         secret: randomCode(24),
                       });
-                      event.currentTarget.reset();
                     }}
                   >
-                    <label>
-                      Private return code
-                      <input
-                        className="block w-full border p-3"
-                        type="password"
-                        name="previous"
-                        required
-                        autoComplete="off"
-                        pattern="[a-f0-9]{48}"
-                      />
-                    </label>
+                    <Field
+                      label="Private return code"
+                      ref={previous}
+                      error={invalid === "recover" ? error : undefined}
+                      onChange={() => {
+                        if (invalid) {
+                          setInvalid(undefined);
+                          setError("");
+                        }
+                      }}
+                      type="password"
+                      name="previous"
+                      required
+                      autoComplete="off"
+                      pattern="[a-f0-9]{48}"
+                    />
                     <button>Reclaim seat</button>
                   </form>
                 </details>
-              </div>
+              </TabPanel>
             </>
           ) : (
             <>
@@ -543,12 +564,13 @@ export default function Rooms({
                 <button
                   onClick={() => {
                     setCodes(undefined);
+
                     setView(undefined);
                   }}
                 >
                   Back to rooms
                 </button>
-                <RoomIcon
+                <IconButton
                   data-connection={status}
                   label="Refresh room"
                   hint="Check for the latest changes from the table."
@@ -569,7 +591,7 @@ export default function Rooms({
                   >
                     <path d="M20 10a8 8 0 1 0-1 6M20 4v6h-6" />
                   </svg>
-                </RoomIcon>
+                </IconButton>
               </footer>
             </>
           )}

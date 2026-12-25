@@ -1,12 +1,14 @@
 "use client";
+import { CredentialFields } from "../field";
+import { PendingButton, usePendingAction } from "../pending-button";
 import Connections from "./connections";
 import { browserSupabase } from "../../contracts/origin";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@supabase/supabase-js";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useTransition, useRef, useEffect, useState } from "react";
 import { createDraft, type Draft } from "../../contracts/adventure";
-import Editor from "./editor";
+import Editor, { type EditorHandle } from "./editor";
 import { ImageSource } from "../adventure-image";
 import Table from "../table";
 import Rooms from "../rooms";
@@ -125,13 +127,28 @@ export default function Workshop({
     // Load once per route. Auth refreshes are handled by the client.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [auth, id, mode]);
+  const [opening, startOpening] = useTransition();
   async function create(draft: Draft) {
     const row = await api<{ id: string }>({ op: "create", draft });
-    router.push("/adventures/" + row.id + "/edit");
+    startOpening(() => router.push("/adventures/" + row.id + "/edit"));
   }
-  function run(task: Promise<unknown>) {
+  const editor = useRef<EditorHandle>(null);
+  const [notice, setNotice] = useState("");
+  const { run, active, busy: pending } = usePendingAction();
+  const busy = pending || opening;
+  function perform(key: string, task: () => Promise<unknown>) {
     E("");
-    task.catch((e) => E(e.message));
+    setNotice("");
+    run(key, task, E);
+  }
+  function leave(action: () => void) {
+    if (editor.current) editor.current.leave(action);
+    else action();
+  }
+  function navigate(href: string, event: { preventDefault: () => void }) {
+    if (!editor.current) return;
+    event.preventDefault();
+    leave(() => router.push(href));
   }
   const small = login || mode !== "edit";
   return (
@@ -139,18 +156,36 @@ export default function Workshop({
       className={"work mx-auto p-5 " + (small ? "max-w-4xl" : "max-w-[1500px]")}
     >
       <header>
-        <Link href="/">◆ Dungeon Party</Link>{" "}
-        <Link href="/adventures">My adventures</Link>
+        <Link href="/" onNavigate={(event) => navigate("/", event)}>
+          ◆ Dungeon Party
+        </Link>{" "}
+        <Link
+          href="/adventures"
+          onNavigate={(event) => navigate("/adventures", event)}
+        >
+          My adventures
+        </Link>
         {!login && (
-          <button onClick={() => run(auth.signOut({ scope: "local" }))}>
+          <button
+            disabled={busy}
+            onClick={() =>
+              leave(() =>
+                perform("logout", async () => {
+                  const { error } = await auth.signOut({ scope: "local" });
+                  if (error) throw error;
+                }),
+              )
+            }
+          >
             Sign out
           </button>
         )}
       </header>
+      {notice && <p role="status">{notice}</p>}
       {error && <p role="alert">{error}</p>}
       {login ? (
         <section className="max-w-lg mx-auto">
-          <small>Adventure workshop</small>
+          <small className="eyebrow">Adventure workshop</small>
           <h1>{login}</h1>
           {!login.startsWith("Checking") && (
             <form
@@ -159,93 +194,97 @@ export default function Workshop({
                 const fields = new FormData(e.currentTarget),
                   email = String(fields.get("email")),
                   password = String(fields.get("password"));
-                run(
-                  (async () => {
-                    const url = location.origin + "/login";
-                    const result =
-                      login === "Register"
-                        ? await auth.signUp({
-                            email,
-                            password,
-                            options: { emailRedirectTo: url },
+                perform("login", async () => {
+                  const url = location.origin + "/login";
+                  const result =
+                    login === "Register"
+                      ? await auth.signUp({
+                          email,
+                          password,
+                          options: { emailRedirectTo: url },
+                        })
+                      : login === "Forgot password"
+                        ? await auth.resetPasswordForEmail(email, {
+                            redirectTo: url + "?reset=1",
                           })
-                        : login === "Forgot password"
-                          ? await auth.resetPasswordForEmail(email, {
-                              redirectTo: url + "?reset=1",
-                            })
-                          : login === "Set password"
-                            ? await auth.updateUser({ password })
-                            : await auth.signInWithPassword({
-                                email,
-                                password,
-                              });
-                    if (result.error) throw result.error;
-                    if (
-                      login === "Forgot password" ||
-                      (login === "Register" &&
-                        !(await auth.getSession()).data.session)
-                    ) {
-                      L("Sign in");
-                      E("Check your email for a link.");
-                      return;
-                    }
-                    location.replace(
-                      location.pathname === "/login"
-                        ? "/adventures"
-                        : location.pathname,
-                    );
-                  })(),
-                );
+                        : login === "Set password"
+                          ? await auth.updateUser({ password })
+                          : await auth.signInWithPassword({
+                              email,
+                              password,
+                            });
+                  if (result.error) throw result.error;
+                  if (
+                    login === "Forgot password" ||
+                    (login === "Register" &&
+                      !(await auth.getSession()).data.session)
+                  ) {
+                    L("Sign in");
+                    setNotice("Check your email for a link.");
+                    return;
+                  }
+                  location.replace(
+                    location.pathname === "/login"
+                      ? "/adventures"
+                      : location.pathname,
+                  );
+                });
               }}
             >
-              {login !== "Set password" && (
-                <label>
-                  Email
-                  <input required type="email" name="email" />
-                </label>
-              )}
-              {login !== "Forgot password" && (
-                <label>
-                  Password
-                  <input
-                    required
-                    minLength={8}
-                    name="password"
-                    type="password"
-                  />
-                </label>
-              )}
-              <button className="gold">{login}</button>
-              {["Sign in", "Register", "Forgot password"]
-                .filter((v) => v !== login)
-                .map((v) => (
-                  <button type="button" key={v} onClick={() => L(v)}>
-                    {v}
-                  </button>
-                ))}
+              <CredentialFields mode={login} />
+              <div className="form-actions">
+                <PendingButton
+                  className="gold"
+                  pending={active === "login" ? "Working…" : undefined}
+                  disabled={busy}
+                >
+                  {login}
+                </PendingButton>
+                {["Sign in", "Register", "Forgot password"]
+                  .filter((v) => v !== login)
+                  .map((v) => (
+                    <button
+                      type="button"
+                      key={v}
+                      disabled={busy}
+                      onClick={() => {
+                        E("");
+                        setNotice("");
+                        L(v);
+                      }}
+                    >
+                      {v}
+                    </button>
+                  ))}
+              </div>
             </form>
           )}
         </section>
       ) : mode === "new" ? (
         <section>
-          <small>Begin a story</small>
+          <small className="eyebrow">Begin a story</small>
           <h1>New adventure</h1>
           {[false, true].map((sample) => (
-            <button
+            <PendingButton
+              disabled={busy}
+              pending={active === String(sample) ? "Creating…" : undefined}
               className="choice"
               key={String(sample)}
-              onClick={() => run(create(createDraft(sample)))}
+              onClick={() =>
+                perform(String(sample), () => create(createDraft(sample)))
+              }
             >
               {sample
                 ? "The Last Beacon · Starter template"
                 : "Blank adventure"}{" "}
               →
-            </button>
+            </PendingButton>
           ))}
         </section>
       ) : record && id ? (
         mode === "edit" ? (
           <Editor
+            ref={editor}
             background={background}
             {...record}
             id={id}
@@ -291,7 +330,7 @@ export default function Workshop({
         <>
           <div className="landscape" />
           <section>
-            <small>Private library</small>
+            <small className="eyebrow">Private library</small>
             <h1>My adventures</h1>
             {agents && <Connections auth={auth} />}
             <Link className="gold" href="/adventures/new">
@@ -304,7 +343,7 @@ export default function Workshop({
             )}
             {cards.map((c) => (
               <article key={c.id}>
-                <small>
+                <small className="eyebrow">
                   {c.count} scenes · {new Date(c.updated).toLocaleDateString()}
                 </small>
                 <h2>
@@ -312,42 +351,63 @@ export default function Workshop({
                     {c.title || "Untitled"} →
                   </Link>
                 </h2>
-                <button
-                  onClick={() =>
-                    run(
-                      api({ op: "check", id: c.id, revision: c.revision }).then(
-                        () => E("Ready to host"),
-                      ),
-                    )
-                  }
-                >
-                  Check readiness
-                </button>
-                <button
-                  onClick={() =>
-                    run(
-                      api<RecordDraft>({ op: "get", id: c.id }).then((r) =>
-                        create({ ...r.draft, title: r.draft.title + " copy" }),
-                      ),
-                    )
-                  }
-                >
-                  Duplicate
-                </button>
-                <button
-                  onClick={() =>
-                    confirm("Archive this adventure?") &&
-                    run(
-                      api({
-                        op: "archive",
-                        id: c.id,
-                        revision: c.revision,
-                      }).then(() => C(cards.filter((x) => x !== c))),
-                    )
-                  }
-                >
-                  Archive
-                </button>
+                <div className="form-actions">
+                  <PendingButton
+                    disabled={busy}
+                    pending={
+                      active === "check" + c.id ? "Checking…" : undefined
+                    }
+                    onClick={() =>
+                      perform("check" + c.id, async () => {
+                        await api({
+                          op: "check",
+                          id: c.id,
+                          revision: c.revision,
+                        });
+                        setNotice("Ready to host");
+                      })
+                    }
+                  >
+                    Check readiness
+                  </PendingButton>
+                  <PendingButton
+                    disabled={busy}
+                    pending={active === "copy" + c.id ? "Copying…" : undefined}
+                    onClick={() =>
+                      perform("copy" + c.id, async () => {
+                        const r = await api<RecordDraft>({
+                          op: "get",
+                          id: c.id,
+                        });
+                        await create({
+                          ...r.draft,
+                          title: r.draft.title + " copy",
+                        });
+                      })
+                    }
+                  >
+                    Duplicate
+                  </PendingButton>
+                  <PendingButton
+                    disabled={busy}
+                    pending={
+                      active === "archive" + c.id ? "Archiving…" : undefined
+                    }
+                    onClick={() =>
+                      confirm("Archive this adventure?") &&
+                      perform("archive" + c.id, async () => {
+                        await api({
+                          op: "archive",
+                          id: c.id,
+                          revision: c.revision,
+                        });
+                        C(cards.filter((x) => x !== c));
+                      })
+                    }
+                  >
+                    Archive
+                  </PendingButton>
+                </div>
               </article>
             ))}
           </section>

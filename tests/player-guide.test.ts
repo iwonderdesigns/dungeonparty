@@ -2,7 +2,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it } from "vitest";
 import { FieldGuide } from "../src/app/field-guide";
-import { RoomIcon } from "../src/app/room-icon";
+import { IconButton } from "../src/app/icon-button";
 import { PlayerSidebar } from "../src/app/player-sidebar";
 import { Scene } from "../src/app/table";
 import { initial, project, resolve } from "../src/engine/game";
@@ -155,7 +155,7 @@ it("gives the GM party cards and hidden scenery while keeping private guidance i
 it("links the room icon's accessible name to its hint without adding visible button text", () => {
   const html = renderToStaticMarkup(
     createElement(
-      RoomIcon,
+      IconButton,
       {
         label: "Pause game",
         hint: "Pause play for everyone.",

@@ -17,7 +17,7 @@ import { UsersIcon } from "@phosphor-icons/react/dist/csr/Users";
 import { WallIcon } from "@phosphor-icons/react/dist/csr/Wall";
 import { RectangleIcon } from "@phosphor-icons/react/dist/csr/Rectangle";
 import { PiecePicker } from "./adventures/piece-picker";
-import { IconButton } from "./icon-button";
+import { IconButton, useHintDismiss } from "./icon-button";
 import { CursorIcon } from "@phosphor-icons/react/dist/csr/Cursor";
 import { PencilSimpleIcon } from "@phosphor-icons/react/dist/csr/PencilSimple";
 import { EraserIcon } from "@phosphor-icons/react/dist/csr/Eraser";
@@ -195,14 +195,7 @@ function PieceHint({
   useLayoutEffect(() => {
     showHint(tip.current!, anchor);
   }, [anchor]);
-  useEffect(() => {
-    window.addEventListener("scroll", dismiss, true);
-    window.addEventListener("resize", dismiss);
-    return () => {
-      window.removeEventListener("scroll", dismiss, true);
-      window.removeEventListener("resize", dismiss);
-    };
-  }, [dismiss]);
+  useHintDismiss(true, dismiss);
   const kind = piece.description.trim() ? "" : spriteLabel(piece.sprite);
   return (
     <div

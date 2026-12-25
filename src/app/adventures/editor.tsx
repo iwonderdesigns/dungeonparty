@@ -1,4 +1,7 @@
 "use client";
+import { showDialog, EntryCard, EntryDialog } from "./entry";
+import { Field } from "../field";
+import { PendingButton, usePendingAction } from "../pending-button";
 import { ModalLayout } from "../modal-layout";
 import { MapInteractions } from "./map-interactions";
 import type { Interaction } from "../../contracts/action";
@@ -10,7 +13,7 @@ import { AdventureImage, ImageSource } from "../adventure-image";
 import { MarkdownField } from "../markdown-field";
 import StoryMap from "./story-map";
 import { Dropdown } from "./dropdown";
-import { TabControl } from "../tab-control";
+import { TabControl, TabPanel } from "../tab-control";
 import { IconButton } from "../icon-button";
 import { SealCheckIcon } from "@phosphor-icons/react/dist/csr/SealCheck";
 import { PlayIcon } from "@phosphor-icons/react/dist/csr/Play";
@@ -19,7 +22,14 @@ import { SceneMap } from "../scene-map";
 import { RichText } from "../rich-text";
 import { layout } from "../../contracts/maps";
 import { useRouter } from "next/navigation";
-import { useState, useEffect, useRef, type ReactNode } from "react";
+import {
+  useId,
+  useImperativeHandle,
+  useState,
+  useEffect,
+  useRef,
+  type ReactNode,
+} from "react";
 import {
   blankAction,
   blankScene,
@@ -52,13 +62,9 @@ type PhotoTarget =
     };
 const adventureTabs = ["Overview", "Story Map", "Items & Facts"] as const;
 
-function showDialog(dialog: HTMLDialogElement | null) {
-  if (!dialog) return;
-  dialog.showModal();
-  return () => dialog.close();
-}
-
+export type EditorHandle = { leave: (action: () => void) => void };
 export default function Editor({
+  ref,
   background,
   draft,
   revision,
@@ -66,6 +72,7 @@ export default function Editor({
   api,
   copy,
 }: {
+  ref?: React.Ref<EditorHandle>;
   background: (source: File | string) => Promise<Response>;
   draft: Draft;
   revision: number;
@@ -73,6 +80,8 @@ export default function Editor({
   api: Api;
   copy: (d: Draft) => Promise<void>;
 }) {
+  const adventureGroup = useId(),
+    sceneGroup = useId();
   const [selected, select] = useState<string>();
   const [editing, edit] = useState<string>();
   const [mapping, setMapping] = useState(false);
@@ -105,6 +114,29 @@ export default function Editor({
     commit();
   });
   const dirty = saved !== doc;
+  // Wait for the latest document, including edits made during a save or upload.
+  const [exit, setExit] = useState<{ action: () => void }>();
+  const copying = usePendingAction();
+  const checking = usePendingAction();
+  useImperativeHandle(
+    ref,
+    () => ({
+      leave(action) {
+        if (dirty || busy || photos.pending || photos.error)
+          setExit({ action });
+        else action();
+      },
+    }),
+    [dirty, busy, photos.pending, photos.error],
+  );
+  useEffect(() => {
+    if (!exit || dirty || busy || photos.pending || photos.error) return;
+    const timer = window.setTimeout(() => {
+      setExit(undefined);
+      exit.action();
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [exit, dirty, busy, photos.pending, photos.error]);
   useEffect(() => {
     if (!dirty && !busy && !photos.pending) return;
     function warn(e: BeforeUnloadEvent) {
@@ -113,27 +145,30 @@ export default function Editor({
     window.addEventListener("beforeunload", warn);
     const timer =
       dirty && !busy && !error
-        ? setTimeout(() => {
-            B(true);
-            api<{ revision: number }>({
-              op: "save",
-              id,
-              revision: rev.current,
-              draft: doc,
-            })
-              .then((r) => {
-                rev.current = r.revision;
-                S(doc);
+        ? setTimeout(
+            () => {
+              B(true);
+              api<{ revision: number }>({
+                op: "save",
+                id,
+                revision: rev.current,
+                draft: doc,
               })
-              .catch((e) => E(e.message))
-              .finally(() => B(false));
-          }, 650)
+                .then((r) => {
+                  rev.current = r.revision;
+                  S(doc);
+                })
+                .catch((e) => E(e.message))
+                .finally(() => B(false));
+            },
+            exit ? 0 : 650,
+          )
         : undefined;
     return () => {
       clearTimeout(timer);
       window.removeEventListener("beforeunload", warn);
     };
-  }, [doc, dirty, busy, error, id, api, photos.pending]);
+  }, [doc, dirty, busy, error, id, api, photos.pending, exit]);
   const d = structuredClone(doc);
   for (const scene of d.scenes) scene.sceneMap ??= layout();
   function patch<T extends object>(target: T, changes: Partial<T>) {
@@ -170,12 +205,7 @@ export default function Editor({
       },
     };
     if (long) return <MarkdownField label={label} {...props} />;
-    return (
-      <label>
-        {label}
-        <input {...props} />
-      </label>
-    );
+    return <Field label={label} {...props} />;
   }
   const scenes = d.scenes.map((s) => [s.id, s.name || "Unnamed scene"]);
   function addThing(item: boolean, fields: ThingFields = { name: "" }) {
@@ -304,17 +334,16 @@ export default function Editor({
             {key === "onSuccess" ? "Success effects" : "Failure effects"}
             {count ? " · " + count : ""}
           </summary>
-          <label>
-            Damage to lead hero
-            <input
-              type="number"
-              min={0}
-              max={100}
-              value={value.damage ?? 0}
-              onChange={(e) => update({ damage: Number(e.target.value) })}
-            />
-          </label>
-          <small>Traps leave at least 1 HP. Use 0 for no damage.</small>
+          <Field
+            label="Damage to lead hero"
+            help="Traps leave at least 1 HP. Use 0 for no damage."
+            type="number"
+            min={0}
+            max={100}
+            value={value.damage ?? 0}
+            onChange={(e) => update({ damage: Number(e.target.value) })}
+          />
+
           <label>
             Remove from party inventory
             <Dropdown
@@ -518,7 +547,8 @@ export default function Editor({
   async function check(to?: string) {
     try {
       await api({ op: "check", id, revision: rev.current });
-      if (to) router.push("/adventures/" + id + "/" + to);
+      if (to)
+        setExit({ action: () => router.push("/adventures/" + id + "/" + to) });
       else M("Ready to rehearse. Test each route before hosting.");
     } catch (e) {
       const m = (e as Error).message;
@@ -533,13 +563,15 @@ export default function Editor({
   const reached = new Set([d.entry]);
   for (const key of reached)
     d.scenes.find((x) => x.id === key)?.exits.forEach((e) => reached.add(e.to));
-  const saveStatus = photos.pending
-    ? "Uploading image…"
-    : error
-      ? "Save failed"
-      : dirty || busy
-        ? "Saving…"
-        : "✓ Saved";
+  const saveStatus = checking.busy
+    ? "Checking…"
+    : photos.pending
+      ? "Uploading image…"
+      : error
+        ? "Save failed"
+        : dirty || busy
+          ? "Saving…"
+          : "✓ Saved";
   const feedback = (
     <>
       {photos.error && (
@@ -550,9 +582,12 @@ export default function Editor({
       {error && (
         <p role="alert">
           {error} <button onClick={() => E("")}>Retry</button>
-          <button onClick={() => copy(doc).catch((e) => E(e.message))}>
+          <PendingButton
+            pending={copying.busy ? "Copying…" : undefined}
+            onClick={() => copying.run("copy", () => copy(doc), E)}
+          >
             Save a copy
-          </button>
+          </PendingButton>
         </p>
       )}
       {msg && <p role="status">{msg}</p>}
@@ -560,7 +595,7 @@ export default function Editor({
   );
   const preview = (
     <aside>
-      <small>Copy preview · all choices</small>
+      <small className="eyebrow">Copy preview · all choices</small>
       <button aria-current={!dm} onClick={() => G(false)}>
         Player
       </button>
@@ -608,7 +643,7 @@ export default function Editor({
       ))}
       {dm && (
         <>
-          <small>Private notes</small>
+          <small className="eyebrow">Private notes</small>
           <RichText>{d.background}</RichText>
           <RichText>{s?.secret}</RichText>
           <RichText>{s?.clue}</RichText>
@@ -623,26 +658,53 @@ export default function Editor({
   );
   return (
     <ImageSource value={background}>
+      {exit && (dirty || busy || photos.pending || photos.error) && (
+        <div role="status">
+          {error || photos.error
+            ? "Resolve the error before leaving."
+            : "Waiting for changes to save…"}
+          <button onClick={() => setExit(undefined)}>Stay here</button>
+          {error && !busy && !photos.pending && (
+            <button
+              onClick={() => {
+                if (confirm("Discard unsaved changes and leave?")) {
+                  D(saved);
+                  E("");
+                }
+              }}
+            >
+              Discard changes and leave
+            </button>
+          )}
+        </div>
+      )}
       <div className="tools">
-        <small aria-live="polite">{saveStatus}</small>
+        <span className="save-status" role="status">
+          {saveStatus}
+        </span>
         <fieldset
           className="adventure-actions"
-          disabled={dirty || busy || !!error || !!photos.pending}
+          disabled={
+            dirty || busy || !!error || !!photos.pending || checking.busy
+          }
         >
           <IconButton
             label="Check"
             info="Check adventure readiness"
-            onClick={() => check()}
+            onClick={() => checking.run("check", () => check(), E)}
           >
             <SealCheckIcon />
           </IconButton>
-          <IconButton label="Rehearse" onClick={() => check("preview")}>
+          <IconButton
+            label="Rehearse"
+            onClick={() => checking.run("preview", () => check("preview"), E)}
+          >
             <PlayIcon />
           </IconButton>
           <IconButton
             label="Host privately"
             className="gold"
-            onClick={() => check("host")}
+            onClick={() => checking.run("host", () => check("host"), E)}
           >
             <LockKeyIcon />
           </IconButton>
@@ -650,6 +712,7 @@ export default function Editor({
       </div>
       {!s && feedback}
       <TabControl
+        group={adventureGroup}
         label="Adventure"
         tabs={adventureTabs}
         tab={activeTab}
@@ -658,24 +721,19 @@ export default function Editor({
       {adventureTabs
         .filter((tab) => tab !== activeTab)
         .map((tab) => (
-          <div
-            key={tab}
-            hidden
-            role="tabpanel"
-            id={"panel-" + tab.replaceAll(" ", "-")}
-            aria-labelledby={"tab-" + tab.replaceAll(" ", "-")}
-          />
+          <TabPanel key={tab} group={adventureGroup} name={tab} hidden />
         ))}
-      <div
-        role="tabpanel"
-        id={"panel-" + activeTab.replaceAll(" ", "-")}
-        aria-labelledby={"tab-" + activeTab.replaceAll(" ", "-")}
-        className="desk"
-      >
+      <TabPanel group={adventureGroup} name={activeTab} className="desk">
         <section>
           {activeTab === "Items & Facts" ? (
             <>
               <h1>Items & Facts</h1>
+              <button onClick={() => travel(undo.current, redo.current)}>
+                Undo
+              </button>
+              <button onClick={() => travel(redo.current, undo.current)}>
+                Redo
+              </button>
               <p>
                 Actions can give an item or make a fact true. Use these to
                 unlock later choices.
@@ -715,7 +773,7 @@ export default function Editor({
                       commit();
                     }}
                   >
-                    Remove
+                    Remove {t.name || (t.item ? "item" : "fact")}
                   </button>
                 </article>
               ))}
@@ -780,7 +838,7 @@ export default function Editor({
           )}
         </section>
         {activeTab !== "Story Map" && preview}
-      </div>
+      </TabPanel>
       {s && (
         <dialog
           ref={showDialog}
@@ -795,18 +853,47 @@ export default function Editor({
               <div className="scene-tools">
                 <strong>Edit Scene</strong>
                 <TabControl
+                  group={sceneGroup}
                   label="Scene"
                   tabs={["Scene details", "Scene map"]}
                   tab={mapping ? "Scene map" : "Scene details"}
                   onSelect={(name) => setMapping(name === "Scene map")}
                 />
-                <small aria-live="polite">{saveStatus}</small>
+                <span className="save-status" role="status">
+                  {saveStatus}
+                </span>
               </div>
             }
             actions={
               <>
                 {!mapping && (
                   <>
+                    <button
+                      className="remove-entry"
+                      disabled={scenes.length === 1}
+                      onClick={() => {
+                        if (
+                          confirm("Delete this scene and all incoming routes?")
+                        ) {
+                          d.scenes.splice(i, 1);
+                          for (const region of d.regions ?? [])
+                            patch(region, {
+                              scenes: region.scenes.filter((id) => id !== s.id),
+                            });
+                          for (const x of d.scenes)
+                            patch(x, {
+                              exits: x.exits.filter((e) => e.to !== s.id),
+                            });
+                          if (d.entry === s.id)
+                            patch(d, { entry: d.scenes[0].id });
+                          commit();
+                          select(d.entry);
+                          edit(undefined);
+                        }
+                      }}
+                    >
+                      Delete scene
+                    </button>
                     {[-1, 1].map((step) => (
                       <button
                         key={step}
@@ -830,31 +917,6 @@ export default function Editor({
                     >
                       Duplicate
                     </button>
-                    <button
-                      disabled={scenes.length === 1}
-                      onClick={() => {
-                        if (
-                          confirm("Delete this scene and all incoming routes?")
-                        ) {
-                          d.scenes.splice(i, 1);
-                          for (const region of d.regions ?? [])
-                            patch(region, {
-                              scenes: region.scenes.filter((id) => id !== s.id),
-                            });
-                          for (const x of d.scenes)
-                            patch(x, {
-                              exits: x.exits.filter((e) => e.to !== s.id),
-                            });
-                          if (d.entry === s.id)
-                            patch(d, { entry: d.scenes[0].id });
-                          commit();
-                          select(d.entry);
-                          edit(undefined);
-                        }
-                      }}
-                    >
-                      Delete
-                    </button>
                   </>
                 )}
                 <button className="gold" onClick={() => edit(undefined)}>
@@ -866,12 +928,7 @@ export default function Editor({
             {feedback}
             <div className={mapping ? "desk mapping" : "desk"}>
               <section>
-                <div
-                  role="tabpanel"
-                  id="panel-Scene-map"
-                  aria-labelledby="tab-Scene-map"
-                  hidden={!mapping}
-                >
+                <TabPanel group={sceneGroup} name="Scene map" hidden={!mapping}>
                   {mapping && (
                     <SceneMap
                       title={s.name}
@@ -991,54 +1048,49 @@ export default function Editor({
                       }}
                     />
                   )}
-                </div>
-                {mapping ? (
-                  <div
-                    role="tabpanel"
-                    id="panel-Scene-details"
-                    aria-labelledby="tab-Scene-details"
-                    hidden
-                  />
-                ) : (
-                  <div
-                    role="tabpanel"
-                    id="panel-Scene-details"
-                    aria-labelledby="tab-Scene-details"
-                  >
-                    <div className="scene-hero">
-                      {imageField("scenes", s)}
-                      <small>Scene {i + 1}</small>
-                    </div>
-                    {sceneFields(s)}
-                    {!s.ending && (
-                      <>
-                        <SceneCards
-                          kind="action"
-                          uploading={photos.pending?.target.kind === "action"}
-                          entries={s.actions}
-                          create={blankAction}
-                          draft={d}
-                          commit={commit}
-                          status={saveStatus}
-                          feedback={feedback}
-                        >
-                          {(a) => actionFields(s, a)}
-                        </SceneCards>
-                        <SceneCards
-                          kind="route"
-                          entries={s.exits}
-                          create={() => ({ label: "", to: "", when: "" })}
-                          draft={d}
-                          commit={commit}
-                          status={saveStatus}
-                          feedback={feedback}
-                        >
-                          {routeFields}
-                        </SceneCards>
-                      </>
-                    )}
-                  </div>
-                )}
+                </TabPanel>
+                <TabPanel
+                  group={sceneGroup}
+                  name="Scene details"
+                  hidden={mapping}
+                >
+                  {!mapping && (
+                    <>
+                      <div className="scene-hero">
+                        {imageField("scenes", s)}
+                        <small className="eyebrow">Scene {i + 1}</small>
+                      </div>
+                      {sceneFields(s)}
+                      {!s.ending && (
+                        <>
+                          <SceneCards
+                            kind="action"
+                            uploading={photos.pending?.target.kind === "action"}
+                            entries={s.actions}
+                            create={blankAction}
+                            draft={d}
+                            commit={commit}
+                            status={saveStatus}
+                            feedback={feedback}
+                          >
+                            {(a) => actionFields(s, a)}
+                          </SceneCards>
+                          <SceneCards
+                            kind="route"
+                            entries={s.exits}
+                            create={() => ({ label: "", to: "", when: "" })}
+                            draft={d}
+                            commit={commit}
+                            status={saveStatus}
+                            feedback={feedback}
+                          >
+                            {routeFields}
+                          </SceneCards>
+                        </>
+                      )}
+                    </>
+                  )}{" "}
+                </TabPanel>
               </section>
               {!mapping && preview}
             </div>
@@ -1235,17 +1287,15 @@ function ThingPicker({
                   Changes apply everywhere this item is used in the adventure.
                 </p>
               )}
-              <label>
-                {kind === "fact" ? "Fact name" : "Item name"}
-                <input
-                  required
-                  maxLength={1800}
-                  value={name}
-                  onChange={(event) => setName(event.target.value)}
-                  aria-invalid={!!error}
-                />
-              </label>
-              {error && <p role="alert">{error}</p>}
+              <Field
+                label={kind === "fact" ? "Fact name" : "Item name"}
+                name="thingName"
+                required
+                maxLength={1800}
+                value={name}
+                onChange={(event) => setName(event.target.value)}
+                error={error || undefined}
+              />
               {kind !== "fact" && (
                 <ItemDescriptionFields
                   value={details}
@@ -1311,137 +1361,96 @@ function SceneCards<T extends SceneAction | SceneRoute>({
       </div>
       <div className="entry-cards">
         {entries.map((a, i) => (
-          <button
+          <EntryCard
             key={i}
-            className="entry-card"
-            aria-haspopup="dialog"
             onClick={() => setIndex(i)}
+            symbol={
+              "to" in a ? <RouteGlyph /> : <ActionGlyph glyph={a.glyph} />
+            }
+            title={a.label.trim() || "Untitled " + kind}
           >
-            <span className="entry-symbol">
-              {"to" in a ? <RouteGlyph /> : <ActionGlyph glyph={a.glyph} />}
+            <span className="entry-roll">
+              {"to" in a
+                ? a.to
+                  ? "Destination · " +
+                    (draft.scenes.find((scene) => scene.id === a.to)?.name ||
+                      "Unnamed scene")
+                  : "Choose a destination"
+                : a.ability
+                  ? [
+                      a.ability.toUpperCase(),
+                      a.skill || "No skill",
+                      "DC " + a.dc,
+                    ].join(" · ")
+                  : "No ability check"}
             </span>
-            <span className="entry-summary">
-              <strong>{a.label.trim() || "Untitled " + kind}</strong>
-              <span className="entry-roll">
-                {"to" in a
-                  ? a.to
-                    ? "Destination · " +
-                      (draft.scenes.find((scene) => scene.id === a.to)?.name ||
-                        "Unnamed scene")
-                    : "Choose a destination"
-                  : a.ability
-                    ? [
-                        a.ability.toUpperCase(),
-                        a.skill || "No skill",
-                        "DC " + a.dc,
-                      ].join(" · ")
-                    : "No ability check"}
+            {a.when && (
+              <span>
+                Requires {names.get(a.when) || "Missing item or fact"}
               </span>
-              {a.when && (
-                <span>
-                  Requires {names.get(a.when) || "Missing item or fact"}
-                </span>
-              )}
-              {"to" in a && !a.when && <span>No requirements</span>}
-              {"effect" in a && a.effect && (
-                <span>
-                  Success · {names.get(a.effect) || "Missing item or fact"}
-                </span>
-              )}
-              {"ability" in a && a.ability && a.loss && (
-                <span>
-                  Failure · {names.get(a.loss) || "Missing item or fact"}
-                </span>
-              )}
-            </span>
-            <PencilSimpleIcon aria-hidden="true" size={18} />
-          </button>
+            )}
+            {"to" in a && !a.when && <span>No requirements</span>}
+            {"effect" in a && a.effect && (
+              <span>
+                Success · {names.get(a.effect) || "Missing item or fact"}
+              </span>
+            )}
+            {"ability" in a && a.ability && a.loss && (
+              <span>
+                Failure · {names.get(a.loss) || "Missing item or fact"}
+              </span>
+            )}
+          </EntryCard>
         ))}
       </div>
       {current && index !== undefined && (
-        <dialog
-          ref={showDialog}
-          className="entry-editor"
-          aria-label={"Edit " + kind}
-          onKeyDown={(event) => {
-            if (
-              event.key === "Escape" &&
-              !event.defaultPrevented &&
-              event.target instanceof Element &&
-              event.target.closest(":modal") === event.currentTarget
-            ) {
-              event.preventDefault();
-              close();
-            }
-          }}
-          onCancel={(event) => {
-            if (event.target === event.currentTarget) close();
+        <EntryDialog
+          kind={kind}
+          heading={kind === "route" && <RouteGlyph />}
+          close={close}
+          status={status}
+          disabled={uploading}
+          remove={() => {
+            entries.splice(index, 1);
+            commit();
+            close();
+            requestAnimationFrame(() => add.current?.focus());
           }}
         >
-          <ModalLayout
-            heading={
-              <div className="entry-heading">
-                <h2>
-                  {kind === "route" && <RouteGlyph />} Edit {kind}
-                </h2>
-                <span aria-live="polite">{status}</span>
+          {feedback}
+          {"ability" in current ? (
+            <fieldset className="glyph-picker">
+              <legend>
+                Action glyph · {current.glyph || "hand (default)"}
+              </legend>
+              <div>
+                {actionGlyph.options.map((glyph) => {
+                  const title =
+                    glyph === "hand"
+                      ? "Hand (default)"
+                      : glyph[0].toUpperCase() + glyph.slice(1);
+                  return (
+                    <button
+                      type="button"
+                      key={glyph}
+                      aria-label={title}
+                      title={title}
+                      aria-pressed={(current.glyph ?? "hand") === glyph}
+                      onClick={() => {
+                        if (glyph === (current.glyph ?? "hand")) return;
+                        current.glyph = glyph === "hand" ? undefined : glyph;
+                        commit();
+                      }}
+                    >
+                      <ActionGlyph glyph={glyph} />
+                    </button>
+                  );
+                })}
               </div>
-            }
-            actions={
-              <>
-                <button
-                  className="remove-entry"
-                  disabled={uploading}
-                  onClick={() => {
-                    entries.splice(index, 1);
-                    commit();
-                    close();
-                    requestAnimationFrame(() => add.current?.focus());
-                  }}
-                >
-                  Remove {kind}
-                </button>
-                <button className="gold" onClick={close}>
-                  Done
-                </button>
-              </>
-            }
-          >
-            {feedback}
-            {"ability" in current ? (
-              <fieldset className="glyph-picker">
-                <legend>
-                  Action glyph · {current.glyph || "hand (default)"}
-                </legend>
-                <div>
-                  {actionGlyph.options.map((glyph) => {
-                    const title =
-                      glyph === "hand"
-                        ? "Hand (default)"
-                        : glyph[0].toUpperCase() + glyph.slice(1);
-                    return (
-                      <button
-                        type="button"
-                        key={glyph}
-                        aria-label={title}
-                        title={title}
-                        aria-pressed={(current.glyph ?? "hand") === glyph}
-                        onClick={() => {
-                          if (glyph === (current.glyph ?? "hand")) return;
-                          current.glyph = glyph === "hand" ? undefined : glyph;
-                          commit();
-                        }}
-                      >
-                        <ActionGlyph glyph={glyph} />
-                      </button>
-                    );
-                  })}
-                </div>
-              </fieldset>
-            ) : null}
-            {children(current)}
-          </ModalLayout>
-        </dialog>
+            </fieldset>
+          ) : null}
+          {children(current)}
+        </EntryDialog>
       )}
     </>
   );

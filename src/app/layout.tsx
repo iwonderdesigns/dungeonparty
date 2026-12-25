@@ -1,4 +1,5 @@
 import "./style.css";
+export const viewport = { themeColor: "#141323", colorScheme: "dark" };
 export const metadata = {
   title: "Dungeon Party",
   description: "A tabletop adventure for remote teams.",
