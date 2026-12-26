@@ -1024,12 +1024,8 @@ test("workshop publishes once, restores and revokes staff access", async ({
     await outward.press("Enter");
     await detail.getByLabel("Route label").fill("Take the path");
     await expect(outward).toHaveAccessibleName(/Take the path/);
-    await click(editor, "Undo");
-    await click(editor, "Undo");
-    await click(editor, "Undo");
-    await click(editor, "Undo");
-    await click(editor, "Undo");
-    await click(editor, "Undo");
+    // Label, two routes, scene text, scene name, custom object, placed scene.
+    for (let i = 0; i < 7; i++) await click(editor, "Undo");
     await expect(pins).toHaveCount(3);
     await click(editor, "Fog of War");
     await click(editor, "New region");
