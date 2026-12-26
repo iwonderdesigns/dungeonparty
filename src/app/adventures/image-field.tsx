@@ -82,19 +82,21 @@ export function ImageField({
   ...props
 }: ImageFieldProps & { label: string; alt: string }) {
   return (
-    <div className="image-field">
+    <div className={"image-field" + (props.asset ? "" : " empty")}>
       {props.asset ? (
-        <AdventureImage
-          asset={props.asset}
-          alt={alt}
-          className="image-preview"
-        />
+        <>
+          <AdventureImage
+            asset={props.asset}
+            alt={alt}
+            className="image-preview"
+          />
+          <div className="cover-controls">
+            <ImageControls {...props} />
+          </div>
+        </>
       ) : (
-        <div className="landscape" aria-hidden="true" />
+        <ImageControls {...props} placeholder />
       )}
-      <div className="cover-controls">
-        <ImageControls {...props} />
-      </div>
     </div>
   );
 }
@@ -109,7 +111,10 @@ export function ImageControls({
   removeLabel = "Remove image",
   icon,
   removeIcon,
+  placeholder,
 }: ImageFieldProps & {
+  /** Fill an empty slot with one large button. */
+  placeholder?: boolean;
   label: string;
   action?: string;
   removeLabel?: string;
@@ -131,14 +136,28 @@ export function ImageControls({
           if (file) upload(file);
         }}
       />
-      <IconButton
-        label={action}
-        info={action + " · PNG, JPEG or WebP up to 4 MB"}
-        disabled={disabled}
-        onClick={() => input.current?.click()}
-      >
-        {icon ?? (asset ? <SwapIcon /> : <ImageSquareIcon />)}
-      </IconButton>
+      {placeholder ? (
+        <button
+          type="button"
+          className="add-image"
+          disabled={disabled}
+          onClick={() => input.current?.click()}
+        >
+          <ImageSquareIcon aria-hidden="true" size={22} />
+          <span>
+            {action} <small>PNG, JPEG or WebP up to 4 MB</small>
+          </span>
+        </button>
+      ) : (
+        <IconButton
+          label={action}
+          info={action + " · PNG, JPEG or WebP up to 4 MB"}
+          disabled={disabled}
+          onClick={() => input.current?.click()}
+        >
+          {icon ?? (asset ? <SwapIcon /> : <ImageSquareIcon />)}
+        </IconButton>
+      )}
       {asset && (
         <IconButton label={removeLabel} disabled={disabled} onClick={remove}>
           {removeIcon ?? <TrashIcon />}

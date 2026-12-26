@@ -103,7 +103,7 @@ Uploads require local Supabase Storage and the story maps migration. The server 
 
 Use the **Overview**, **Story Map** and **Items & Facts** tabs to navigate the editor. In **Story Map**, choose **Place scene** and click open ground or choose **Use next free spot**. Move an existing scene by dragging it or pressing the arrow keys. Hover over a scene and drag an edge handle onto another scene to create a route. Press Escape or drop on empty ground to cancel. You can also select the starting scene, choose **Connect route**, then select its destination. Each arrow represents one-way travel. Add a return route separately if needed.
 
-Hover over a route arrow or focus it with **Tab** to see its name and any required item or fact. Click the arrow or press **Enter** or **Space** to select it. The sidebar shows the source scene and lets you edit the route label, destination and requirement. Return routes curve away from the outward route. Choose **View source** or select a scene pin to return to scene details.
+Hover over a route arrow or focus it with **Tab** to see its name and any required item or fact. Click the arrow or press **Enter** or **Space** to select it. The sidebar shows the source scene and lets you edit the route label, destination and requirement. Return routes curve away from the outward route. Choose **Done** or select a scene pin to return to scene details.
 
 Select a scene to see read-only previews in the sidebar. Each text preview shows up to three lines. Choose **Edit Scene** to edit the full scene, actions, routes and tactical map in a dialog. Changes autosave. Close the dialog to return to the same map view. Positions save with the draft and determine where visited scenes appear on the revealed map.
 

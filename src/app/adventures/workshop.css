@@ -652,6 +652,47 @@
   background: var(--mint);
   color: var(--field);
 }
+/* An empty slot asks for artwork instead of looking like finished artwork. */
+.image-field.empty { height: 96px; background: none; }
+.work .add-image {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  border: 1px dashed var(--field-border);
+  border-radius: inherit;
+  background: var(--card);
+  color: var(--label);
+  text-align: left;
+}
+.work .add-image:enabled:is(:hover, :focus-visible) { background: var(--raised); color: var(--ink); border-color: var(--mint); }
+.work .add-image:focus-visible { outline-offset: -4px; }
+.work .image-field .add-image small { display: block; margin: 0; padding: 0; border: 0; background: none; color: var(--muted); font: var(--text-sm)/1.4 system-ui; }
+.image-card .image-field.empty { aspect-ratio: auto; height: 84px; }
+.work .image-card .add-image { border-color: transparent; }
+.scene-hero:has(.image-field.empty) { height: auto; margin: 0 0 16px; background: none; }
+.scene-hero .image-field.empty { height: 84px; border-radius: var(--radius); }
+.desk .scene-hero:has(.image-field.empty) > small { position: static; display: block; margin-top: 12px; padding: 0; border: 0; background: none; }
+
+.entry-actions { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; margin-top: 16px; }
+.work .entry-actions button { margin: 0; min-height: var(--control); }
+
+.account-links { display: flex; flex-wrap: wrap; gap: 4px 20px; margin: 16px 0 0; }
+.work .text-link { margin: 0; padding: 10px 0; border: 0; background: none; color: var(--gold); font-weight: 500; text-decoration: underline; text-underline-offset: 3px; }
+.work .text-link:hover { color: var(--ink); }
+
+.work .form-actions > a.primary { display: inline-flex; align-items: center; min-height: var(--control); padding-block: 0; }
+.work .form-actions > .more-trigger { display: grid; place-items: center; width: var(--control); height: var(--control); padding: 0; }
+.form-actions > [role=status] { align-self: center; color: var(--mint); font-size: var(--text-md); }
+.more-menu { position: fixed; inset: auto; margin: 0; min-width: 160px; padding: 6px; border: 1px solid var(--field-border); border-radius: var(--radius-panel); background: var(--raised); box-shadow: 0 8px 24px #09091799; }
+.work .more-menu button { display: block; width: 100%; min-height: var(--control); margin: 0; border-color: transparent; background: none; text-align: left; }
+.work .more-menu button:is(:hover, :focus-visible) { background: var(--panel); color: var(--ink); }
+.readiness { margin: 10px 0 0; color: var(--mint); font-size: var(--text-md); }
+.readiness[role=alert] { color: var(--error); }
+
 .work .scene-art { max-height: 34dvh; object-fit: contain; }
 
 .entry-heading {
@@ -722,7 +763,7 @@
   background: var(--field);
 }
 .scene-hero .image-field { margin: 0; height: 100%; border-radius: 0; }
-.desk .scene-hero small {
+.desk .scene-hero > small {
   position: absolute;
   bottom: 12px;
   left: 12px;
@@ -733,6 +774,7 @@
   padding: 8px 12px;
 }
 .action-images {
+  margin-top: 20px;
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
   gap: 12px;

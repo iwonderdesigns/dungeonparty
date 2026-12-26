@@ -3,7 +3,7 @@
    React Compiler rules reject that pattern. The compiler is not enabled. */
 /* eslint-disable react-hooks/immutability, react-hooks/refs */
 import { ConfirmDialog, escapeDialog, showDialog, useConfirm } from "../dialog";
-import { EntryCard, EntryDialog } from "./entry";
+import { EntryActions, EntryCard, EntryDialog } from "./entry";
 import { HistoryButtons, type EditHistory } from "./history-buttons";
 import { GiftIcon } from "@phosphor-icons/react/dist/csr/Gift";
 import { MapPinIcon } from "@phosphor-icons/react/dist/csr/MapPin";
@@ -512,7 +512,6 @@ export default function Editor({
     return (
       <>
         {field("Player choice", a.label, (v) => (a.label = v))}
-        {actionImages(s, a, map)}
         {pickThing("Requires", a.when, (v) => (a.when = v))}
         <div className="action-check-fields">
           {pick(
@@ -603,21 +602,28 @@ export default function Editor({
       </>
     );
   }
+  function removeEntry(
+    scene: SceneDraft,
+    kind: "action" | "route",
+    index: number,
+    close: () => void,
+  ) {
+    (kind === "action" ? scene.actions : scene.exits).splice(index, 1);
+    commit();
+    close();
+    removed(kind === "action" ? "Action" : "Route");
+  }
   function routeEditor(s: SceneDraft, n: number, close: () => void) {
     return (
       <article key={n}>
         {routeFields(s.exits[n])}
-        <button
-          className="danger"
-          onClick={() => {
-            s.exits.splice(n, 1);
-            close();
-            commit();
-            removed("Route");
-          }}
-        >
-          Remove route
-        </button>
+        <div className="entry-actions">
+          <EntryActions
+            kind="route"
+            close={close}
+            remove={() => removeEntry(s, "route", n, close)}
+          />
+        </div>
       </article>
     );
   }
@@ -759,12 +765,10 @@ export default function Editor({
             focusAdd(target.kind);
           }}
           uploading={photos.pending?.target.kind === "action"}
+          images={"ability" in current && actionImages(scene, current)}
           commit={commit}
           remove={() => {
-            entries.splice(target.index, 1);
-            commit();
-            closeDetail();
-            removed(target.kind === "action" ? "Action" : "Route");
+            removeEntry(scene, target.kind, target.index, closeDetail);
             focusAdd(target.kind);
           }}
         >
@@ -790,6 +794,9 @@ export default function Editor({
           uploading={!!photos.pending}
           fields={(a, kind) =>
             actionFields(scene, a, { piece: piece.id, kind })
+          }
+          images={(a, kind) =>
+            actionImages(scene, a, { piece: piece.id, kind })
           }
         />
       );
@@ -1304,6 +1311,9 @@ export default function Editor({
                                 uploading={!!photos.pending}
                                 fields={(a, kind) =>
                                   actionFields(s, a, { piece: piece.id, kind })
+                                }
+                                images={(a, kind) =>
+                                  actionImages(s, a, { piece: piece.id, kind })
                                 }
                               />
                             )}
@@ -2082,6 +2092,7 @@ function SceneEntry({
   close,
   remove,
   commit,
+  images,
   children,
 }: {
   current: SceneAction | SceneRoute;
@@ -2091,6 +2102,7 @@ function SceneEntry({
   close: () => void;
   remove: () => void;
   commit: () => void;
+  images: ReactNode;
   children: ReactNode;
 }) {
   const kind = "ability" in current ? "action" : "route";
@@ -2104,6 +2116,7 @@ function SceneEntry({
       remove={remove}
     >
       {feedback}
+      {children}
       {"ability" in current ? (
         <fieldset className="glyph-picker">
           <legend>Action icon · {current.glyph || "hand (default)"}</legend>
@@ -2133,7 +2146,7 @@ function SceneEntry({
           </div>
         </fieldset>
       ) : null}
-      {children}
+      {images}
     </EntryDialog>
   );
 }

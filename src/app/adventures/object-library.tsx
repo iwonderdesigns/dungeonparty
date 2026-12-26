@@ -263,6 +263,7 @@ function CustomObjectDialog({
             <label>
               Object name
               <input
+                data-first-focus
                 placeholder="Brass key"
                 maxLength={90}
                 value={name}

@@ -112,7 +112,10 @@ Move focus inside on open. Escape dismisses the topmost dialog and closing retur
 - Use [PendingButton and usePendingAction](src/app/pending-button.tsx) for async actions. Pass a function so the guard runs before work starts.
 - Use [AppHeader](src/app/app-header.tsx) at the top of every page.
 - Use [useConfirm or ConfirmDialog](src/app/dialog.tsx), never the browser's `confirm()`, before discarding work that Undo cannot restore. It starts focus on the safe choice. When Undo can restore a removal, act at once and announce it.
-- Compose [EntryCard and EntryDialog](src/app/adventures/entry.tsx) for Workshop actions, routes and object interactions. Supply the removal rules from the editor.
+- Compose [EntryCard and EntryDialog](src/app/adventures/entry.tsx) for Workshop actions, routes and object interactions. Supply the removal rules from the editor. Reuse `EntryActions` when the same entry is edited outside a dialog. Order fields by effect on play: choice, requirement, check and outcome first, then icon and images.
+- Use [MoreMenu](src/app/more-menu.tsx) for secondary actions on a list entry. Keep the main action visible beside it.
+- Use [ImageField](src/app/adventures/image-field.tsx) for uploads. An empty slot is a dashed Add image button, never sample artwork.
+- To start a dialog on a particular field, add `data-first-focus` to it.
 - Use [IconButton](src/app/icon-button.tsx) for icon-only controls. It provides the only tooltip style, so do not add a `title` attribute to a control. Use Phosphor icons.
 - Use [TabControl and TabPanel](src/app/tab-control.tsx) for separate panels, with a shared, unique group ID per tab set. Use [Segmented](src/app/segmented.tsx) to switch views of the same content.
 - Use [ZoomControl](src/app/zoom-control.tsx) on every map. Set limits that suit the map's size.

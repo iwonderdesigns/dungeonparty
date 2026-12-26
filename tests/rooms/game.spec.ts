@@ -853,7 +853,7 @@ test("workshop publishes once, restores and revokes staff access", async ({
       exact: true,
     });
     const itemHero = addItem.locator(".image-field");
-    await expect(itemHero.locator(".landscape")).toBeVisible();
+    await expect(itemHero.locator(".add-image")).toBeVisible();
     await expect(
       itemHero.getByRole("button", { name: "Add image" }),
     ).toBeVisible();
@@ -865,7 +865,7 @@ test("workshop publishes once, restores and revokes staff access", async ({
     };
     await editor.getByLabel("Item image").setInputFiles(picture);
     await expect(itemHero.locator(".image-preview")).toBeVisible();
-    await expect(itemHero.locator(".landscape")).toHaveCount(0);
+    await expect(itemHero.locator(".add-image")).toHaveCount(0);
     const itemFooter = addItem.locator(".modal-actions");
     const originalFooter = await itemFooter.boundingBox();
     await addItem
@@ -877,7 +877,7 @@ test("workshop publishes once, restores and revokes staff access", async ({
     await expect(reward.locator("option:checked")).toHaveText("Signal flag");
     for (const name of ["Before Action", "On Success"]) {
       const slot = actionEditor.getByRole("group", { name, exact: true });
-      await expect(slot.locator(".landscape")).toBeVisible();
+      await expect(slot.locator(".add-image")).toBeVisible();
       await slot.getByLabel(name + " image").setInputFiles(picture);
       await expect(slot.locator(".image-preview")).toBeVisible();
       for (const label of ["Replace image", "Remove image"]) {
@@ -944,10 +944,10 @@ test("workshop publishes once, restores and revokes staff access", async ({
     ).toHaveCount(0);
     await actionEditor.getByRole("button", { name: "Done" }).click();
     const hero = sceneEditor.locator(".scene-hero");
-    await expect(hero.locator(".landscape")).toBeVisible();
+    await expect(hero.locator(".add-image")).toBeVisible();
     await hero.getByLabel("Scene image").setInputFiles(picture);
     await expect(hero.locator(".image-preview")).toBeVisible();
-    await expect(hero.locator(".landscape")).toHaveCount(0);
+    await expect(hero.locator(".add-image")).toHaveCount(0);
     await expect(
       hero.getByRole("button", { name: "Replace image" }),
     ).toBeVisible();
@@ -1277,6 +1277,8 @@ test("Workshop guards creation and flushes edits before leaving", async ({
     await page.route("**/api/v1/workshop", async (route) => {
       const request = route.request().postDataJSON();
       switch (request.op) {
+        case "check":
+          return route.fulfill({ json: { valid: true } });
         case "create":
           creates++;
           draft = request.draft;
@@ -1437,6 +1439,19 @@ test("Workshop guards creation and flushes edits before leaving", async ({
       page.getByRole("link", { name: /Saved before leaving/ }),
     ).toBeVisible();
     expect(saves).toBe(2);
+    const listed = page.locator("article");
+    await click(page, "Check readiness");
+    await expect(listed.getByRole("status")).toContainText("Ready to host");
+    const more = page.getByRole("button", { name: /More actions for/ });
+    await expect(page.getByRole("button", { name: "Archive" })).toBeHidden();
+    await more.click();
+    await page.getByRole("button", { name: "Archive" }).click();
+    await expect(page.getByRole("alertdialog")).toContainText("Archive this");
+    await page.keyboard.press("Escape");
+    await expect(more).toBeFocused();
+    await more.click();
+    await more.click();
+    await expect(page.getByRole("button", { name: "Duplicate" })).toBeHidden();
     await page.getByRole("link", { name: /Saved before leaving/ }).click();
     await expect(title).toHaveValue("Saved before leaving");
     failure = 409;
@@ -1785,7 +1800,8 @@ test("Workshop guards creation and flushes edits before leaving", async ({
     ).toHaveAccessibleName("Custom");
     await custom.click();
     const form = page.getByRole("dialog", { name: "New custom object" });
-    await expect(form).toBeVisible();
+    await expect(form.getByLabel("Object name")).toBeFocused();
+    await expect(form.getByRole("tooltip")).toHaveCount(0);
     await page.keyboard.press("Escape");
     await expect(custom).toBeFocused();
     await custom.click();

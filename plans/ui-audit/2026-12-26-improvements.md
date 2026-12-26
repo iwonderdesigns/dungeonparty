@@ -41,13 +41,13 @@ Working list for UI cleanup. Tick items as they land and note anything decided d
 - [x] 18. **Check, Rehearse and Host are unlabeled icons.** The padlock suggests "locked". Add text labels.
 - [x] 19. **The editor doesn't show which adventure is open** on Story Map or Items & Facts. Put the title beside the save status.
 - [x] 20. **"Edit Scene" doesn't name the scene and isn't a heading** (`adventures/editor.tsx:959`). Use "Edit scene · The lighthouse".
-- [ ] 21. **Empty image slots look like finished artwork.** Use a quiet "Add image" placeholder.
-- [ ] 22. **Action images push the rules down.** Put check, outcome and effects first.
-- [ ] 23. **Routes have two editors** with different Remove buttons. Share one form and footer.
-- [ ] 24. **Check readiness reports at the top of the page** without naming the adventure. Show it on the card.
-- [ ] 25. **The adventure list has no obvious Open button.** Add a primary Edit, move Duplicate and Archive to a menu, and move Connected agents down.
-- [ ] 26. **A tooltip covers the New custom object form on open.** Focus the name field instead of the image button.
-- [ ] 27. **Sign in, Register and Forgot password look equal.** Make the last two text links.
+- [x] 21. **Empty image slots look like finished artwork.** Use a quiet "Add image" placeholder.
+- [x] 22. **Action images push the rules down.** Put check, outcome and effects first.
+- [x] 23. **Routes have two editors** with different Remove buttons. Share one form and footer.
+- [x] 24. **Check readiness reports at the top of the page** without naming the adventure. Show it on the card.
+- [x] 25. **The adventure list has no obvious Open button.** Add a primary Edit, move Duplicate and Archive to a menu, and move Connected agents down.
+- [x] 26. **A tooltip covers the New custom object form on open.** Focus the name field instead of the image button.
+- [x] 27. **Sign in, Register and Forgot password look equal.** Make the last two text links.
 
 ## Inconsistency and duplication
 
@@ -84,7 +84,7 @@ Working list for UI cleanup. Tick items as they land and note anything decided d
 - [x] 47. **Disabled buttons use a "wait" cursor** (`style.css:87`). Use `not-allowed`.
 - [x] 48. **Markdown buttons are 30px and map tools about 30–38px.** Enlarge them on touch screens.
 - [ ] 49. Smaller fixes:
-  - [ ] "1 scenes"
+  - [x] "1 scenes"
   - [ ] "Actions" and "Routes" headings break mid-word at 320px in the scene editor
   - [ ] three date formats
   - [ ] class cards touching the wizard steps
@@ -141,3 +141,12 @@ Working list for UI cleanup. Tick items as they land and note anything decided d
 - Refusals depend on the action. Join and return code messages list the likely causes without saying whether a room exists.
 - Hero sheets carry the name and a separate `detail` for ancestry, class and appearance. The party list shows name and class only.
 - The banner is 64px inside a room.
+
+**26 December 2026 · Workshop, items 21–27**
+
+- Empty image slots are a dashed Add image button. The scene, item and action editors share it.
+- Action, inspection and collection editors list the choice, check, outcome and effects first, then the icon and images.
+- Routes use the same fields, title, Remove route and Done beside the Story Map and in the scene editor. Done replaces View source. The scene editor keeps its dialog because there is no side panel there.
+- Check readiness reports on the adventure's own card. Edit is the main action, Duplicate and Archive are in a menu, and Connected agents follows the list. The title is no longer a link, so each card has one link.
+- The custom object form starts in Object name.
+- Register and Forgot password are text links under the sign-in button.

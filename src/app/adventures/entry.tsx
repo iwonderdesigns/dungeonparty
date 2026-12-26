@@ -34,6 +34,35 @@ export function EntryCard({
   );
 }
 
+/** The same footer for an entry, in a dialog or beside a map. */
+export function EntryActions({
+  kind,
+  disabled,
+  remove,
+  close,
+}: {
+  kind: string;
+  disabled?: boolean;
+  remove: () => void;
+  close: () => void;
+}) {
+  return (
+    <>
+      <button
+        type="button"
+        className="danger"
+        disabled={disabled}
+        onClick={remove}
+      >
+        Remove {kind}
+      </button>
+      <button type="button" className="primary" onClick={close}>
+        Done
+      </button>
+    </>
+  );
+}
+
 export function EntryDialog({
   kind,
   heading,
@@ -72,19 +101,12 @@ export function EntryDialog({
           </div>
         }
         actions={
-          <>
-            <button
-              type="button"
-              className="danger"
-              disabled={disabled}
-              onClick={remove}
-            >
-              Remove {kind}
-            </button>
-            <button type="button" className="primary" onClick={close}>
-              Done
-            </button>
-          </>
+          <EntryActions
+            kind={kind}
+            disabled={disabled}
+            remove={remove}
+            close={close}
+          />
         }
       >
         {children}

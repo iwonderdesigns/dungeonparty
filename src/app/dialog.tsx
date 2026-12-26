@@ -15,6 +15,8 @@ export function showDialog(dialog: HTMLDialogElement | null) {
     parents.unshift(parent);
   for (const parent of parents) parent.showModal();
   if (!dialog.open) dialog.showModal();
+  // React focuses autoFocus fields before the dialog opens, so mark the field instead.
+  dialog.querySelector<HTMLElement>("[data-first-focus]")?.focus();
   return () => dialog.close();
 }
 

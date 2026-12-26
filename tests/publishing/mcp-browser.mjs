@@ -94,11 +94,14 @@ try {
     "/adventures/" + process.argv[2] + "/edit",
   );
   await page.getByText("Connected agents", { exact: true }).click();
-  page.once("dialog", dialog=>dialog.accept());
   await page
     .locator("details article")
     .filter({ hasText: origin })
     .getByRole("button", { name: "Revoke" })
+    .click();
+  await page
+    .getByRole("alertdialog")
+    .getByRole("button", { name: "Revoke access" })
     .click();
   await page
     .locator("details article")

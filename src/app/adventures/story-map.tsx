@@ -705,10 +705,9 @@ export default function StoryMap({
           ) : activeExit && exitIndex !== undefined ? (
             <>
               <div className="story-inspector-heading">
-                <strong>Route details</strong>
-                <button onClick={() => selectScene(current.id)}>
-                  View source
-                </button>
+                <strong>
+                  <RouteGlyph /> Edit route
+                </strong>
               </div>
               <p>
                 From {current.name || "Untitled"} · Scene{" "}

@@ -2,6 +2,7 @@
 import { CredentialFields } from "../field";
 import { AppHeader } from "../app-header";
 import { useConfirm } from "../dialog";
+import { MoreMenu } from "../more-menu";
 import { PendingButton, usePendingAction } from "../pending-button";
 import Connections from "./connections";
 import { browserSupabase } from "../../contracts/origin";
@@ -152,12 +153,17 @@ export default function Workshop({
   // The editor and host rooms can hold navigation until work is safe.
   const page = useRef<LeaveHandle>(null);
   const [notice, setNotice] = useState("");
+  const [readiness, setReadiness] = useState<{
+    id: string;
+    problem?: string;
+  }>();
   const { run, active, busy: pending } = usePendingAction();
   const { ask, confirmation } = useConfirm();
   const busy = pending || opening;
   function perform(key: string, task: () => Promise<unknown>) {
     E("");
     setNotice("");
+    setReadiness(undefined);
     run(key, task, E);
   }
   function leave(action: () => void) {
@@ -267,11 +273,14 @@ export default function Workshop({
                 >
                   {login}
                 </PendingButton>
+              </div>
+              <p className="account-links">
                 {["Sign in", "Register", "Forgot password"]
                   .filter((v) => v !== login)
                   .map((v) => (
                     <button
                       type="button"
+                      className="text-link"
                       key={v}
                       disabled={busy}
                       onClick={() => {
@@ -283,7 +292,7 @@ export default function Workshop({
                       {v}
                     </button>
                   ))}
-              </div>
+              </p>
             </form>
           )}
         </section>
@@ -367,7 +376,6 @@ export default function Workshop({
           <section>
             <small className="eyebrow">Private library</small>
             <h1>My adventures</h1>
-            {agents && <Connections auth={auth} />}
             <Link className="primary" href="/adventures/new">
               ＋ New adventure
             </Link>
@@ -379,14 +387,18 @@ export default function Workshop({
             {cards.map((c) => (
               <article key={c.id}>
                 <small className="eyebrow">
-                  {c.count} scenes · {new Date(c.updated).toLocaleDateString()}
+                  {c.count} {c.count === 1 ? "scene" : "scenes"} ·{" "}
+                  {new Date(c.updated).toLocaleDateString()}
                 </small>
-                <h2>
-                  <Link href={"/adventures/" + c.id + "/edit"}>
-                    {c.title || "Untitled"} →
-                  </Link>
-                </h2>
+                <h2>{c.title || "Untitled"}</h2>
                 <div className="form-actions">
+                  <Link
+                    className="primary"
+                    href={"/adventures/" + c.id + "/edit"}
+                    aria-label={"Edit " + (c.title || "Untitled")}
+                  >
+                    Edit
+                  </Link>
                   <PendingButton
                     disabled={busy}
                     pending={
@@ -394,63 +406,88 @@ export default function Workshop({
                     }
                     onClick={() =>
                       perform("check" + c.id, async () => {
-                        await api({
-                          op: "check",
-                          id: c.id,
-                          revision: c.revision,
-                        });
-                        setNotice("Ready to host");
+                        let problem: string | undefined;
+                        try {
+                          await api({
+                            op: "check",
+                            id: c.id,
+                            revision: c.revision,
+                          });
+                        } catch (e) {
+                          problem =
+                            e instanceof Error ? e.message : "Try again.";
+                        }
+                        setReadiness({ id: c.id, problem });
                       })
                     }
                   >
                     Check readiness
                   </PendingButton>
-                  <PendingButton
+                  <MoreMenu
+                    label={"More actions for " + (c.title || "Untitled")}
                     disabled={busy}
-                    pending={active === "copy" + c.id ? "Copying…" : undefined}
-                    onClick={() =>
-                      perform("copy" + c.id, async () => {
-                        const r = await api<RecordDraft>({
-                          op: "get",
-                          id: c.id,
-                        });
-                        await create({
-                          ...r.draft,
-                          title: r.draft.title + " copy",
-                        });
-                      })
-                    }
                   >
-                    Duplicate
-                  </PendingButton>
-                  <PendingButton
-                    disabled={busy}
-                    pending={
-                      active === "archive" + c.id ? "Archiving…" : undefined
-                    }
-                    onClick={() =>
-                      ask({
-                        title: "Archive this adventure?",
-                        text: `“${c.title || "Untitled"}” will leave your library. Rooms already hosting it keep their copy.`,
-                        confirm: "Archive",
-                        danger: true,
-                        onConfirm: () =>
-                          perform("archive" + c.id, async () => {
-                            await api({
-                              op: "archive",
-                              id: c.id,
-                              revision: c.revision,
-                            });
-                            C(cards.filter((x) => x !== c));
-                          }),
-                      })
-                    }
-                  >
-                    Archive
-                  </PendingButton>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        perform("copy" + c.id, async () => {
+                          const r = await api<RecordDraft>({
+                            op: "get",
+                            id: c.id,
+                          });
+                          await create({
+                            ...r.draft,
+                            title: r.draft.title + " copy",
+                          });
+                        })
+                      }
+                    >
+                      Duplicate
+                    </button>
+                    <button
+                      type="button"
+                      className="danger"
+                      onClick={() =>
+                        ask({
+                          title: "Archive this adventure?",
+                          text: `“${c.title || "Untitled"}” will leave your library. Rooms already hosting it keep their copy.`,
+                          confirm: "Archive",
+                          danger: true,
+                          onConfirm: () =>
+                            perform("archive" + c.id, async () => {
+                              await api({
+                                op: "archive",
+                                id: c.id,
+                                revision: c.revision,
+                              });
+                              C(cards.filter((x) => x !== c));
+                            }),
+                        })
+                      }
+                    >
+                      Archive
+                    </button>
+                  </MoreMenu>
+                  {active === "copy" + c.id && (
+                    <span role="status">Duplicating…</span>
+                  )}
+                  {active === "archive" + c.id && (
+                    <span role="status">Archiving…</span>
+                  )}
                 </div>
+                {readiness?.id === c.id && (
+                  <p
+                    className="readiness"
+                    role={readiness.problem ? "alert" : "status"}
+                  >
+                    {readiness.problem
+                      ? "Not ready · " + readiness.problem
+                      : "✓ Ready to host"}
+                  </p>
+                )}
               </article>
             ))}
+            {agents && <Connections auth={auth} />}
           </section>
         </>
       )}

@@ -16,6 +16,7 @@ export function MapInteractions({
   feedback,
   uploading,
   fields,
+  images,
 }: {
   piece: Glyph;
   open?: (kind: Kind) => void;
@@ -25,6 +26,7 @@ export function MapInteractions({
   feedback: ReactNode;
   uploading: boolean;
   fields: (action: Interaction, kind: Kind) => ReactNode;
+  images: (action: Interaction, kind: Kind) => ReactNode;
 }) {
   const editing = direct?.kind;
   const action = editing && piece[editing];
@@ -152,6 +154,7 @@ export function MapInteractions({
               )}
             </>
           )}
+          {images(action, editing)}
           {editing === "inspect" && piece.collect?.inspection && (
             <p>
               Clear the inspection requirement in Collection before removing
