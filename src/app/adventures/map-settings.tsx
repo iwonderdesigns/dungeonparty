@@ -32,10 +32,7 @@ export function MapSettings({
   return (
     <>
       <details ref={picker} className="dock scene-picker">
-        <summary
-          title="Map size and templates"
-          aria-label="Map size and templates"
-        >
+        <summary aria-label="Map size and templates">
           <LeafIcon weight="fill" />
           <span>{title || "Map settings"}</span>
           <CaretDownIcon />

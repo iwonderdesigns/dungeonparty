@@ -174,6 +174,7 @@ export function useFogEditor(
           aria-label={`Region ${i + 1} · ${r.name}`}
           aria-pressed={drawing !== "new" && i === index}
           disabled={!!drawing}
+          // eslint-disable-next-line no-restricted-syntax -- positioned on the map
           title={r.name}
           style={{
             ...numberPosition(r.polygon, zoom),

@@ -142,7 +142,7 @@ Render a new dialog only while it is open, with the `showDialog` ref and `escape
 - Use [MoreMenu](src/app/more-menu.tsx) for secondary actions on a list entry. Keep the main action visible beside it.
 - Use [ImageField](src/app/adventures/image-field.tsx) for uploads. An empty slot is a dashed Add image button, never sample artwork.
 - To start a dialog on a particular field, add `data-first-focus` to it.
-- Use [IconButton](src/app/icon-button.tsx) for icon-only controls. It provides the only tooltip style, so do not add a `title` attribute to a control. Pattern hints on inputs and the map’s drag handles are the exceptions. Use Phosphor icons. Hand-drawn SVG is for maps, sprites and action glyphs.
+- Use [IconButton](src/app/icon-button.tsx) for icon-only controls. It provides the only tooltip style, so do not add a `title` attribute to a control. Pattern hints on inputs, and pins and handles positioned on a map, are the exceptions. Use Phosphor icons. Hand-drawn SVG is for maps, sprites and action glyphs.
 - Use [Timestamp](src/app/timestamp.tsx) for every date, with `time` where the hour matters.
 - Give each page a `title` in its metadata. Use [usePageTitle](src/app/page-title.ts) when the tab should name an open adventure or room.
 - Show a hero’s `name`, with `detail` on a smaller `.hero-detail` line.
@@ -154,16 +154,10 @@ Render a new dialog only while it is open, with the `showDialog` ref and `escape
 
 ## Review before merging
 
-These searches should return only the exceptions named above. Run them from the repository root.
+CI fails on literal colors, extra text sizes, undocumented tokens, browser popups, `title` tooltips and one-off date formats. The style rules are in [tests/ui-style.test.ts](tests/ui-style.test.ts) and the component rules in [eslint.config.mjs](eslint.config.mjs). Each failure means one of two things.
 
-```sh
-# Literal colors in uncommitted styles
-git diff HEAD -- '*.css' | grep -E '^\+.*#[0-9a-fA-F]{3,8}\b'
-# Font sizes outside the seven tokens
-grep -rnE 'font(-size)?:[^;]*[0-9.]+(px|rem|em)' src/app --include='*.css' | grep -v 'var(--text'
-# Browser dialogs and one-off dates
-grep -rnE 'window\.(confirm|alert)|toLocale(Date|Time)String' src/app --include='*.tsx'
-```
+- A token or shared component already fits. Use it.
+- The exception is deliberate. Add the color to the list in the test, or an ESLint disable comment that gives the reason. Remove listed colors that are no longer used.
 
 
 - [ ] Compare the changed screen with its closest existing counterpart. Check token pairings, type roles, alignment and action hierarchy.

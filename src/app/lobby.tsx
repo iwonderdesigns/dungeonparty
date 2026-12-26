@@ -23,7 +23,7 @@ export function Invitation({ invite }: { invite: string }) {
       <small className="eyebrow">Share with players</small>
       <div className="flex items-center justify-between gap-2">
         <code
-          className="block text-3xl font-bold tracking-widest"
+          className="block text-(length:--text-title) font-bold tracking-widest"
           data-testid="invite"
         >
           {invite}

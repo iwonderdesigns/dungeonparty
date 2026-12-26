@@ -159,3 +159,4 @@ Working list for UI cleanup. Tick items as they land and note anything decided d
 - Tab, wizard step and entry headings stay whole at 320px. The class cards had already been spaced by the earlier field work.
 - The action icon picker uses the shared tooltip instead of `title`.
 - DESIGN.md and AGENTS.md now describe the finished system. All 49 items are done.
+- CI now enforces the color, text size, token, popup, tooltip and date rules through ESLint and `tests/ui-style.test.ts`.

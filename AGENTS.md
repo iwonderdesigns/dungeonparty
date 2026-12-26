@@ -16,12 +16,12 @@ Read README.md, plans/12-architecture.md and the relevant files in plans/archite
 DESIGN.md is the standard for colors, type, wording, screen structure and shared components. The UI once had several versions of most controls, so keep to one of each.
 
 1. **Search before building.** Look in `src/app` for the component or class that already does the job. Extend it if it is close. Add a new one only when nothing fits.
-2. **Use tokens.** Colors, corners, control heights and text sizes come from the variables at the top of `src/app/style.css`. Do not add literal values in a screen's styles.
+2. **Use tokens.** Colors, corners, control heights and text sizes come from the variables at the top of `src/app/style.css`. Do not add literal values in a screen's styles. `bun run lint` and `bun run test` reject most of them. Fix the cause before adding an exception.
 3. **Use the approved words** in everything people read: GM, player, adventure, room, object. Database, API and code names stay as they are. Published story text is pinned.
 4. **Protect work.** Ask with `useConfirm` before losing something Undo cannot restore. Keep Undo reachable for the rest. Never drop a private return code or unsaved draft silently.
 5. **Remove what you replace.** Delete the old component, styles and wording in the same change.
 6. **Keep the docs true.** If a change adds or alters a token, shared component, term or screen structure, update DESIGN.md in the same commit. Update README.md when the steps a person follows change. If DESIGN.md and the code disagree, find out which is right and fix the other.
-7. **Look at it.** Check desktop and 320px widths, keyboard focus and Escape, and both the GM and player views. Run the searches in DESIGN.md's review section.
+7. **Look at it.** Check desktop and 320px widths, keyboard focus and Escape, and both the GM and player views.
 
 Tests find controls by their visible or accessible names. When you rename one, search `tests` for the old name, including `tests/rooms` and `tests/publishing`, which need extra setup to run.
 
@@ -29,7 +29,7 @@ Tests find controls by their visible or accessible names. When you rename one, s
 
 | Command | Covers | Needs |
 | --- | --- | --- |
-| `bun run lint`, `bun run typecheck`, `bun run test` | Style, types, engine and contracts | Nothing |
+| `bun run lint`, `bun run typecheck`, `bun run test` | UI rules, types, engine and contracts | Nothing |
 | `bunx prettier --check "src/app/**/*.tsx" "tests/**/*.ts"` | Formatting. CI does not run it | Nothing |
 | `bun run test:e2e` | Solo rehearsal | Chromium |
 | `TEST_SHARED=1 bunx playwright test` | Room chooser, lobby and shared play | Chromium |

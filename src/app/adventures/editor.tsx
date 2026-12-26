@@ -1049,7 +1049,7 @@ export default function Editor({
           <ModalLayout
             heading={
               <div className="scene-tools">
-                <h2 id={sceneGroup + "-title"} title={s.name}>
+                <h2 id={sceneGroup + "-title"}>
                   Edit scene · {s.name.trim() || "Unnamed scene"}
                 </h2>
                 <TabControl

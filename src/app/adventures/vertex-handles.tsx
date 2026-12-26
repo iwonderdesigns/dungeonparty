@@ -56,6 +56,7 @@ export function VertexHandles({
       key={i}
       aria-label={`Corner ${i + 1}`}
       aria-pressed={selected === i}
+      // eslint-disable-next-line no-restricted-syntax -- positioned on the map
       title="Drag to move · Delete to remove"
       style={{
         left: p.x,

@@ -591,6 +591,7 @@ export default function StoryMap({
                       data-target={route?.target === s.id}
                       data-linking={route?.source === s.id}
                       style={{ left: p.x, top: p.y }}
+                      // eslint-disable-next-line no-restricted-syntax -- positioned on the map
                       title={s.name}
                       aria-pressed={!activeExit && s === current}
                       onClick={(e) => {
@@ -674,6 +675,7 @@ export default function StoryMap({
                             className="route-handle"
                             data-side={side}
                             aria-hidden="true"
+                            // eslint-disable-next-line no-restricted-syntax -- positioned on the map
                             title="Drag to another scene to connect a route"
                             onClick={(e) => e.stopPropagation()}
                             {...handleEvents(s)}
