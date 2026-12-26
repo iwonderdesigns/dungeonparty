@@ -8,7 +8,7 @@ import {
 } from "./adventures/object-library";
 import { TabControl, TabPanel } from "./tab-control";
 import { ItemDetails } from "./item-details";
-import { AdventureImage } from "./adventure-image";
+import { AdventureImage, useDuplicateArtwork } from "./adventure-image";
 import { MarkdownField } from "./markdown-field";
 import { Dropdown } from "./adventures/dropdown";
 import { ArrowsOutCardinalIcon } from "@phosphor-icons/react/dist/csr/ArrowsOutCardinal";
@@ -70,6 +70,7 @@ import {
   fits,
   type Board,
   type Glyph,
+  mapDescription,
   type MapView,
   type VisiblePiece,
 } from "../contracts/maps";
@@ -182,7 +183,8 @@ const obviousDetails: Record<Glyph["sprite"], string> = {
 };
 
 function description(piece: VisiblePiece) {
-  if (piece.description.trim()) return piece.description;
+  const custom = mapDescription(piece);
+  if (custom) return custom;
   if (piece.mine)
     return "This is your hero. The number on the marker matches your seat.";
   return obviousDetails[piece.sprite];
@@ -203,7 +205,7 @@ function PieceHint({
   }, [anchor]);
   useHintDismiss(true, dismiss);
   const kind =
-    piece.description.trim() || piece.symbol ? "" : spriteLabel(piece.sprite);
+    mapDescription(piece) || piece.symbol ? "" : spriteLabel(piece.sprite);
   return (
     <div
       ref={tip}
@@ -227,11 +229,111 @@ function PieceHint({
   );
 }
 
+function proposalLabel(
+  kind: "inspect" | "collect" | undefined,
+  automatic: boolean,
+) {
+  if (kind === "inspect") return automatic ? "Inspect" : "Propose inspection";
+  if (kind === "collect") return automatic ? "Collect" : "Propose collection";
+  return automatic ? "Try" : "Propose";
+}
+
+function PieceDetails({
+  piece: p,
+  act,
+  autoConfirm,
+}: {
+  piece: VisiblePiece;
+  act?: (intent: Intent) => void;
+  autoConfirm: boolean;
+}) {
+  const details = description(p);
+  const duplicates = useDuplicateArtwork([
+    ...(act ? (p.proposals?.map((a) => a.beforeImage) ?? []) : []),
+    p.itemPreview?.image,
+    p.discovery?.image,
+    p.interactionResult?.image,
+  ]);
+  const shown = new Set<string>();
+  function artwork(asset: string | undefined, alt: string) {
+    if (!asset || duplicates?.has(asset) || shown.has(asset)) return null;
+    shown.add(asset);
+    return <AdventureImage asset={asset} alt={alt} className="map-item-art" />;
+  }
+  return (
+    <>
+      <RichText>{details}</RichText>
+      {act &&
+        p.proposals?.map((a) => (
+          <div key={a.id} className="map-item-preview">
+            {artwork(a.beforeImage, a.label)}
+            {a.check && <small>{a.check}</small>}
+            <button
+              className="choice"
+              onClick={() => act({ type: "propose", action: a.id })}
+            >
+              {proposalLabel(a.kind, autoConfirm)} · {a.label}
+            </button>
+          </div>
+        ))}
+      {p.itemPreview && (
+        <div className="map-item-preview">
+          {artwork(p.itemPreview.image, p.itemPreview.name)}
+          {p.itemPreview.canCollect && act ? (
+            <button
+              onClick={() => act({ type: "collectMapItem", piece: p.id })}
+            >
+              Collect {p.itemPreview.name}
+            </button>
+          ) : (
+            <strong>{p.itemPreview.name}</strong>
+          )}
+          <ItemDetails
+            gmDescription={p.itemPreview.gmDescription}
+            description={
+              p.itemPreview.description?.trim() === details.trim()
+                ? undefined
+                : p.itemPreview.description
+            }
+          />
+        </div>
+      )}
+      {p.discovery && (
+        <div className="map-discovery">
+          <strong>Discovered</strong>
+          <RichText>{p.discovery.text}</RichText>
+          {artwork(p.discovery.image, "Discovered · " + p.name)}
+        </div>
+      )}
+      {p.interactionResult && (
+        <div className="map-discovery setback">
+          <strong>Failed attempt</strong>
+          <RichText>{p.interactionResult.text}</RichText>
+          {artwork(p.interactionResult.image, "Failure · " + p.name)}
+        </div>
+      )}
+      {p.pendingAction && (
+        <p role="status">Awaiting GM confirmation · {p.pendingAction}</p>
+      )}
+      {p.notes && (
+        <aside>
+          GM<RichText>{p.notes}</RichText>
+        </aside>
+      )}
+    </>
+  );
+}
+
 export function SceneMap({
+  feedback,
+  feedbackKey,
+  children,
+  autoConfirm = false,
   initialPiece,
   map,
   objectLibrary,
   editLink,
+  linkedDescription,
   board,
   save,
   act,
@@ -240,8 +342,13 @@ export function SceneMap({
   undo,
   redo,
 }: {
+  feedback?: ReactNode;
+  feedbackKey?: string;
+  children?: ReactNode;
+  autoConfirm?: boolean;
   initialPiece?: string;
   objectLibrary?: ObjectLibraryData;
+  linkedDescription?: (item: string) => string | undefined;
   editLink?: (piece: Glyph, set: (link: Glyph["link"]) => void) => ReactNode;
   title?: string;
   undo?: () => void;
@@ -288,7 +395,7 @@ export function SceneMap({
   const [overlay, setOverlay] = useState(true);
   const [anchor, setAnchor] = useState<Cell>();
   const [cursor, setCursor] = useState<Cell>(
-      initial ? [initial.x, initial.y] : [0, 0],
+      initial ? [initial.x, initial.y] : mine ? [mine.x, mine.y] : [0, 0],
     ),
     [grid, setGrid] = useState(true),
     [coords, setCoords] = useState(false),
@@ -346,6 +453,19 @@ export function SceneMap({
       ]
     : map.pieces;
   const [hint, setHint] = useState<{ id: string; anchor: DOMRect }>();
+  // Draft links have no player projection. Use their public text for hints
+  // without copying it into the editable description or revealing rewards.
+  function hintPiece(piece: VisiblePiece) {
+    if (
+      !board ||
+      !piece.link ||
+      piece.link.mode === "action" ||
+      piece.description.trim()
+    )
+      return piece;
+    const text = linkedDescription?.(piece.link.item);
+    return text?.trim() ? { ...piece, description: text } : piece;
+  }
   const hinted = hint && pieces.find((v) => v.id === hint.id);
   const byId = new Map(pieces.map((v) => [v.id, v]));
   const selectedIds = selection.filter((id) => byId.has(id));
@@ -391,6 +511,11 @@ export function SceneMap({
       y: v.y + y - origin.y,
     }));
   }
+  const sidebar = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    sidebar.current?.scrollTo(0, 0);
+  }, [selected, mine?.x, mine?.y, feedbackKey]);
+  const surroundings = nearby.filter((v) => v.id !== selected);
   const hero = p?.id.startsWith("hero");
   const sizing = p && itemSizing(p.sprite);
   function update(fn: (m: Board) => void) {
@@ -453,7 +578,10 @@ export function SceneMap({
           }
         }
       });
-    else act?.({ type: "moveMapPiece", piece: id, x, y });
+    else {
+      if (player) setSelected("");
+      act?.({ type: "moveMapPiece", piece: id, x, y });
+    }
   }
   function hit([x, y]: Cell) {
     return pieces.findLast(
@@ -708,45 +836,9 @@ export function SceneMap({
         }
       }}
     >
-      {mine && (
-        <section className="explore">
-          <div className="atlas-tools">
-            <button
-              aria-pressed={move}
-              onClick={() => {
-                setSelected(mine.id);
-                setCursor([mine.x, mine.y]);
-                setMove(!move);
-                scroll.current?.querySelector("svg")?.focus();
-              }}
-            >
-              {move ? "Cancel move" : "Move my hero"}
-            </button>
-            <span>
-              {mine.name} · {address([mine.x, mine.y])}
-            </span>
-          </div>
-          <small>
-            {move
-              ? "Choose an empty square with a tap or the arrow keys and Enter."
-              : "Drag your hero or tap an empty square. Move beside objects to look closer."}
-          </small>
-          {error && <p role="alert">{error}</p>}
-          <div aria-live="polite">
-            {nearby.map((v) => (
-              <div key={v.id}>
-                <strong>
-                  {v.name} · {address([v.x, v.y])}
-                </strong>
-                <RichText>{description(v)}</RichText>
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
       {hint && hinted && selecting && !panMode && !ghost && (
         <PieceHint
-          piece={hinted}
+          piece={hintPiece(hinted)}
           anchor={hint.anchor}
           dismiss={() => setHint(undefined)}
         />
@@ -759,7 +851,11 @@ export function SceneMap({
           close={() => setLibraryOpen(false)}
         />
       )}
-      <div className={editable ? "map-workspace" : undefined}>
+      <div
+        className={
+          editable ? "map-workspace" : player ? "player-map" : undefined
+        }
+      >
         <div className="map-stage">
           {previewPiece && (
             <div className="dock map-drop" data-valid={dropAllowed}>
@@ -980,11 +1076,17 @@ export function SceneMap({
             <svg
               role="application"
               data-selecting={selecting && !panMode}
-              aria-label="Scene grid. Arrow keys move the cursor. Enter selects or applies the tool. Shift+Enter toggles an item in editor Select mode. Hold Space and drag to pan. Control or Command and wheel zooms."
+              aria-label={
+                mine
+                  ? "Scene grid. Arrow keys move the cursor. Enter moves your hero to an empty square or selects an object."
+                  : "Scene grid. Arrow keys move the cursor. Enter selects or applies the tool. Shift+Enter toggles an item in editor Select mode. Hold Space and drag to pan. Control or Command and wheel zooms."
+              }
               tabIndex={0}
               shapeRendering="crispEdges"
               style={{
-                width: zoom * 100 + "%",
+                width: player
+                  ? `min(${zoom * 100}%, calc(var(--player-height, 100000px) * ${(zoom * map.width) / map.height}))`
+                  : zoom * 100 + "%",
                 touchAction: "none",
                 cursor:
                   panning || ghost
@@ -1254,7 +1356,7 @@ export function SceneMap({
                     }}
                   >
                     <desc>
-                      {v.name} — {description(v)}
+                      {v.name} — {description(hintPiece(v))}
                     </desc>
                   </rect>
                 ))}
@@ -1358,15 +1460,35 @@ export function SceneMap({
             </p>
           )}
         </div>
-        <div className={editable ? "piece-panel" : undefined}>
+        <div
+          ref={player ? sidebar : undefined}
+          className={
+            editable ? "piece-panel" : player ? "player-sidebar" : undefined
+          }
+        >
+          {mine && (
+            <div className="hero-position">
+              <strong>
+                {mine.name} · {address([mine.x, mine.y])}
+              </strong>
+              <small>
+                Drag your hero or tap an empty square to move. Select an object
+                to see its actions.
+              </small>
+            </div>
+          )}
+          {feedback}
           {editable && <h2>Item details</h2>}
           <div className="atlas-tools">
-            <output>
-              {anchor && "From " + address(anchor) + " → "}
-              {address(cursor)} · {terrain[+map.ground[cursor[1]]?.[cursor[0]]]}{" "}
-              {structures[+map.build[cursor[1]]?.[cursor[0]]] !== "Clear" &&
-                structures[+map.build[cursor[1]]?.[cursor[0]]]}
-            </output>
+            {!player && (
+              <output>
+                {anchor && "From " + address(anchor) + " → "}
+                {address(cursor)} ·{" "}
+                {terrain[+map.ground[cursor[1]]?.[cursor[0]]]}{" "}
+                {structures[+map.build[cursor[1]]?.[cursor[0]]] !== "Clear" &&
+                  structures[+map.build[cursor[1]]?.[cursor[0]]]}
+              </output>
+            )}
             {editable ? (
               <PiecePicker
                 pieces={pieces}
@@ -1400,7 +1522,7 @@ export function SceneMap({
               Select an item on the map or place one to edit its details.
             </p>
           )}
-          {!mine && error && <p role="alert">{error}</p>}
+          {error && <p role="alert">{error}</p>}
           {group && p && (
             <div className="inspector">
               <strong role="status">{selectedIds.length} items selected</strong>
@@ -1504,7 +1626,7 @@ export function SceneMap({
               {editable && move && (
                 <p role="status">Choose a destination on the map.</p>
               )}
-              {!editable && act && p.movable && (
+              {!editable && !player && act && p.movable && (
                 <button
                   aria-pressed={move}
                   onClick={() => {
@@ -1606,89 +1728,33 @@ export function SceneMap({
                   />
                 </>
               ) : (
-                <>
-                  <RichText>{description(p)}</RichText>
-                  {p.itemPreview && (
-                    <div className="map-item-preview">
-                      {p.itemPreview.image && (
-                        <AdventureImage
-                          asset={p.itemPreview.image}
-                          alt={p.itemPreview.name}
-                          className="map-item-art"
-                        />
-                      )}
-                      {p.itemPreview.canCollect && act ? (
-                        <button
-                          onClick={() =>
-                            act({ type: "collectMapItem", piece: p.id })
-                          }
-                        >
-                          Collect {p.itemPreview.name}
-                        </button>
-                      ) : (
-                        <strong>{p.itemPreview.name}</strong>
-                      )}
-                      <ItemDetails {...p.itemPreview} />
-                    </div>
-                  )}
-                  {p.discovery && (
-                    <div className="map-discovery">
-                      <strong>Discovered</strong>
-                      <RichText>{p.discovery.text}</RichText>
-                      {p.discovery.image && (
-                        <AdventureImage
-                          asset={p.discovery.image}
-                          alt={"Discovered · " + p.name}
-                          className="map-item-art"
-                        />
-                      )}
-                    </div>
-                  )}
-                  {p.interactionResult && (
-                    <div className="map-discovery setback">
-                      <strong>Failed attempt</strong>
-                      <RichText>{p.interactionResult.text}</RichText>
-                      {p.interactionResult.image && (
-                        <AdventureImage
-                          asset={p.interactionResult.image}
-                          alt={"Failure · " + p.name}
-                          className="map-item-art"
-                        />
-                      )}
-                    </div>
-                  )}
-                  {p.pendingAction && (
-                    <p role="status">
-                      Awaiting GM confirmation · {p.pendingAction}
-                    </p>
-                  )}
-                  {act &&
-                    p.proposals?.map((a) => (
-                      <div key={a.id} className="map-item-preview">
-                        {a.beforeImage && (
-                          <AdventureImage
-                            asset={a.beforeImage}
-                            alt={a.label}
-                            className="map-item-art"
-                          />
-                        )}
-                        {a.check && <small>{a.check}</small>}
-                        <button
-                          onClick={() => act({ type: "propose", action: a.id })}
-                        >
-                          Propose {a.label}
-                        </button>
-                      </div>
-                    ))}
-                  {p.notes && (
-                    <aside>
-                      GM<RichText>{p.notes}</RichText>
-                    </aside>
-                  )}
-                </>
+                <PieceDetails piece={p} act={act} autoConfirm={autoConfirm} />
               )}
             </div>
           )}
+          {mine && (!nearby.length || surroundings.length > 0) && (
+            <div className="explore">
+              <h3>Nearby</h3>
+              <div aria-live="polite">
+                {!nearby.length && (
+                  <small>Move beside an object to see it here.</small>
+                )}
+                {surroundings.map((v) => (
+                  <div className="inspector" key={v.id}>
+                    <strong>
+                      {v.name} · {address([v.x, v.y])}
+                    </strong>
+                    <PieceDetails
+                      piece={v}
+                      act={act}
+                      autoConfirm={autoConfirm}
+                    />
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+          {children}
         </div>
       </div>
     </div>

@@ -8,6 +8,13 @@ const envelope = {
   observedSeq: z.string().regex(/^(0|[1-9]\d{0,15})$/),
   sceneVisit: z.int().positive(),
 };
+export const rehearsalRegion = z.strictObject({
+  ...envelope,
+  type: z.literal("setRegion"),
+  region: z.int().min(0).max(99),
+  visible: z.boolean(),
+});
+export type RehearsalRegion = z.infer<typeof rehearsalRegion>;
 export const command = z.discriminatedUnion("type", [
   z.strictObject({
     ...envelope,

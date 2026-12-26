@@ -9,13 +9,103 @@ export const ImageSource = createContext<
 
 // Repeated pieces share a single download while visible in the same room or draft.
 type Loader = (id: string) => Promise<Response>;
-type Download = { users: number; url: Promise<string | null> };
+type Download = {
+  users: number;
+  image: Promise<{ blob: Blob; url: string } | null>;
+};
 const downloads = new WeakMap<Loader, Map<string, Download>>();
 
 async function download(load: Loader, asset: string) {
   const response = await load(asset);
   if (!response.ok) return null;
-  return URL.createObjectURL(await response.blob());
+  const blob = await response.blob();
+  return { blob, url: URL.createObjectURL(blob) };
+}
+
+function acquire(load: Loader, asset: string) {
+  const entries = downloads.get(load) ?? new Map<string, Download>();
+  downloads.set(load, entries);
+  const entry = entries.get(asset) ?? {
+    users: 0,
+    image: download(load, asset).catch(() => null),
+  };
+  entries.set(asset, entry);
+  entry.users++;
+  return {
+    image: entry.image,
+    release() {
+      if (--entry.users) return;
+      // A sidebar switch or Strict Mode remount can reuse this download
+      // during the same commit. Revoke only after all effects have run.
+      queueMicrotask(() => {
+        if (entry.users || entries.get(asset) !== entry) return;
+        entries.delete(asset);
+        entry.image.then((image) => {
+          if (image) URL.revokeObjectURL(image.url);
+        });
+      });
+    },
+  };
+}
+
+// Uploads get independent IDs. Compare only artwork shown together, using
+// the same authorized blobs as the image elements.
+export function useDuplicateArtwork(assets: (string | undefined)[]) {
+  const load = useContext(ImageSource);
+  const ids = [...new Set(assets.filter((asset): asset is string => !!asset))];
+  const key = ids.join(",");
+  const [result, setResult] = useState<{
+    load: Loader;
+    key: string;
+    duplicates: Set<string>;
+  }>();
+  useEffect(() => {
+    if (!load || !key.includes(",")) return;
+    const ids = key.split(",");
+    const entries = ids.map((id) => acquire(load, id));
+    let active = true;
+    async function compare() {
+      const images = await Promise.all(entries.map((entry) => entry.image));
+      const duplicates = new Set<string>();
+      const seen: Uint8Array[] = [];
+      for (const [i, image] of images.entries()) {
+        if (
+          !active ||
+          !image ||
+          !images.some(
+            (other) =>
+              other && other !== image && other.blob.size === image.blob.size,
+          )
+        )
+          continue;
+        const bytes = new Uint8Array(await image.blob.arrayBuffer());
+        if (
+          seen.some(
+            (previous) =>
+              previous.length === bytes.length &&
+              previous.every((b, j) => b === bytes[j]),
+          )
+        )
+          duplicates.add(ids[i]);
+        else seen.push(bytes);
+      }
+      return duplicates;
+    }
+    void compare()
+      .catch(() => new Set<string>())
+      .then((duplicates) => {
+        if (active) setResult({ load, key, duplicates });
+      });
+    return () => {
+      active = false;
+      for (const entry of entries) entry.release();
+    };
+  }, [key, load]);
+  if (!load || ids.length < 2) return;
+  // Only reveal additional images once we know they are distinct.
+  return result && result.load === load && result.key === key
+    ? result.duplicates
+    : new Set(ids.slice(1));
 }
 
 export function useAdventureImage(asset?: string) {
@@ -27,26 +117,14 @@ export function useAdventureImage(asset?: string) {
   }>();
   useEffect(() => {
     if (!load || !asset) return;
-    const entries = downloads.get(load) ?? new Map<string, Download>();
-    downloads.set(load, entries);
-    const entry = entries.get(asset) ?? {
-      users: 0,
-      url: download(load, asset).catch(() => null),
-    };
-    entries.set(asset, entry);
-    entry.users++;
+    const entry = acquire(load, asset);
     let active = true;
-    entry.url.then((url) => {
-      if (active) setResult({ asset, load, url });
+    entry.image.then((image) => {
+      if (active) setResult({ asset, load, url: image?.url ?? null });
     });
     return () => {
       active = false;
-      if (--entry.users === 0) {
-        entries.delete(asset);
-        entry.url.then((url) => {
-          if (url) URL.revokeObjectURL(url);
-        });
-      }
+      entry.release();
     };
   }, [asset, load]);
   if (!load && asset) return null;

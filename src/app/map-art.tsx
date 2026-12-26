@@ -4,6 +4,7 @@ import {
   furnishings,
   footprint,
   itemSizing,
+  mapDescription,
   type VisiblePiece,
   sprites,
   structures,
@@ -868,7 +869,7 @@ export function Art({
             pointerEvents="all"
           >
             <title>
-              {[piece.name, piece.description].filter(Boolean).join(" — ")}
+              {[piece.name, mapDescription(piece)].filter(Boolean).join(" — ")}
             </title>
           </rect>
         ))}

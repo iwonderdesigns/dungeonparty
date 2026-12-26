@@ -19,7 +19,7 @@ export function AtlasLayer({
   const selected = editor?.selected;
   return (
     <>
-      {shade && (
+      {shade && !!map.controls?.length && (
         <>
           <defs>
             <mask
@@ -75,7 +75,7 @@ export function AtlasLayer({
               }
               fill="none"
             />
-            {!editor && (
+            {!editor && !thumbnail && (
               <>
                 <circle
                   cx={r.polygon[0].x}

@@ -1,7 +1,11 @@
 "use client";
 import { AdventureImage, ArtworkSlot } from "./adventure-image";
-import { LiveAtlas, type LiveMap } from "./live-atlas";
-import { AtlasLayer } from "./atlas-layer";
+import {
+  LiveAtlas,
+  MapArtwork,
+  useAtlasImage,
+  type LiveMap,
+} from "./live-atlas";
 import { useId, useState } from "react";
 import { DetailDialog, useDetailDialog } from "./detail-dialog";
 import { Art } from "./map-art";
@@ -210,17 +214,25 @@ export function Sheet({
   );
 }
 const itemNames = new Map(Object.entries(labels));
-function Inventory({
+export function Inventory({
+  found = false,
   pack,
   itemImages,
   itemDescriptions,
-}: Pick<View, "pack" | "itemImages" | "itemDescriptions">) {
+}: Pick<View, "pack" | "itemImages" | "itemDescriptions"> & {
+  found?: boolean;
+}) {
+  const heading = found
+    ? pack.length === 1
+      ? "Item found"
+      : "Items found"
+    : "Party inventory";
   const hasArt = pack.some((id) => itemImages?.[id]);
   return (
     <div
       className="inventory"
       role="region"
-      aria-label="Party inventory"
+      aria-label={heading}
       aria-live="polite"
     >
       <small className="eyebrow">
@@ -236,7 +248,7 @@ function Inventory({
         >
           <path d="M9 6V3h6v3M4 20V10l4-4h8l4 4v10H4zM8 20v-7h8v7M10 16h4" />
         </svg>
-        Party inventory
+        {heading}
       </small>
       {pack.length ? (
         <ul>
@@ -262,7 +274,7 @@ function Inventory({
             return (
               <li key={item}>
                 {description ? (
-                  <details>
+                  <details open={found}>
                     <summary>{label}</summary>
                     <ItemDetails {...description} />
                   </details>
@@ -359,6 +371,7 @@ export function FieldGuide({
   act: (intent: Intent) => void;
 }) {
   const sceneMap = useDetailDialog("Scene map");
+  const image = useAtlasImage(atlas);
   const journey = useDetailDialog("Journey");
   const characters = useDetailDialog("Characters");
   const actions = useDetailDialog("Action trail");
@@ -457,16 +470,21 @@ export function FieldGuide({
             onClick={journey.show}
           >
             {atlas ? (
-              <svg
-                className="journey"
-                viewBox={`0 0 ${atlas.map.width} ${atlas.map.height}`}
-              >
-                <AtlasLayer map={atlas.map} thumbnail />
-              </svg>
+              image.url ? (
+                <svg
+                  className="journey"
+                  viewBox={`0 0 ${atlas.map.width} ${atlas.map.height}`}
+                >
+                  <MapArtwork map={atlas.map} url={image.url} thumbnail />
+                </svg>
+              ) : image.loading ? (
+                "Loading map…"
+              ) : (
+                "Open to retry map"
+              )
             ) : (
               <Journey route={view.route} thumbnail />
             )}
-            {atlas && <span>Story map</span>}
           </button>
         </div>
         <div
@@ -501,7 +519,11 @@ export function FieldGuide({
         </DetailDialog>
       )}
       <DetailDialog dialog={journey} subtitle={view.location}>
-        {atlas ? <LiveAtlas {...atlas} /> : <Journey route={view.route} />}
+        {atlas ? (
+          <LiveAtlas {...atlas} image={image} />
+        ) : (
+          <Journey route={view.route} />
+        )}
       </DetailDialog>
       {(!player || view.party) && (
         <DetailDialog dialog={characters}>

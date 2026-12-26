@@ -78,7 +78,16 @@ test("guide follows the party and never exposes future locations", async ({
   await click("Close");
   await expect(page.getByRole("button", { name: "Journey" })).toBeFocused();
   await click("Propose · Promise");
+  await expect(page.locator("[data-pending]")).toContainText(
+    "Awaiting confirmation",
+  );
+  await expect(page.locator("[data-party]")).toBeHidden();
+  await expect(page.locator("[data-exit]")).toHaveCount(0);
+  await expect(page.getByText(/Climb to the belfry/)).toHaveCount(0);
+  const change = page.getByRole("button", { name: "Change adventure" });
+  await expect(change).toHaveCount(0);
   await click("Switch to DM");
+  await expect(change).toBeVisible();
   await click("Confirm proposal");
   await click("Climb to the belfry");
   await expect(
@@ -174,14 +183,19 @@ test("the GM reveals a secret map glyph while the party keeps its proposal", asy
     .filter({ hasText: "Fiddler" })
     .boundingBox();
   const bounds = await grid.boundingBox();
-  await click("Move my hero");
+  await expect(guide.getByRole("button", { name: "Move my hero" })).toHaveCount(
+    0,
+  );
+  const top = bounds!.y;
   await grid.click({
     position: {
       x: target!.x - bounds!.x + target!.width / 2,
       y: target!.y - bounds!.y + target!.height / 2,
     },
   });
-  await expect(guide.getByRole("alert")).toContainText("occupied");
+  await expect(guide.locator(".player-sidebar .inspector")).toContainText(
+    "Fiddler",
+  );
   await page.route(
     "**/api/rehearsal",
     async (route) => {
@@ -204,6 +218,7 @@ test("the GM reveals a secret map glyph while the party keeps its proposal", asy
   );
   await expect(guide.locator(".explore")).toContainText("Fiddler · I6");
   await expect(guide.locator(".explore")).toContainText("rosin dust");
+  expect((await grid.boundingBox())!.y).toBe(top);
   await expect(guide.locator(".explore")).not.toContainText("Hidden chest");
   await click("Close");
   await page.getByRole("button", { name: /Propose · Promise/ }).click();

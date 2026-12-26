@@ -35,6 +35,7 @@ import { IconButton, useHintDismiss } from "../icon-button";
 import { SealCheckIcon } from "@phosphor-icons/react/dist/csr/SealCheck";
 import { PlayIcon } from "@phosphor-icons/react/dist/csr/Play";
 import { LockKeyIcon } from "@phosphor-icons/react/dist/csr/LockKey";
+import { PlayerMapPreview } from "./player-map-preview";
 import { SceneMap } from "../scene-map";
 import { RichText } from "../rich-text";
 import { layout } from "../../contracts/maps";
@@ -978,6 +979,9 @@ export default function Editor({
             }
             actions={
               <>
+                {mapping && (
+                  <PlayerMapPreview api={api} id={id} draft={d} scene={s} />
+                )}
                 {!mapping && (
                   <>
                     <button
@@ -1064,6 +1068,11 @@ export default function Editor({
                       undo={() => travel(undo.current, redo.current)}
                       redo={() => travel(redo.current, undo.current)}
                       key={s.id}
+                      linkedDescription={(item) =>
+                        d.things.find(
+                          (thing) => thing.item && thing.id === item,
+                        )?.description
+                      }
                       editLink={(piece, set) => {
                         const link = piece.link;
                         const rewards = s.actions.filter(
@@ -1159,11 +1168,16 @@ export default function Editor({
                                     {s.ending && link.mode !== "inspect"
                                       ? "Remove this link before marking an ending."
                                       : link.mode === "inspect"
-                                        ? "Players can see the item and its image. They can’t take it from the map."
+                                        ? piece.hidden
+                                          ? "The item and its image stay hidden on the map until this object is revealed. Players can then view the item but can’t take it."
+                                          : "Players can see the item and its image. They can’t take it from the map."
                                         : link.mode === "collect"
-                                          ? piece.collect
-                                            ? "The collection action controls pickup."
-                                            : "Players can take it directly. Add a collection action below for a check or trap."
+                                          ? (piece.hidden
+                                              ? "Players must wait until this object is revealed. "
+                                              : "") +
+                                            (piece.collect
+                                              ? "The collection action controls pickup."
+                                              : "Players can take the item directly. Add a collection action below for a check or trap.")
                                           : rewards.length
                                             ? "The object stays on the map. Players can propose " +
                                               rewards

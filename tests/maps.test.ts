@@ -461,6 +461,75 @@ it("rotates a movable piece at the edge, persists the footprint and resets it", 
   expect(resolve(pkg, start, "dm", turn)).toBeNull();
 });
 
+it("shows shared artwork once per nearby or selected object while keeping its actions and distinct art", async () => {
+  const { createElement } = await import("react");
+  const { renderToStaticMarkup } = await import("react-dom/server");
+  const { SceneMap } = await import("../src/app/scene-map");
+  const painting = {
+    ...glyphAt("Painting", 7, 11, "gArt"),
+    proposals: [
+      { id: "inspection", label: "Study the frame", beforeImage: "portrait" },
+    ],
+    itemPreview: {
+      name: "Portraits",
+      image: "portrait",
+      canCollect: false,
+      description: "Three family portraits.",
+    },
+    discovery: { text: "A signature", image: "detail" },
+  };
+  const map = {
+    ...layout(),
+    pieces: [painting, { ...glyphAt("Hero", 7, 12, "hero0"), mine: true }],
+  };
+  for (const initialPiece of [undefined, painting.id]) {
+    const html = renderToStaticMarkup(
+      createElement(SceneMap, {
+        map,
+        initialPiece,
+        player: true,
+        act: () => {},
+      }),
+    );
+    expect(html.match(/map-item-art/g)).toHaveLength(2);
+    expect(html).not.toContain("mountain lake");
+    expect(html).toContain("Painting — Three family portraits.");
+    expect(
+      html.split('class="player-sidebar"')[1].match(/Three family portraits/g),
+    ).toHaveLength(1);
+    expect(html).toContain("Study the frame");
+    expect(html).toContain("Portraits");
+    expect(html).toContain("A signature");
+  }
+});
+
+it("uses public linked descriptions for editor hints without changing the draft or exposing action rewards", async () => {
+  const { createElement } = await import("react");
+  const { renderToStaticMarkup } = await import("react-dom/server");
+  const { SceneMap } = await import("../src/app/scene-map");
+  const board = layout();
+  const piece = glyphAt("Painting", 4, 2, "gPainting");
+  board.pieces = [piece];
+  piece.link = { mode: "inspect", item: "portrait" };
+  const render = () =>
+    renderToStaticMarkup(
+      createElement(SceneMap, {
+        map: board,
+        board,
+        linkedDescription: () => "Family portrait",
+      }),
+    );
+  expect(render()).toContain("Painting — Family portrait");
+  expect(render()).not.toContain("mountain lake");
+  expect(piece.description).toBe("");
+  piece.description = "Hand-painted frame";
+  expect(render()).toContain("Painting — Hand-painted frame");
+  piece.description = " ";
+  piece.link.mode = "action";
+  expect(render()).not.toContain("Family portrait");
+  expect(render()).toContain("mountain lake");
+});
+
 it("allows only the seated hero to explore and shows adjacent public details without a roll", async () => {
   const { createElement } = await import("react");
   const { renderToStaticMarkup } = await import("react-dom/server");
@@ -561,7 +630,7 @@ it("allows only the seated hero to explore and shows adjacent public details wit
       createElement(SceneMap, { map, player: true, act: () => {} }),
     );
     expect(html).not.toMatch(/Secret lock|Trap inside|Reset positions/);
-    return html.split("</section>")[0];
+    return html.split('class="player-sidebar"')[1];
   };
   expect(render(moved)).toContain("A brass latch");
   expect(

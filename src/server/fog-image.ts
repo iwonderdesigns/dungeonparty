@@ -15,7 +15,6 @@ export async function pinAtlas(
   owner: string,
   client?: SupabaseClient,
 ) {
-  if (!d.regions?.length) return;
   if (!d.storyBackground) {
     const tile = await sharp(await valley())
       .png()
@@ -74,7 +73,7 @@ export async function renderAtlas(
       gravity: "northwest",
     });
   }
-  if (visible) {
+  if (visible && regions.length) {
     const shapes = regions
       .map((r, i) =>
         visible[i]
@@ -100,4 +99,15 @@ export async function renderAtlas(
     .flatten({ background: "#171627" })
     .png()
     .toBuffer();
+}
+
+export async function atlasResponse(...args: Parameters<typeof renderAtlas>) {
+  const data = await renderAtlas(...args);
+  return new Response(new Uint8Array(data), {
+    headers: {
+      "Content-Type": "image/png",
+      "Cache-Control": "private, no-store",
+      "X-Content-Type-Options": "nosniff",
+    },
+  });
 }

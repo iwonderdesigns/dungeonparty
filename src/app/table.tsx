@@ -7,6 +7,8 @@ import Image from "next/image";
 import { DmGuide } from "./dm-guide";
 import { RichText } from "./rich-text";
 import { TurnGuide } from "./turn-guide";
+import type { AtlasView, FogIntent } from "../contracts/fog";
+import type { LiveMap } from "./live-atlas";
 import { FieldGuide } from "./field-guide";
 import type { View, Command } from "../contracts/game";
 export type Intent<T = Exclude<Command, { type: "reset" }>> = T extends Command
@@ -21,6 +23,7 @@ export default function Table({
 }) {
   const field = useRef<HTMLFieldSetElement>(null);
   const returnFocus = useRef<string | null>(null);
+  const [atlas, setAtlas] = useState<AtlasView>();
   const [view, setView] = useState<View>();
   const [report, setReport] =
     useState<Record<"accept" | "skip", { steps: number; result: string }>>();
@@ -93,6 +96,7 @@ export default function Table({
             : "[data-switch]";
       }
       setView(next);
+      setAtlas(data.atlas);
       if (!movement) setReport(data.simulation);
     } catch {
       setRetry(body);
@@ -102,7 +106,7 @@ export default function Table({
       if (!movement) setBusy(false);
     }
   }
-  function act(intent: Intent | { type: "reset" }) {
+  function act(intent: Intent | FogIntent | { type: "reset" }) {
     if (view)
       void send(
         {
@@ -114,7 +118,7 @@ export default function Table({
             sceneVisit: view.sceneVisit,
           },
         },
-        intent.type === "moveMapPiece",
+        intent.type === "moveMapPiece" || intent.type === "setRegion",
       );
   }
   const dm = view?.role === "dm";
@@ -138,9 +142,8 @@ export default function Table({
             </p>
             {transport && (
               <p>
-                Draft rehearsal skips fog and routes without a destination.
-                Unfinished scenes may have no way forward. Use Check before
-                hosting.
+                Draft rehearsal skips routes without a destination. Unfinished
+                scenes may have no way forward. Use Check before hosting.
               </p>
             )}
             {catalog.map((c) => (
@@ -175,7 +178,22 @@ export default function Table({
                 {dm ? "Switch to guest" : "Switch to DM"}
               </button>
             </div>
-            <Scene view={view} act={act} />
+            <Scene
+              view={view}
+              act={act}
+              rehearsal
+              atlas={
+                atlas && transport
+                  ? {
+                      map: atlas,
+                      source: catalog[0].id + "/" + view.role,
+                      load: () =>
+                        transport({ atlas: view.role, version: atlas.version }),
+                      change: dm && !view.terminal ? act : undefined,
+                    }
+                  : undefined
+              }
+            />
             {dm && !view.terminal && (
               <aside className="mt-6">
                 <small className="eyebrow">Practice bots</small>
@@ -201,21 +219,23 @@ export default function Table({
                 )}
               </aside>
             )}
-            <footer>
-              {dm && (
+            {dm && (
+              <footer>
                 <button onClick={() => act({ type: "reset" })}>
                   Reset adventure
-                </button>
-              )}{" "}
-              <button
-                onClick={() => {
-                  returnFocus.current = "h1";
-                  setView(undefined);
-                }}
-              >
-                Change adventure
-              </button>
-            </footer>
+                </button>{" "}
+                {catalog.length > 1 && (
+                  <button
+                    onClick={() => {
+                      returnFocus.current = "h1";
+                      setView(undefined);
+                    }}
+                  >
+                    Change adventure
+                  </button>
+                )}
+              </footer>
+            )}
           </>
         )}
       </fieldset>
@@ -224,10 +244,14 @@ export default function Table({
 }
 
 export function Scene({
+  atlas,
+  rehearsal = false,
   sidebar = false,
   view,
   act,
 }: {
+  atlas?: LiveMap;
+  rehearsal?: boolean;
   sidebar?: boolean;
   view: View;
   act: (intent: Intent) => void;
@@ -237,10 +261,12 @@ export function Scene({
   const party = view.party;
   const latest = view.history.at(-1);
   const shared = party?.seat !== undefined;
+  const rehearsingGuest = rehearsal && !dm;
+  const exits = rehearsingGuest ? [] : view.exits;
   return (
     <div data-table>
       {shared && !dm && <TurnGuide view={view} />}
-      {!sidebar && <FieldGuide act={act} view={view} />}
+      {!sidebar && <FieldGuide act={act} view={view} atlas={atlas} />}
       <div aria-live={shared ? undefined : "polite"}>
         <h1 tabIndex={-1}>{view.title}</h1>
         {view.image && (
@@ -305,7 +331,11 @@ export function Scene({
             <div
               data-party
               tabIndex={-1}
-              className="mb-6 border-y border-[#524e69] py-4 empty:hidden"
+              className={
+                rehearsingGuest && pending
+                  ? "mb-4 empty:hidden"
+                  : "mb-6 border-y border-[#524e69] py-4 empty:hidden"
+              }
             >
               {!party.ready && (
                 <p>
@@ -315,6 +345,7 @@ export function Scene({
                 </p>
               )}
               {!dm &&
+                !(rehearsingGuest && pending) &&
                 party.heroes.map((name, index) => {
                   const ownHero = sidebar && party.seat === index;
                   const canSupport =
@@ -442,7 +473,7 @@ export function Scene({
                   {party && (
                     <p>
                       {party.seat === undefined
-                        ? "Switch to DM to review the scene guide and confirm this move."
+                        ? "Switch to DM to confirm this move."
                         : "The game master is reviewing this move."}
                     </p>
                   )}
@@ -493,7 +524,13 @@ export function Scene({
                 </span>
               </button>
             ))}
-            {view.exits.length > 0 && (
+            {rehearsingGuest &&
+              !pending &&
+              !view.actions.length &&
+              view.exits.length > 0 && (
+                <p>Switch to DM to choose the next scene.</p>
+              )}
+            {exits.length > 0 && (
               <small className="eyebrow" data-exit tabIndex={-1}>
                 {dm
                   ? pending
@@ -502,7 +539,7 @@ export function Scene({
                   : "DM can advance"}
               </small>
             )}
-            {view.exits.map((e) =>
+            {exits.map((e) =>
               dm ? (
                 <button
                   className="block"

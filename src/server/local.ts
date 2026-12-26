@@ -6,7 +6,9 @@ import tower from "../../plans/architecture/examples/copperbell.json";
 import train from "../../plans/architecture/examples/midnight-express.json";
 import { parseCampaign, type Campaign } from "../engine/content";
 import { initial, project, resolve } from "../engine/game";
-import type { Command, Role } from "../contracts/game";
+import { arrive, setRegion } from "../engine/fog";
+import type { Atlas, FogState } from "../contracts/fog";
+import type { Command, Role, RehearsalRegion } from "../contracts/game";
 
 export function enabled() {
   return (
@@ -30,14 +32,30 @@ export class Rehearsal {
   seq = 0;
   state: ReturnType<typeof initial>;
   receipts = new Map<string, { intent: string; acceptedSeq: string }>();
-  constructor(readonly pkg: Campaign) {
+  fog?: FogState;
+  constructor(
+    readonly pkg: Campaign,
+    readonly atlas?: { layout: Atlas; artwork: string },
+  ) {
     this.state = initial(pkg);
+    this.arrive();
+  }
+  private arrive(from?: string) {
+    if (!this.atlas) return;
+    const scene = this.state.scene;
+    this.fog = arrive(
+      this.atlas.layout.regions,
+      scene,
+      !!this.pkg.scenes.find((s) => s.id === scene)?.terminal,
+      from ? this.fog : undefined,
+      from,
+    );
   }
   view() {
     return project(this.pkg, this.state, this.role, this.seq);
   }
   // No awaits between receipt lookup and commit in the single-process adapter.
-  execute(c: Command) {
+  execute(c: Command | RehearsalRegion, { mapPreview = false } = {}) {
     const intent = JSON.stringify([this.role, c]);
     const prior = this.receipts.get(c.commandId);
     if (prior)
@@ -45,11 +63,27 @@ export class Rehearsal {
         ? { acceptedSeq: prior.acceptedSeq, replayed: true }
         : null;
     if (c.observedSeq !== String(this.seq)) return null;
-    const next = resolve(this.pkg, this.state, this.role, c, {
-      roll: (sides) => randomInt(1, sides + 1),
-    });
-    if (!next) return null;
-    this.state = next;
+    if (c.type === "setRegion") {
+      if (
+        this.role !== "dm" ||
+        !this.fog ||
+        !this.atlas?.layout.regions[c.region] ||
+        c.sceneVisit !== this.state.visit ||
+        this.view().terminal
+      )
+        return null;
+      this.fog = setRegion(this.fog, c.region, c.visible);
+    } else {
+      const from = this.state.scene;
+      const next = resolve(this.pkg, this.state, this.role, c, {
+        mapPreview,
+        roll: (sides) => randomInt(1, sides + 1),
+      });
+      if (!next) return null;
+      this.state = next;
+      if (c.type === "advance") this.arrive(from);
+      if (c.type === "reset") this.arrive();
+    }
     const acceptedSeq = String(++this.seq);
     this.receipts.set(c.commandId, { intent, acceptedSeq });
     return { acceptedSeq, replayed: false };

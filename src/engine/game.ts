@@ -18,7 +18,12 @@ import {
   type Die,
   type Party,
 } from "./party";
-type Context = { seat?: number; size?: number; roll?: Die };
+type Context = {
+  seat?: number;
+  size?: number;
+  roll?: Die;
+  mapPreview?: boolean;
+};
 function ready(p: Party, size = 3) {
   return p.heroes.length >= size && p.heroes.every(Boolean);
 }
@@ -248,10 +253,14 @@ export function resolve(
             ? log.slice(action.length + 3)
             : log,
       ];
-      for (const item of next.pack)
-        if (!state.pack.includes(item)) parts.push("Gained " + item);
+      // Map previews show new items in expanded inventory cards.
+      if (!context.mapPreview) {
+        for (const item of next.pack)
+          if (!state.pack.includes(item)) parts.push("Gained " + item);
+      }
       for (const item of state.pack)
-        if (!next.pack.includes(item)) parts.push("Spent " + item);
+        if (!next.pack.includes(item))
+          parts.push("Spent " + item.replaceAll("_", " "));
       if (scene.challenge && (chosen.progress || chosen.check?.job))
         parts.push(
           "Progress " +
@@ -263,7 +272,9 @@ export function resolve(
             "/" +
             scene.challenge.limit,
         );
-      result = parts.filter(Boolean).join(" · ") || "Confirmed by the DM.";
+      result =
+        parts.filter(Boolean).join(" · ") ||
+        (context.mapPreview ? "" : "Confirmed by the DM.");
       break;
     }
     case "battle": {
@@ -477,7 +488,15 @@ function apply(
       if (!action.binding) party.used.push(action.id);
     } else party.log = action.label;
     const text = passed ? action.successText : action.failureText;
-    if (text) party.log += " · " + text;
+    // The preview shows these outcomes on the object itself. Keep the roll
+    // and effects in its status, and retain full narration in regular play.
+    const shownOnPiece =
+      context.mapPreview &&
+      (action.binding?.kind === "inspect" ||
+        (action.binding?.kind === "collect" &&
+          !passed &&
+          !action.binding.collectOnFailure));
+    if (text && !shownOnPiece) party.log += " · " + text;
     if (action.fight) {
       if (!scene.encounter || !roll) return null;
       startBattle(party, scene.encounter, pkg.heroes, roll);
@@ -587,7 +606,10 @@ function mapView(
   const seat = role === "guest" ? explorationSeat(state, context) : undefined;
   const { width, height, ground, build } = m;
   const scene = current(pkg, state);
-  const proposalsByPiece = new Map<string, View["actions"]>();
+  const proposalsByPiece = new Map<
+    string,
+    NonNullable<MapView["pieces"][number]["proposals"]>
+  >();
   const pending =
     state.pending && scene.actions.find((a) => a.id === state.pending?.action);
   const awards = new Map<
@@ -600,7 +622,7 @@ function mapView(
     if (action?.binding) {
       const key = action.binding.piece;
       const list = proposalsByPiece.get(key) ?? [];
-      list.push(summary);
+      list.push({ ...summary, kind: action.binding.kind });
       proposalsByPiece.set(key, list);
       continue;
     }

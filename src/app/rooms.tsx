@@ -524,8 +524,19 @@ export default function Rooms({
                         view.atlas
                           ? {
                               map: view.atlas,
-                              roomId: view.roomId,
-                              identity,
+                              source: view.roomId + "/" + view.role,
+                              load: async (signal) =>
+                                fetch(
+                                  "/api/v1/rooms/" + view.roomId + "/atlas",
+                                  {
+                                    headers: {
+                                      Authorization:
+                                        "Bearer " + (await identity()),
+                                    },
+                                    cache: "no-store",
+                                    signal,
+                                  },
+                                ),
                               change:
                                 view.role === "dm" && view.phase === "active"
                                   ? act

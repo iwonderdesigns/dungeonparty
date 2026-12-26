@@ -20,6 +20,7 @@ type Card = {
   id: string;
   revision: number;
 };
+type Summary = Pick<Card, "title" | "revision">;
 type RecordDraft = { revision: number; draft: Draft };
 export type Api = <T>(input: unknown, seat?: string) => Promise<T>;
 function createWorkshopAuth() {
@@ -51,7 +52,7 @@ export default function Workshop({
   const [login, L] = useState("Checking account…"),
     [error, E] = useState(""),
     [cards, C] = useState<Card[]>([]),
-    [record, R] = useState<RecordDraft>();
+    [record, R] = useState<RecordDraft | Summary>();
   const background = useCallback(
     async (source: File | string) => {
       const session = (await auth.getSession()).data.session;
@@ -111,7 +112,12 @@ export default function Workshop({
       const s = (await auth.getSession()).data.session;
       if (!s) return L("Sign in");
       if (recovery) return L("Set password");
-      if (id) R(await api<RecordDraft>({ op: "get", id }));
+      if (id)
+        R(
+          mode === "edit"
+            ? await api<RecordDraft>({ op: "get", id })
+            : await api<Summary>({ op: "summary", id }),
+        );
       else if (mode === "list") C(await api<Card[]>({ op: "list" }));
       L("");
     }
@@ -286,7 +292,7 @@ export default function Workshop({
           ))}
         </section>
       ) : record && id ? (
-        mode === "edit" ? (
+        "draft" in record ? (
           <Editor
             ref={editor}
             background={background}
@@ -301,7 +307,7 @@ export default function Workshop({
             {mode === "preview" ? (
               <ImageSource value={background}>
                 <Table
-                  catalog={[{ title: record.draft.title, id, party: true }]}
+                  catalog={[{ title: record.title, id, party: true }]}
                   transport={(body) =>
                     request({
                       op: "play",
@@ -315,9 +321,7 @@ export default function Workshop({
               </ImageSource>
             ) : (
               <Rooms
-                catalog={[
-                  { id: "private", title: record.draft.title, minimum: 1 },
-                ]}
+                catalog={[{ id: "private", title: record.title, minimum: 1 }]}
                 prepare={async (seat) =>
                   (
                     await api<{ code: string }>(

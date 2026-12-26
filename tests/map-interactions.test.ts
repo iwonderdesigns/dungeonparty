@@ -113,6 +113,32 @@ function setup(
   };
 }
 
+it("keeps preview rolls and effects separate from the formatted object outcome", () => {
+  const { pkg, state, propose, base, view, perform } = setup();
+  function preview(s: typeof state, action: string, roll: number) {
+    return resolve(
+      pkg,
+      propose(s, action)!,
+      "dm",
+      { ...base, type: "confirm", proposalId: base.commandId },
+      { size: 2, roll: () => roll, mapPreview: true },
+    )!;
+  }
+  const found = preview(state, "action0", 20);
+  expect(found.history.at(-1)?.result).toContain("Success");
+  expect(found.history.at(-1)?.result).not.toContain("A hidden wire");
+  expect(view(found).sceneMap!.pieces[0].discovery?.text).toBe("A hidden wire");
+  const failed = preview(found, "action1", 1);
+  expect(failed.history.at(-1)?.result).toContain("3 damage");
+  expect(failed.history.at(-1)?.result).not.toContain("A dart hits");
+  expect(view(failed).sceneMap!.pieces[0].interactionResult?.text).toBe(
+    "A dart hits",
+  );
+  expect(perform(state, "action0", 20).history.at(-1)?.result).toContain(
+    "A hidden wire",
+  );
+});
+
 it("keeps inspection outcomes private until confirmation and shares a persistent discovery", () => {
   const {
     pkg,

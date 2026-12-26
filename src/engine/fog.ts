@@ -115,6 +115,18 @@ export function arrive(
   };
 }
 
+export function setRegion(
+  fog: FogState,
+  region: number,
+  visible: boolean,
+): FogState {
+  return {
+    ...fog,
+    version: fog.version + 1,
+    visible: fog.visible.map((v, i) => (i === region ? visible : v)),
+  };
+}
+
 export function polygonPoints(polygon: Point[]) {
   return polygon.map((p) => p.x + "," + p.y).join(" ");
 }
@@ -142,7 +154,8 @@ export function atlasView(
     (p) =>
       dm ||
       (fog.visited.includes(p.id) &&
-        regions.some((r, i) => fog.visible[i] && inside(p, r.polygon))),
+        (!regions.length ||
+          regions.some((r, i) => fog.visible[i] && inside(p, r.polygon)))),
   );
   const paths: [Point, Point][] = [];
   for (let i = 1; i < route.length; i++) {
@@ -165,12 +178,13 @@ export function atlasView(
       name,
       current: id === route.at(-1),
     })),
-    controls: dm
-      ? regions.map(({ name, polygon }, i) => ({
-          name,
-          polygon,
-          visible: fog.visible[i],
-        }))
-      : undefined,
+    controls:
+      dm && regions.length
+        ? regions.map(({ name, polygon }, i) => ({
+            name,
+            polygon,
+            visible: fog.visible[i],
+          }))
+        : undefined,
   };
 }

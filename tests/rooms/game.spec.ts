@@ -3,8 +3,11 @@ import { existsSync } from "node:fs";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
 import { test, expect, type Page, type Request } from "@playwright/test";
+import { blankAction } from "../../src/contracts/adventure";
+import { glyphAt } from "../../src/contracts/maps";
 import { compile } from "../../src/server/compile";
-import { project, initial } from "../../src/engine/game";
+import { arrive, atlasView, layoutFor } from "../../src/engine/fog";
+import { project, initial, resolve } from "../../src/engine/game";
 import story from "../../campaigns/bellbringers.json";
 import tower from "../../plans/architecture/examples/copperbell.json";
 import train from "../../plans/architecture/examples/midnight-express.json";
@@ -33,7 +36,7 @@ async function expireLease(roomId: string) {
   }
 }
 
-async function boot(url: string) {
+async function boot(url: string, readiness = "/") {
   if (
     await fetch(url).then(
       () => true,
@@ -71,7 +74,7 @@ async function boot(url: string) {
       .poll(
         async () => {
           if (child.exitCode !== null) return false;
-          return fetch(url).then(
+          return fetch(url + readiness).then(
             (r) => r.ok,
             () => false,
           );
@@ -1233,9 +1236,11 @@ test("Workshop guards creation and flushes edits before leaving", async ({
   baseURL,
 }) => {
   test.setTimeout(90000);
-  const stop = await boot(baseURL!);
+  const stop = await boot(baseURL!, "/adventures/new");
   try {
     const id = crypto.randomUUID();
+    const sharedArt = [crypto.randomUUID(), crypto.randomUUID()];
+    let previewState: ReturnType<typeof project>;
     let creates = 0,
       saves = 0;
     let draft: import("../../src/contracts/adventure").Draft;
@@ -1258,13 +1263,107 @@ test("Workshop guards creation and flushes edits before leaving", async ({
           draft = request.draft;
           draft.scenes[0].image = crypto.randomUUID();
           return route.fulfill({ json: { id } });
+        case "mapPreview": {
+          if (request.body) {
+            if (request.body.type === "moveMapPiece") {
+              const hero = previewState.sceneMap!.pieces.find((p) => p.mine)!;
+              hero.x = request.body.x;
+              hero.y = request.body.y;
+              return route.fulfill({ json: previewState });
+            }
+            expect(request.body.type).toBe("propose");
+            if (request.body.action === "action0") {
+              previewState.pack = ["Metal_Key"];
+              previewState.itemDescriptions = {
+                Metal_Key: {
+                  description: "A **brass key** with a notched bow.",
+                },
+              };
+              previewState.itemImages = { Metal_Key: sharedArt[0] };
+            } else {
+              previewState.sceneMap!.pieces[0].discovery = {
+                text: "**Key found**\n\n- Brass\n- Iron",
+              };
+            }
+            return route.fulfill({
+              json: {
+                ...previewState,
+                result:
+                  request.body.action === "action0"
+                    ? "**Door opened**"
+                    : "Perception · Success",
+              },
+            });
+          }
+          const scene = request.draft.scenes[0];
+          scene.actions = [{ ...blankAction(), label: "Open door" }];
+          scene.sceneMap.pieces = [
+            {
+              ...glyphAt("Chest", 7, 11, "gNearby"),
+              inspect: { ...blankAction(), label: "Check latch" },
+            },
+          ];
+          const pkg = compile(request.draft, id, 1, "rehearsal");
+          let state = initial(pkg);
+          for (const kind of [0, 1, 2])
+            state = resolve(pkg, state, "guest", {
+              type: "recruit",
+              kind,
+              commandId: crypto.randomUUID(),
+              observedSeq: String(kind),
+              sceneVisit: 1,
+            })!;
+          previewState = project(pkg, state, "guest", 3);
+          const chest = previewState.sceneMap!.pieces[0];
+          chest.proposals![0].beforeImage = sharedArt[0];
+          chest.itemPreview = {
+            name: "Treasure",
+            description: "The chest bears a silver seal.",
+            image: sharedArt[1],
+            canCollect: false,
+          };
+          return route.fulfill({ json: previewState });
+        }
         case "preview":
           compile(draft, id, request.revision, "rehearsal");
           return route.fulfill({ json: { valid: true } });
+        case "summary":
+          return route.fulfill({ json: { title: draft.title, revision: 2 } });
         case "play": {
+          if (request.body.atlas)
+            return route.fulfill({
+              path: "src/app/adventures/valley.svg",
+              contentType: "image/svg+xml",
+            });
+          const role = request.body.switchTo ?? "guest";
+          const layout = layoutFor(draft);
+          const atlas = atlasView(
+            layout,
+            arrive(layout.regions, draft.entry, false),
+            [draft.entry],
+            role === "dm",
+          );
           const campaign = compile(draft, id, request.revision, "rehearsal");
           return route.fulfill({
-            json: { view: project(campaign, initial(campaign), "guest", 0) },
+            json: {
+              atlas,
+              view: {
+                ...project(campaign, initial(campaign), role, 0),
+                ...(role === "dm" && {
+                  pending: {
+                    id: "search",
+                    proposalId: crypto.randomUUID(),
+                    label: "Search behind the front desk",
+                    check: "Fighter · d20 + 1 · Need 12",
+                  },
+                  ruling: {
+                    success: "You find a key in a hidden compartment.",
+                    failure: "You see only a stool.",
+                  },
+                  note: "### Private scene notes\nThe key opens the cellar.",
+                }),
+              },
+            },
           });
         }
         case "get":
@@ -1390,7 +1489,16 @@ test("Workshop guards creation and flushes edits before leaving", async ({
     await expect(parent).toBeHidden();
 
     const asset = Promise.withResolvers<void>();
+    const artLoads: string[] = [];
     await page.route("**/api/v1/story-background/**", async (route) => {
+      const key = route.request().url().split("/").at(-1)!;
+      if (sharedArt.includes(key)) {
+        artLoads.push(key);
+        return route.fulfill({
+          contentType: "image/svg+xml",
+          body: '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20"><rect width="20" height="20" fill="gold"/></svg>',
+        });
+      }
       await asset.promise;
       await route.fulfill({ status: 404 });
     });
@@ -1460,6 +1568,86 @@ test("Workshop guards creation and flushes edits before leaving", async ({
       scene.getByRole("button", { name: "Brush", exact: true }),
     ).toHaveAttribute("aria-pressed", "true");
     await scene.getByRole("button", { name: "Fence", exact: true }).click();
+    const trigger = scene.getByRole("button", { name: "Preview as player" });
+    await trigger.click();
+    const mapPreview = page.getByRole("dialog", { name: "Player preview" });
+    const gridPreview = mapPreview.getByRole("application");
+    await expect(gridPreview).toBeVisible();
+    await expect(
+      mapPreview.getByRole("button", { name: "Coordinates" }),
+    ).toBeInViewport({ ratio: 1 });
+    const origin = await gridPreview.boundingBox();
+    const sidebar = mapPreview.locator(".player-sidebar");
+    expect((await sidebar.boundingBox())!.x).toBeGreaterThan(
+      origin!.x + origin!.width,
+    );
+    await expect.poll(() => artLoads.length).toBe(2);
+    await expect(sidebar.locator("img.map-item-art")).toHaveCount(1);
+    await expect(sidebar).toContainText("Treasure");
+    await expect(
+      sidebar.getByText("The chest bears a silver seal.", { exact: true }),
+    ).toHaveCount(1);
+    await expect(mapPreview).not.toContainText("A seam runs around");
+    await gridPreview.locator('[data-piece="gNearby"]').hover();
+    await expect(mapPreview.getByRole("tooltip")).toContainText(
+      "The chest bears a silver seal.",
+    );
+    const selectedTool = mapPreview.getByRole("button", {
+      name: "Select",
+      exact: true,
+    });
+    expect(
+      await selectedTool.evaluate(
+        (el) => getComputedStyle(el, "::before").content,
+      ),
+    ).toBe("none");
+    await sidebar
+      .getByRole("button", { name: /Inspect · Check latch/ })
+      .click();
+    await expect(sidebar.getByRole("status")).toHaveText(
+      "Perception · Success",
+    );
+    await expect(
+      sidebar.locator(".map-discovery .rich-text strong"),
+    ).toHaveText("Key found");
+    await expect(sidebar.locator(".map-discovery li")).toHaveCount(2);
+    await expect(sidebar.locator("img.map-item-art")).toHaveCount(1);
+    expect(artLoads).toHaveLength(2);
+    await sidebar.getByRole("button", { name: /Open door/ }).click();
+    await expect(sidebar.getByRole("status").locator("strong")).toHaveText(
+      "Door opened",
+    );
+    const found = sidebar.getByRole("region", { name: "Item found" });
+    await expect(found).toContainText("Metal Key");
+    await expect(found.locator(".rich-text strong")).toHaveText("brass key");
+    await expect(found.locator("img.item-art")).toBeVisible();
+    await expect(sidebar).not.toContainText("Metal_Key");
+    await gridPreview.press("ArrowLeft");
+    await gridPreview.press("Enter");
+    await expect(found).toHaveCount(0);
+    const carried = sidebar.getByRole("region", { name: "Party inventory" });
+    await carried.getByText("Metal Key").click();
+    await expect(carried.locator(".rich-text strong")).toBeVisible();
+    expect((await gridPreview.boundingBox())!.y).toBe(origin!.y);
+    await expect(mapPreview.getByRole("tablist")).toHaveCount(0);
+    await page.setViewportSize({ width: 320, height: 560 });
+    const zoomText = await page.addStyleTag({
+      content: "html { font-size: 200% }",
+    });
+    await expect(
+      mapPreview.getByRole("button", { name: "Close" }),
+    ).toBeInViewport({ ratio: 1 });
+    expect(
+      await mapPreview
+        .locator(".modal-body")
+        .evaluate((el) => el.scrollWidth - el.clientWidth),
+    ).toBeLessThanOrEqual(1);
+    await zoomText.evaluate((el) => el.parentNode?.removeChild(el));
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.keyboard.press("Escape");
+    await expect(mapPreview).toBeHidden();
+    await expect(trigger).toBeFocused();
+    await expect(structures).toHaveAttribute("aria-selected", "true");
     await landscape.click();
     await expect(landscape).toHaveAttribute("aria-selected", "true");
     await scene.getByRole("button", { name: "Water", exact: true }).click();
@@ -1600,8 +1788,20 @@ test("Workshop guards creation and flushes edits before leaving", async ({
     await glyph.press("Escape");
     await expect(glyph).toHaveValue("★");
     await inspector
+      .getByLabel("Linked item")
+      .selectOption({ label: "Silver lamp" });
+    const hint = inspector.locator(".map-item-link .map-hint");
+    await expect(hint).toContainText("Players can see the item and its image");
+    await inspector
       .getByRole("button", { name: "Public", exact: true })
       .click();
+    await expect(hint).toContainText(
+      "stay hidden on the map until this object is revealed",
+    );
+    await expect(hint).toContainText("can’t take it");
+    await inspector.getByLabel("Collectible").check();
+    await expect(hint).toContainText("wait until this object is revealed");
+    await inspector.getByLabel("Collectible").uncheck();
     const fixedMarker = grid.locator(".fixed-piece-marker");
     await inspector
       .getByRole("button", { name: "Movable", exact: true })
@@ -1712,6 +1912,63 @@ test("Workshop guards creation and flushes edits before leaving", async ({
     await expect(
       page.getByRole("button", { name: "Switch to DM" }),
     ).toBeVisible();
+    const thumbnail = page.locator(".journey-preview svg");
+    await expect(thumbnail.locator("title")).toHaveCount(1);
+    const mapImage = thumbnail.locator("image");
+    await expect(mapImage).toHaveAttribute("href", /^blob:/);
+    const guestImage = await mapImage.getAttribute("href");
+    await click(page, "Journey");
+    const expanded = page.locator(".live-atlas-frame svg");
+    await expect(expanded.locator("image")).toHaveAttribute(
+      "href",
+      guestImage!,
+    );
+    await expect(expanded).toHaveAttribute(
+      "viewBox",
+      (await thumbnail.getAttribute("viewBox"))!,
+    );
+    await page.keyboard.press("Escape");
+    await click(page, "Switch to DM");
+    await expect(mapImage).toHaveAttribute("href", /^blob:/);
+    await expect(mapImage).not.toHaveAttribute("href", guestImage!);
+    await expect(thumbnail.locator("title")).toHaveCount(draft!.scenes.length);
+    const checkSpacing = async () => {
+      const card = page.locator(".dm-ruling");
+      await expect(
+        card.getByRole("button", { name: "Confirm proposal" }),
+      ).toBeFocused();
+      const gaps = await card.evaluate((node) => {
+        const bounds = node.getBoundingClientRect();
+        const button = node
+          .querySelector("[data-confirm]")!
+          .getBoundingClientRect();
+        return {
+          above:
+            button.top -
+            node.querySelector("dd:last-child")!.getBoundingClientRect().bottom,
+          below: bounds.bottom - button.bottom - 4, // Lower edge of the button shadow.
+          notes:
+            node.nextElementSibling!.getBoundingClientRect().top -
+            bounds.bottom,
+        };
+      });
+      expect(gaps.above).toBeGreaterThanOrEqual(16);
+      expect(gaps.below).toBeGreaterThanOrEqual(16);
+      expect(gaps.notes).toBeGreaterThanOrEqual(20);
+    };
+    await checkSpacing();
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.addStyleTag({ content: "html {font-size:200%}" });
+    await checkSpacing();
+    await click(page, "Switch to guest");
+    await expect(thumbnail.locator("title")).toHaveCount(1);
+    await click(page, "Journey");
+    await expect(expanded).toBeVisible();
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    ).toBe(true);
   } finally {
     await stop();
   }

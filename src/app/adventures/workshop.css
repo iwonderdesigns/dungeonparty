@@ -662,6 +662,10 @@ body:has(.scene-editor:modal) { overflow: hidden; }
 .scene-editor .scene-tools .save-status { margin-left: auto; }
 .scene-tools strong { color: #ffcf79; font: bold 22px Georgia; }
 .scene-editor .desk.mapping > section { padding: 6px; }
+.map-preview:has(dialog:not([open])) { display: none; }
+.map-preview .guide-heading > div { min-width: 0; }
+.map-preview .guide-heading .eyebrow { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.map-preview .guide-heading h2 { margin: 0; }
 .scene-preview :is(h2, .rich-text, ul) {
   display: -webkit-box;
   -webkit-box-orient: vertical;

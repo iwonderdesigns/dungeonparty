@@ -342,6 +342,113 @@ try {
     body: { switchTo: "dm" },
   });
   assert.equal((await switchDraft.json()).view.role, "dm");
+  const previewRequest = { op: "mapPreview", id: created.id, tab: uuid() };
+  const previewScene = { ...structuredClone(doc.scenes[0]), exits: [] };
+  const reward = {
+    ...doc.things[0],
+    description: "A **polished** lens.",
+    gmDescription: "Private lens secret",
+    image: uuid(),
+  };
+  const previewDoc = { ...doc, things: [reward], scenes: [previewScene] };
+  const beacon = previewScene.sceneMap!.pieces[2];
+  beacon.notes = "Private beacon cue";
+  beacon.inspect = {
+    ...blankAction(),
+    label: "Examine beacon",
+    success: "Found the latch",
+    onSuccess: { reveal: "gLens" },
+  };
+  const startMap = { ...previewRequest, draft: previewDoc };
+  await assert.rejects(workshop(subject(2), startMap), { status: 404 });
+  const mapSnapshot = await (await workshop(subject(1), startMap)).json();
+  assert.ok(mapSnapshot.sceneMap.pieces.some((p: { mine: boolean }) => p.mine));
+  assert.doesNotMatch(
+    JSON.stringify(mapSnapshot),
+    /Private beacon cue|gLens|Found the latch/,
+  );
+  assert.deepEqual(mapSnapshot.pack, []);
+  assert.ok(!JSON.stringify(mapSnapshot).includes(reward.image));
+  assert.ok(!JSON.stringify(mapSnapshot).includes(reward.description));
+  assert.equal(mapSnapshot.sceneMap.pieces[2].proposals[0].kind, "inspect");
+  assert.deepEqual(
+    mapSnapshot.actions.map((a: { label: string }) => a.label),
+    ["Search the stairs"],
+  );
+  const inspect = {
+    ...previewRequest,
+    body: {
+      type: "propose",
+      action: mapSnapshot.sceneMap.pieces[2].proposals[0].id,
+      commandId: uuid(),
+      observedSeq: mapSnapshot.observedSeq,
+      sceneVisit: mapSnapshot.sceneVisit,
+    },
+  };
+  const discovered = await (await workshop(subject(1), inspect)).json();
+  assert.equal(discovered.result, undefined);
+  assert.match(JSON.stringify(discovered.sceneMap), /Found the latch/);
+  assert.match(JSON.stringify(discovered.sceneMap), /gLens/);
+  assert.deepEqual(
+    await (await workshop(subject(1), inspect)).json(),
+    discovered,
+  );
+  assert.deepEqual(
+    await (await workshop(subject(1), { ...startMap, tab: uuid() })).json(),
+    mapSnapshot,
+  );
+  const step = {
+    ...previewRequest,
+    body: {
+      type: "moveMapPiece",
+      piece: "hero0",
+      x: 3,
+      y: 3,
+      commandId: uuid(),
+      observedSeq: discovered.observedSeq,
+      sceneVisit: discovered.sceneVisit,
+    },
+  };
+  const moved = await (await workshop(subject(1), step)).json();
+  assert.equal(
+    moved.sceneMap.pieces.find((p: { mine: boolean }) => p.mine).x,
+    3,
+  );
+  assert.equal(
+    (
+      await workshop(subject(1), {
+        ...previewRequest,
+        body: {
+          ...step.body,
+          piece: beacon.id,
+          commandId: uuid(),
+          observedSeq: moved.observedSeq,
+        },
+      })
+    ).status,
+    409,
+  );
+  assert.equal(moved.result, undefined);
+  const searched = await (
+    await workshop(subject(1), {
+      ...previewRequest,
+      body: {
+        ...inspect.body,
+        commandId: uuid(),
+        action: moved.actions[0].id,
+        observedSeq: moved.observedSeq,
+      },
+    })
+  ).json();
+  assert.match(searched.result, /spare lens/i);
+  assert.doesNotMatch(searched.result, /Gained/);
+  assert.deepEqual(searched.pack, ["Spare_lens"]);
+  assert.deepEqual(searched.itemDescriptions, {
+    Spare_lens: { description: reward.description },
+  });
+  assert.deepEqual(searched.itemImages, { Spare_lens: reward.image });
+  assert.ok(!JSON.stringify(searched).includes(reward.gmDescription));
+  assert.deepEqual(searched.actions, []);
   const unmodified = await workshop(subject(1), { op: "get", id: created.id });
   assert.deepEqual(
     (await unmodified.json()).draft,
@@ -445,6 +552,40 @@ try {
       }),
     },
   } as unknown as import("@supabase/supabase-js").SupabaseClient;
+  const clear = createDraft(true);
+  clear.storyBackground = opening;
+  clear.scenes[0].storyPosition = { x: 743, y: 354 };
+  const plain = await (
+    await workshop(subject(1), { op: "create", draft: clear })
+  ).json();
+  const playPlain = (body: unknown) =>
+    workshop(
+      subject(1),
+      { op: "play", id: plain.id, revision: 1, tab: plain.id, body },
+      undefined,
+      storage,
+    );
+  const clearMap = (await (await playPlain({ start: plain.id })).json()).atlas;
+  assert.equal(clearMap.width, 1200);
+  assert.deepEqual(clearMap.pins, [
+    { name: clear.scenes[0].name, current: true, x: 743, y: 354 },
+  ]);
+  const clearPixels = await (
+    await playPlain({ atlas: "guest", version: 0 })
+  ).arrayBuffer();
+  const clearGM = (await (await playPlain({ switchTo: "dm" })).json()).atlas;
+  assert.equal(clearGM.pins.length, clear.scenes.length);
+  assert.equal(clearGM.controls, undefined);
+  assert.deepEqual(
+    await (await playPlain({ atlas: "dm", version: 0 })).arrayBuffer(),
+    clearPixels,
+  );
+  const clearSample = await sharp(clearPixels)
+    .extract({ left: 20, top: 20, width: 1, height: 1 })
+    .raw()
+    .toBuffer();
+  assert.ok(clearSample[0] > 100);
+  await run(6, { type: "deleteAdventure", id: plain.id, revision: 1 });
   const save = { op: "save", draft: doc, id, revision: 1 };
   await workshop(subject(1), save);
   await assert.rejects(workshop(subject(1), save), { status: 409 });
@@ -456,7 +597,50 @@ try {
     tab,
     body: { start: id },
   });
-  const rehearsal = (await response.json()).view;
+  const { view: rehearsal, atlas: previewMap } = await response.json();
+  const rehearse = (body: unknown) =>
+    workshop(subject(1), { op: "play", id, revision: 2, tab, body });
+  const previewImage = (atlas: string, version = 0) =>
+    rehearse({ atlas, version });
+  await assert.rejects(previewImage("dm"), { status: 409 });
+  const guestPixels = await (await previewImage("guest")).arrayBuffer();
+  const toggle = {
+    type: "setRegion",
+    region: 1,
+    visible: true,
+    commandId: uuid(),
+    observedSeq: "0",
+    sceneVisit: rehearsal.sceneVisit,
+  };
+  await assert.rejects(rehearse({ role: "guest", command: toggle }), {
+    status: 409,
+  });
+  const gmMap = (await (await rehearse({ switchTo: "dm" })).json()).atlas;
+  const gmPixels = await (await previewImage("dm")).arrayBuffer();
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const result = await (
+      await rehearse({ role: "dm", command: toggle })
+    ).json();
+    assert.equal(result.atlas.version, 1);
+    assert.equal(result.atlas.controls[1].visible, true);
+  }
+  await rehearse({ switchTo: "guest" });
+  await assert.rejects(previewImage("guest"), { status: 409 });
+  assert.notDeepEqual(
+    await (await previewImage("guest", 1)).arrayBuffer(),
+    guestPixels,
+  );
+  await rehearse({ switchTo: "dm" });
+  const reset = await rehearse({
+    role: "dm",
+    command: {
+      type: "reset",
+      commandId: uuid(),
+      observedSeq: "1",
+      sceneVisit: rehearsal.sceneVisit,
+    },
+  });
+  assert.deepEqual((await reset.json()).atlas, gmMap);
   assert.equal(rehearsal.image, opening);
   assert.equal(rehearsal.sceneMap.pieces[0].image, mapArt);
   assert.ok(!JSON.stringify(rehearsal).includes(secretArt));
@@ -554,6 +738,16 @@ try {
     }
   }
   const firstMap = (await readRoom(subject(3), fogRoom)).atlas!;
+  assert.deepEqual(previewMap, JSON.parse(JSON.stringify(firstMap)));
+  assert.deepEqual(gmMap, (await readRoom(subject(2), fogRoom)).atlas);
+  assert.deepEqual(
+    guestPixels,
+    await (await roomAtlas(subject(3), fogRoom)).arrayBuffer(),
+  );
+  assert.deepEqual(
+    gmPixels,
+    await (await roomAtlas(subject(2), fogRoom)).arrayBuffer(),
+  );
   assert.equal(firstMap.controls, undefined);
   assert.deepEqual(
     firstMap.pins.map((p) => p.name),

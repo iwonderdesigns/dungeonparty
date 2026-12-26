@@ -1,5 +1,5 @@
 import { fogState, atlasLayout } from "../contracts/fog";
-import { arrive, atlasView } from "../engine/fog";
+import { arrive, atlasView, setRegion } from "../engine/fog";
 import { mapChanges } from "../contracts/maps";
 import { embedded, embeddedEnabled, type Executor } from "./embedded";
 import { randomInt } from "node:crypto";
@@ -489,11 +489,7 @@ export async function play(subject: string, roomId: string, c: Move) {
         !layout?.regions[c.region]
       )
         throw new Denied(409);
-      visibility = {
-        ...fog,
-        version: fog.version + 1,
-        visible: fog.visible.map((v, i) => (i === c.region ? c.visible : v)),
-      };
+      visibility = setRegion(fog, c.region, c.visible);
     } else if (c.type === "pause" || c.type === "resume") {
       if (
         role !== "dm" ||
@@ -555,19 +551,12 @@ export async function roomAtlas(subject: string, roomId: string) {
     join dungeon.story_atlases a on a.revision=r.campaign_revision
     where r.id=${roomId} and s.owner_id=${subject} and r.phase<>'lobby'`);
   if (!row || !row.fog) throw new Denied(404);
-  const { renderAtlas } = await import("./fog-image");
-  const data = await renderAtlas(
+  const { atlasResponse } = await import("./fog-image");
+  return atlasResponse(
     atlasLayout.parse(row.layout),
     row.artwork as string | null,
     Number(row.slot) === 0 ? undefined : fogState.parse(row.fog).visible,
   );
-  return new Response(new Uint8Array(data), {
-    headers: {
-      "Content-Type": "image/png",
-      "Cache-Control": "private, no-store",
-      "X-Content-Type-Options": "nosniff",
-    },
-  });
 }
 
 export async function roomImage(

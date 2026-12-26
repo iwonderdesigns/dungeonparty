@@ -24,13 +24,13 @@ Apply local migrations through `20261224000300_adventure_images.sql` with Supaba
 
 ## Story Map and fog of war
 
-Apply the local migrations through `20261224000200_story_fog.sql` with Storage running. [Story Map](../../README.md#story-map) supports private custom artwork, zoom and polygon regions. Host a new private adventure to use [fog of war](../../README.md#fog-of-war) in Journey. The editor has a route preview. In-memory rehearsal retains the original Journey display. Workshop preview and play compile a temporary draft that allows unfinished routes and placeholder text. Check and Host require complete routes, endings and valid fog triggers.
+Apply the local migrations through `20261224000200_story_fog.sql` with Storage running. [Story Map](../../README.md#story-map) supports private custom artwork, zoom and polygon regions. Rehearsal and newly hosted private adventures use the same Story Map, [fog of war](../../README.md#fog-of-war) and audience projections for both Journey views. Adventures without regions show the full background. Rooms without a pinned Story Map keep the schematic route. Workshop preview and play compile a temporary draft that allows unfinished routes and placeholder text. Check and Host require complete routes, endings and valid fog triggers.
 
 Run `bun run test` and `bun run test:publishing` for trigger, projection, authorization, replay and masked pixel checks. A two-profile Chromium walkthrough on local Supabase covered an uploaded map, author preview, manual changes and entry reveals. The full disposable-stack browser suite is CI-only. No human playtest.
 
 ## Milestone 8 · scene maps
 
-[Scene map controls](../../README.md#scene-maps) share an SVG renderer between the Workshop and Field Guide. Maps are optional in pinned campaigns. Per-scene overrides use the existing JSON snapshot and room sequence. No SQL migration. Run `bun run test` and `bun run test:publishing` for projection, revisit, stale move and pending proposal checks. Browser and human touch checks remain open.
+[Scene map controls](../../README.md#scene-maps) share an SVG renderer between the Workshop and Field Guide. Maps are optional in pinned campaigns. Per-scene overrides use the existing JSON snapshot and room sequence. No SQL migration. Run `bun run test` and `bun run test:publishing` for projection, revisit, stale move and pending proposal checks. The Workshop’s **Preview as player** compiles just the open scene into an isolated in-memory rehearsal and sends the guest map to the Field Guide renderer. Run the simulated Workshop browser check with `bun run test:rooms -g "Workshop guards"`. Human touch checks remain open.
 
 ## Milestone 7 · private Adventure Workshop
 

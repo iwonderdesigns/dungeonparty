@@ -140,6 +140,7 @@ export type VisiblePiece = Omit<Glyph, "notes" | "hidden"> & {
     canCollect: boolean;
   };
   proposals?: {
+    kind?: "inspect" | "collect";
     id: string;
     label: string;
     check?: string;
@@ -149,6 +150,13 @@ export type VisiblePiece = Omit<Glyph, "notes" | "hidden"> & {
   pendingAction?: string;
   interactionResult?: { text: string; image?: string };
 };
+// Only use linked text already visible to this audience.
+export function mapDescription(piece: VisiblePiece) {
+  if (piece.description.trim()) return piece.description;
+  const linked = piece.itemPreview?.description;
+  return linked?.trim() ? linked : undefined;
+}
+
 export type MapView = Omit<Board, "pieces" | "starts"> & {
   pieces: VisiblePiece[];
 };

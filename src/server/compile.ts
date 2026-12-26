@@ -16,7 +16,7 @@ export function compile(
 ) {
   const rehearsal = mode === "rehearsal";
   if (rehearsal) {
-    // Fog is only used in hosted rooms. Keep draft scaffolding out of the saved document.
+    // Validate fog triggers only for publishing. Rehearsals use the saved layout separately.
     d = {
       ...d,
       title: d.title.trim() || "Untitled adventure",

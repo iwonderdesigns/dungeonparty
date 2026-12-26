@@ -335,10 +335,14 @@ aside summary {
   border: 1px solid #655878;
 }
 .dm-ruling {
-  border-color: #ffcf79;
-  padding-top: 1rem;
+  border-color: var(--gold);
+  padding: 16px 16px 20px;
 }
-.dm-ruling button {
+.dm-ruling:not(:last-child) {
+  margin-bottom: 20px;
+}
+.dm-ruling > .choice {
+  margin: 16px 0 0;
   scroll-margin-block-start: min(60vh, 24rem);
 }
 .dm-ruling dt,
@@ -694,18 +698,18 @@ main:has(.room-sidebar, .reference-tools) {
   gap: 8px;
   margin-bottom: 8px;
 }
-.inventory ul {
+.inventory > ul {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
 }
-.inventory li {
+.inventory > ul > li {
   padding: 4px 10px;
   background: #19182c;
   border: 1px solid #514760;
   color: #ffe1a9;
 }
-.inventory li::first-letter {
+.inventory > ul > li::first-letter {
   text-transform: uppercase;
 }
 
@@ -825,7 +829,7 @@ main:has(.room-sidebar, .reference-tools) {
   .player-guide .player-character, .player-guide .player-goal { grid-column: 1 / -1; }
   .player-guide small { font-size: 11px; letter-spacing: 0.06em; }
   .player-guide .player-location strong { font-size: 1rem; }
-  .player-guide .inventory li { padding: 2px 6px; font-size: 14px; }
+  .player-guide .inventory > ul > li { padding: 2px 6px; font-size: 14px; }
   .guide .player-guide .guide-block > button { padding: 6px; }
 }
 
@@ -946,11 +950,70 @@ main:has(.room-sidebar, .reference-tools) {
 .rich-text pre { padding: 0.65em; background: #141323; overflow-x: auto; }
 .rich-text hr { border-color: #71658c; }
 
-.atlas .explore {margin-bottom:10px}
-.atlas .explore .atlas-tools {margin:0 0 4px;gap:10px}
-.explore [aria-live] {max-height:17dvh;overflow:auto;scrollbar-width:thin}
-.explore [aria-live] > div {margin-top:6px;padding:6px 10px;border-left:3px solid #62fff0;background:#24243b}
-.explore [aria-live] strong {color:#9df5e8}
+.guide dialog:has(.player-map) { width: min(96vw, 1440px); height: 94dvh; }
+.guide dialog:has(.player-map) .modal-layout { flex: 1; }
+.player-map { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; }
+.player-map .map-options { min-width: 0; }
+.player-sidebar {
+  display: grid;
+  gap: 14px;
+  align-content: start;
+  min-width: 0;
+  padding: 14px;
+  background: #19182c;
+  border: 1px solid #665779;
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+}
+.player-sidebar .hero-position, .player-sidebar .explore [aria-live], .preview-actions {
+  display: grid;
+  gap: 10px;
+}
+.player-sidebar .inventory { margin: 0; padding: 0; border: 0; }
+.player-sidebar .inventory > ul > li { width: 100%; padding: 10px; border-radius: 8px; background: #242239; }
+.player-sidebar .inventory summary { font-weight: bold; }
+.player-sidebar .inventory .eyebrow { color: var(--mint); font: bold 13px monospace; }
+.player-sidebar .inventory .eyebrow svg { cursor: inherit; }
+.player-sidebar .hero-position strong { color: var(--mint); font-size: 16px; }
+.player-sidebar small { font: 14px/1.45 system-ui; color: #cfcadd; }
+.player-sidebar .atlas-tools { margin: 0; }
+.player-sidebar .atlas-tools select { width: 100%; min-width: 0; height: 44px; }
+.player-sidebar h3 { font: bold 21px/1.15 Georgia, serif; margin: 0; color: var(--gold); }
+.player-sidebar .explore h3 { margin-bottom: 10px; }
+.player-sidebar .inspector { background: #242239; border-left-color: var(--mint); }
+.player-sidebar .choice { display: grid; gap: 4px; min-height: 44px; margin-bottom: 4px; }
+.player-sidebar .choice small { color: inherit; }
+.player-sidebar .choice .action-glyph { display: inline-block; cursor: inherit; }
+.player-sidebar [role=status] { color: var(--mint); }
+.player-sidebar [role=status]:empty { display: none; }
+@media (min-width: 900px) {
+  .guide dialog:has(.player-map) .modal-body { flex: 1; }
+  .guide-page:has(.player-map), .atlas:has(> .player-map) { height: 100%; }
+  .player-map {
+    height: 100%;
+    grid-template-rows: minmax(200px, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr) clamp(300px, 28vw, 390px);
+    column-gap: 16px;
+  }
+  .player-map .map-options { grid-area: 2 / 1; }
+  .player-map .map-stage { grid-area: 1 / 1; height: 100%; }
+  .player-sidebar {
+    grid-area: 1 / 2 / span 2;
+    contain: size;
+    align-self: stretch;
+    overflow: auto;
+    scrollbar-gutter: stable;
+    overscroll-behavior: contain;
+  }
+  .player-map .map-stage .atlas-scroll {
+    container-type: size;
+    height: 100%;
+    max-height: none;
+    display: flex;
+    --player-height: 100cqh;
+  }
+  .player-map .atlas-scroll > svg { flex: none; margin: auto; }
+}
 .explore [aria-live] p {margin:2px 0}
 
 @media (prefers-reduced-motion: no-preference) {
@@ -1077,7 +1140,7 @@ main .form-field label input[aria-invalid=true], .work .piece-panel input[aria-i
 .form-field [role=alert],main p[role=alert] {color:var(--error)}
 button.primary {color:var(--primary-ink);background:var(--gold);margin:0}
 button.primary:enabled:hover,.work button.gold:enabled:hover {color:#151328;background:#93ebd4}
-.guide button[aria-pressed=true]::before,.lobby button[aria-pressed=true]::before {content:"✓ " / ""}
+.guide button[aria-pressed=true]:not(.map-stage *)::before,.lobby button[aria-pressed=true]::before {content:"✓ " / ""}
 .hero-wizard .modal-heading h2 {margin:4px 0 10px;font-size:clamp(21px,4vw,28px)}
 .hero-wizard .modal-heading small {margin-top:10px}
 @media (max-width: 420px) {

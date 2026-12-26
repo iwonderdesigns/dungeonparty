@@ -2,22 +2,26 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { sql } from "drizzle-orm";
 import { z } from "zod";
 import { draft, type Draft } from "../contracts/adventure";
-import { command } from "../contracts/game";
+import { atlasView } from "../engine/fog";
+import { command, rehearsalRegion } from "../contracts/game";
 import { db, Denied } from "./rooms";
 import { compile } from "./compile";
 import { Rehearsal } from "./local";
 import { simulate } from "./publishing/practice";
 import { reply } from "./player-api";
 const sessions = new Map<string, Rehearsal>();
+const mapPreviews = new Map<string, Rehearsal>();
 const request = z.strictObject({
   op: z.enum([
     "list",
     "get",
+    "summary",
     "create",
     "save",
     "archive",
     "check",
     "preview",
+    "mapPreview",
     "host",
     "play",
   ]),
@@ -79,12 +83,26 @@ export async function workshop(
     sql`select draft,revision from dungeon.adventures where ${where}`,
   );
   if (!row) throw new Denied(404);
+  if (op === "summary")
+    return reply({
+      revision: row.revision,
+      title: draft.parse(row.draft).title,
+    });
   if (op === "get") return reply({ ...row, draft: draft.parse(row.draft) });
+  if (op === "mapPreview" && tab)
+    return previewMap(
+      [owner, id, tab].join("/"),
+      id,
+      Number(row.revision),
+      doc,
+      body,
+    );
   if (row.revision !== revision) throw new Denied(409);
-  let pkg;
+  let pkg, saved;
   try {
+    saved = draft.parse(row.draft);
     pkg = compile(
-      draft.parse(row.draft),
+      saved,
       id,
       revision!,
       op === "preview" || op === "play" ? "rehearsal" : "publish",
@@ -101,23 +119,23 @@ export async function workshop(
     );
   }
   if (op === "check" || op === "preview") return reply({ valid: true });
-  if (op === "host" && subject) {
-    const doc = draft.parse(row.draft);
-    let atlas: Awaited<ReturnType<typeof import("./fog-image").pinAtlas>>;
-    if (doc.regions?.length) {
-      const { pinAtlas } = await import("./fog-image");
-      try {
-        atlas = await pinAtlas(doc, owner, client);
-      } catch {
-        return reply(
-          {
-            message:
-              "Cannot prepare the map. Check the background and try again.",
-          },
-          422,
-        );
-      }
+  async function prepareMap(doc: Draft) {
+    const { pinAtlas } = await import("./fog-image");
+    try {
+      return await pinAtlas(doc, owner, client);
+    } catch {
+      return reply(
+        {
+          message:
+            "Cannot prepare the map. Check the background and try again.",
+        },
+        422,
+      );
     }
+  }
+  if (op === "host" && subject) {
+    const atlas = await prepareMap(saved);
+    if (atlas instanceof Response) return atlas;
     const assets = new Set<string>(Object.values(pkg.itemImages ?? {}));
     for (const scene of pkg.scenes) {
       if (scene.image) assets.add(scene.image);
@@ -173,8 +191,7 @@ export async function workshop(
           from dungeon.campaign_revisions r join dungeon.campaigns c on c.id=r.campaign_id
           where c.slug=${"private:" + id} and r.version=${pkg.version} on conflict do nothing`);
       }
-      if (atlas)
-        await tx.execute(sql`insert into dungeon.story_atlases(revision,layout,artwork)
+      await tx.execute(sql`insert into dungeon.story_atlases(revision,layout,artwork)
         select r.id,${JSON.stringify(atlas.layout)}::jsonb,decode(${atlas.artwork},'base64')
         from dungeon.campaign_revisions r join dungeon.campaigns c on c.id=r.campaign_id
         where c.slug=${"private:" + id} and r.version=${pkg.version} on conflict do nothing`);
@@ -189,27 +206,151 @@ export async function workshop(
     const input = z
       .union([
         z.object({ start: z.string() }),
+        z.object({
+          atlas: z.enum(["guest", "dm"]),
+          version: z.int().nonnegative(),
+        }),
         z.object({ simulate: z.string() }),
         z.object({ switchTo: z.enum(["guest", "dm"]) }),
         z.object({ view: z.enum(["guest", "dm"]) }),
-        z.object({ role: z.enum(["guest", "dm"]), command }),
+        z.object({
+          role: z.enum(["guest", "dm"]),
+          command: z.union([command, rehearsalRegion]),
+        }),
       ])
       .safeParse(body);
     if (!input.success) throw new Denied(400);
     const b = input.data;
     if ("start" in b) {
+      saved.scenes.forEach((scene, i) => {
+        scene.name = pkg.scenes[i].location?.name ?? scene.name;
+      });
+      const atlas = await prepareMap(saved);
+      if (atlas instanceof Response) return atlas;
       if (sessions.size >= 64) sessions.delete(sessions.keys().next().value!);
-      sessions.set(key, new Rehearsal(pkg));
+      sessions.set(key, new Rehearsal(pkg, atlas));
     }
     const room = sessions.get(key);
-    if (!room) throw new Denied(404);
+    if (!room?.atlas || !room.fog) throw new Denied(404);
+    const { layout, artwork } = room.atlas;
+    if ("atlas" in b) {
+      if (
+        b.atlas !== room.role ||
+        (b.atlas === "guest" && b.version !== room.fog.version)
+      )
+        throw new Denied(409);
+      const { atlasResponse } = await import("./fog-image");
+      return atlasResponse(
+        layout,
+        artwork,
+        b.atlas === "dm" ? undefined : room.fog.visible,
+      );
+    }
     if ("switchTo" in b) room.role = b.switchTo;
     if ("command" in b && (room.role !== b.role || !room.execute(b.command)))
       throw new Denied(409);
     return reply({
       view: room.view(),
+      atlas: atlasView(layout, room.fog, room.state.route, room.role === "dm"),
       simulation: "simulate" in b ? simulate(room.pkg, room.state) : undefined,
     });
   }
   throw new Denied(400);
+}
+
+// Use the editor snapshot so a pending autosave never changes a running preview.
+function previewMap(
+  key: string,
+  id: string,
+  revision: number,
+  doc: Draft | undefined,
+  body: unknown,
+) {
+  let room = mapPreviews.get(key);
+  let showResult = false;
+  if (doc) {
+    if (doc.scenes.length !== 1 || !doc.scenes[0].sceneMap)
+      throw new Denied(400);
+    try {
+      room = new Rehearsal(compile(doc, id, revision, "rehearsal"));
+    } catch (e) {
+      return reply({ message: (e as Error).message }, 422);
+    }
+    for (const kind of [0, 1, 2])
+      if (
+        !room.execute({
+          type: "recruit",
+          kind,
+          sceneVisit: room.state.visit,
+          observedSeq: String(room.seq),
+          commandId: crypto.randomUUID(),
+        })
+      )
+        throw new Denied(422);
+    if (mapPreviews.size >= 64)
+      mapPreviews.delete(mapPreviews.keys().next().value!);
+    mapPreviews.set(key, room);
+  } else {
+    if (!room)
+      return reply({ message: "Preview expired. Close and reopen it." }, 404);
+    const input = command.safeParse(body);
+    if (
+      !input.success ||
+      !["moveMapPiece", "collectMapItem", "propose"].includes(input.data.type)
+    )
+      throw new Denied(400);
+    showResult = input.data.type !== "moveMapPiece";
+    const receipt = room.execute(input.data);
+    if (!receipt)
+      return reply(
+        {
+          message: "That move is unavailable. Try another square or action.",
+        },
+        409,
+      );
+    if (!receipt.replayed && room.state.pending) {
+      room.role = "dm";
+      try {
+        if (
+          !room.execute(
+            {
+              type: "confirm",
+              proposalId: room.state.pending.proposalId,
+              commandId: crypto.randomUUID(),
+              observedSeq: String(room.seq),
+              sceneVisit: room.state.visit,
+            },
+            { mapPreview: true },
+          )
+        )
+          throw new Denied(409);
+      } finally {
+        room.role = "guest";
+      }
+    }
+  }
+  const {
+    sceneMap,
+    terminal,
+    sceneVisit,
+    observedSeq,
+    party,
+    history,
+    actions,
+    pack,
+    itemDescriptions,
+    itemImages,
+  } = room.view();
+  return reply({
+    sceneMap,
+    terminal,
+    sceneVisit,
+    observedSeq,
+    actions,
+    pack,
+    itemDescriptions,
+    itemImages,
+    combat: !!party?.combat,
+    result: showResult ? history.at(-1)?.result || undefined : undefined,
+  });
 }

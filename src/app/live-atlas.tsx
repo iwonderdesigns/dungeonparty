@@ -1,28 +1,30 @@
-import { useEffect, useState } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 import type { AtlasView, FogIntent } from "../contracts/fog";
 import { AtlasLayer } from "./atlas-layer";
 export type LiveMap = {
   map: AtlasView;
-  roomId: string;
-  identity: () => Promise<string>;
+  source: string;
+  load: (signal: AbortSignal) => Promise<Response>;
   change?: (intent: FogIntent) => void;
 };
 
-export function LiveAtlas({ map, roomId, identity, change }: LiveMap) {
-  const [scale, setScale] = useState(1);
+export function useAtlasImage(atlas?: LiveMap) {
   const [retry, setRetry] = useState(0);
-  const key = roomId + "/" + (map.controls ? "gm" : map.version) + "/" + retry;
+  const key = !atlas
+    ? ""
+    : [atlas.source, atlas.map.controls ? "gm" : atlas.map.version, retry].join(
+        "/",
+      );
+  const fetchImage = useEffectEvent((signal: AbortSignal) =>
+    atlas!.load(signal),
+  );
   const [image, setImage] = useState<{ key: string; url?: string }>();
   useEffect(() => {
+    if (!key) return;
     const abort = new AbortController();
     let url: string | undefined;
     async function load() {
-      const token = await identity();
-      const response = await fetch("/api/v1/rooms/" + roomId + "/atlas", {
-        headers: { Authorization: "Bearer " + token },
-        cache: "no-store",
-        signal: abort.signal,
-      });
+      const response = await fetchImage(abort.signal);
       if (!response.ok) throw Error();
       const blob = await response.blob();
       if (!abort.signal.aborted) {
@@ -37,7 +39,41 @@ export function LiveAtlas({ map, roomId, identity, change }: LiveMap) {
       abort.abort();
       if (url) URL.revokeObjectURL(url);
     };
-  }, [key, roomId, identity]);
+  }, [key]);
+  return {
+    loading: image?.key !== key,
+    url: image?.key === key ? image?.url : undefined,
+    retry: () => setRetry((n) => n + 1),
+  };
+}
+
+export function MapArtwork({
+  map,
+  url,
+  thumbnail = false,
+}: {
+  map: AtlasView;
+  url: string;
+  thumbnail?: boolean;
+}) {
+  return (
+    <>
+      <image href={url} width={map.width} height={map.height} />
+      <AtlasLayer
+        map={map}
+        shade={map.controls ? "gm" : undefined}
+        thumbnail={thumbnail}
+      />
+    </>
+  );
+}
+
+export function LiveAtlas({
+  map,
+  change,
+  image,
+}: LiveMap & { image: ReturnType<typeof useAtlasImage> }) {
+  const [scale, setScale] = useState(1);
   return (
     <div className="live-atlas">
       <div className="flex gap-2 items-center flex-wrap">
@@ -59,7 +95,7 @@ export function LiveAtlas({ map, roomId, identity, change }: LiveMap) {
         {map.controls && <span>Dimmed areas are hidden from players.</span>}
       </div>
       <div className="live-atlas-frame">
-        {image?.key !== key ? (
+        {image.loading ? (
           <p role="status">Loading map…</p>
         ) : image.url ? (
           <svg
@@ -72,11 +108,10 @@ export function LiveAtlas({ map, roomId, identity, change }: LiveMap) {
               margin: "auto",
             }}
           >
-            <image href={image.url} width={map.width} height={map.height} />
-            <AtlasLayer map={map} shade={map.controls ? "gm" : undefined} />
+            <MapArtwork map={map} url={image.url} />
           </svg>
         ) : (
-          <button onClick={() => setRetry(retry + 1)}>Retry map</button>
+          <button onClick={image.retry}>Retry map</button>
         )}
       </div>
       {map.controls?.map((r, i) => (
