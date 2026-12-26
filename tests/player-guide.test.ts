@@ -103,7 +103,7 @@ it.each(["guest", "dm"] as const)(
       const label = dialog.match(/aria-labelledby="([^"]+)"/)?.[1];
       expect(dialog).toContain(`<h2 id="${label}">${title}</h2>`);
       expect(dialog).not.toContain("<nav");
-      expect(dialog).toContain(">Close</button>");
+      expect(dialog).toContain('aria-label="Close"');
     }
   },
 );
@@ -114,7 +114,7 @@ it("gives the GM party cards and hidden scenery while keeping private guidance i
     createElement(FieldGuide, { view, act: () => {} }),
   );
   for (const label of [
-    "Game master",
+    "GM",
     "Party lead",
     "Characters",
     "Current Goal",
@@ -133,10 +133,10 @@ it("gives the GM party cards and hidden scenery while keeping private guidance i
   );
   expect(main).toContain("Private scene guide");
   expect(main).not.toMatch(
-    /Current goal|data-party|Turn guide|Waiting for a guest proposal/i,
+    /Current goal|data-party|Turn guide|Waiting for a player proposal/i,
   );
   expect(guide).toMatch(
-    /aria-label="Current Goal"[\s\S]*Waiting for a guest proposal\.[\s\S]*Party Location/,
+    /aria-label="Current Goal"[\s\S]*Waiting for a player proposal\.[\s\S]*Party Location/,
   );
   expect(guide).not.toContain("is leading");
   const pending = renderToStaticMarkup(
@@ -149,7 +149,7 @@ it("gives the GM party cards and hidden scenery while keeping private guidance i
     }),
   );
   expect(pending).toContain("Review move");
-  expect(pending).not.toContain("Waiting for a guest proposal.");
+  expect(pending).not.toContain("Waiting for a player proposal.");
 });
 
 it("links the room icon's accessible name to its hint without adding visible button text", () => {

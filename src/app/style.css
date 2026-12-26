@@ -30,13 +30,22 @@
   /* Controls share one corner, dialogs and cards another. */
   --radius: 7px;
   --radius-panel: 12px;
+  --control: 44px;
+  --control-compact: 36px;
+  --text-xs: 0.8125rem;
+  --text-sm: 0.875rem;
+  --text-md: 0.9375rem;
+  --text-body: 1.0625rem;
+  --text-lg: 1.25rem;
+  --text-xl: 1.5rem;
+  --text-title: clamp(1.875rem, 5vw, 2.6875rem);
   color-scheme: dark;
 }
 body {
   background: var(--canvas);
   color: var(--ink);
   font:
-    17px/1.55 system-ui,
+    var(--text-body)/1.55 system-ui,
     sans-serif;
 }
 .app-header {
@@ -46,7 +55,7 @@ body {
   justify-content: space-between;
   gap: 8px 12px;
   margin-bottom: 24px;
-  font: bold 24px Georgia;
+  font: bold var(--text-xl) Georgia;
   color: var(--gold);
 }
 .app-links {
@@ -54,11 +63,11 @@ body {
   flex-wrap: wrap;
   align-items: center;
   gap: 10px;
-  font: 16px system-ui;
+  font: var(--text-body) system-ui;
 }
-small { display:block; font:14px/1.4 system-ui; color:var(--muted) }
+small { display:block; font:var(--text-sm)/1.4 system-ui; color:var(--muted) }
 .eyebrow {
-  font: bold 13px monospace;
+  font: bold var(--text-xs) monospace;
   letter-spacing: 0.11em;
   text-transform: uppercase;
   color: var(--mint);
@@ -74,7 +83,7 @@ section {
   box-shadow: 0 6px var(--shadow);
 }
 h1 {
-  font: bold clamp(30px, 5vw, 43px)/1.1 Georgia;
+  font: bold var(--text-title)/1.1 Georgia;
   margin: 16px 0;
 }
 p {
@@ -82,7 +91,7 @@ p {
   margin: 12px 0 20px;
 }
 .story {
-  font: 24px/1.4 Georgia;
+  font: var(--text-xl)/1.4 Georgia;
   color: var(--ink);
 }
 aside {
@@ -172,7 +181,7 @@ section :is(button, h1, [tabindex]) {
     flex-wrap: wrap;
   }
   .story {
-    font-size: 1.25rem;
+    font-size: var(--text-lg);
   }
   .choice {
     padding: 12px;
@@ -193,7 +202,7 @@ section :is(button, h1, [tabindex]) {
   margin: 12px 0 18px;
 }
 .guide nav button {
-  font-size: 0.91rem;
+  font-size: var(--text-sm);
   padding: 10px 4px;
   margin: 0;
   color: var(--gold);
@@ -213,7 +222,7 @@ section :is(button, h1, [tabindex]) {
 }
 .guide-heading h2 {
   color: var(--gold);
-  font: bold 1.65rem/1.2 Georgia, serif;
+  font: bold var(--text-xl)/1.2 Georgia, serif;
 }
 .guide-heading small { margin-bottom: 4px; }
 .guide-heading button { flex: none; margin: 0; }
@@ -256,7 +265,7 @@ section :is(button, h1, [tabindex]) {
   background: var(--card);
 }
 .sheet h3 {
-  font: bold 2rem Georgia;
+  font: bold var(--text-title) Georgia;
   margin: 8px 0;
 }
 .vitals {
@@ -282,11 +291,11 @@ section :is(button, h1, [tabindex]) {
 }
 .sheet dt,
 .action-check {
-  font: bold 0.82rem monospace;
+  font: bold var(--text-xs) monospace;
   letter-spacing: 0.04em;
 }
 .sheet dd {
-  font: bold 1.5rem Georgia;
+  font: bold var(--text-xl) Georgia;
   color: var(--gold);
 }
 .trail > li {
@@ -318,7 +327,7 @@ aside summary {
   margin-top: 6px;
 }
 .action-hint {
-  font-size: 0.95rem;
+  font-size: var(--text-md);
   font-weight: 400;
   line-height: 1.4;
 }
@@ -327,7 +336,7 @@ aside summary {
     grid-template-columns: repeat(3, 1fr);
   }
   .guide nav button {
-    font-size: 14px;
+    font-size: var(--text-sm);
   }
 }
 .dm-guide {
@@ -335,14 +344,14 @@ aside summary {
   background: var(--private-inset);
 }
 .dm-guide h2 {
-  font: bold 1.4rem/1.25 Georgia;
+  font: bold var(--text-xl)/1.25 Georgia;
   margin: 0.5rem 0 1rem;
 }
 .dm-guide p {
   color: var(--label);
 }
 .dm-guide dt {
-  font: 700 0.78rem/1.4 monospace;
+  font: 700 var(--text-xs)/1.4 monospace;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   margin-top: 0.9rem;
@@ -352,7 +361,7 @@ aside summary {
   margin: 0.25rem 0 0.6rem;
 }
 .dm-guide .dm-cue {
-  font: 1.2rem/1.45 Georgia;
+  font: var(--text-lg)/1.45 Georgia;
   color: var(--ink);
 }
 .dm-ruling,
@@ -383,7 +392,7 @@ aside summary {
 }
 .discovery summary span {
   display: inline-block;
-  font: 600 0.8rem system-ui;
+  font: 600 var(--text-xs) system-ui;
   color: var(--mint);
   margin-left: 0.6rem;
 }
@@ -458,7 +467,7 @@ div.room-tabs button {
   padding: 14px 0;
   border: 0;
   border-bottom: 3px solid transparent;
-  font: bold 14px monospace;
+  font: bold var(--text-sm) monospace;
   letter-spacing: 0.09em;
   text-transform: uppercase;
   color: var(--muted);
@@ -532,7 +541,7 @@ div.room-tabs button {
 }
 .hero-wizard { width: min(580px, 95vw); }
 .hero-wizard h2 {
-  font: bold clamp(26px, 4vw, 34px) Georgia;
+  font: bold var(--text-xl) Georgia;
   margin: 22px 0 12px;
   outline-offset: 4px;
 }
@@ -541,12 +550,13 @@ div.room-tabs button {
 }
 .wizard-steps {
   display: grid;
+  margin-bottom: 16px;
   grid-template-columns: repeat(4, 1fr);
   gap: 5px;
   margin-top: 12px;
   text-align: center;
   color: var(--muted);
-  font: bold 14px monospace;
+  font: bold var(--text-sm) monospace;
 }
 .wizard-steps li {
   border-top: 3px solid var(--card-edge);
@@ -568,7 +578,7 @@ div.room-tabs button {
   text-align: center;
 }
 .wizard-stats dd {
-  font: bold 26px Georgia;
+  font: bold var(--text-xl) Georgia;
   color: var(--gold);
 }
 .wizard-actions { display: flex; gap: 8px; flex-wrap: wrap; width: 100%; }
@@ -581,11 +591,11 @@ div.room-tabs button {
 }
 @media (max-width: 440px) {
   .wizard-actions button {
-    font-size: 14px;
+    font-size: var(--text-sm);
     padding: 10px 7px;
   }
   .wizard-steps {
-    font-size: 12px;
+    font-size: var(--text-xs);
   }
   .hero-wizard select {
     padding: 8px 3px;
@@ -602,7 +612,7 @@ div.room-tabs button {
   background: var(--card);
   border-left: 3px solid var(--mint);
   padding: 10px 14px;
-  font-size: 16px;
+  font-size: var(--text-body);
   line-height: 1.35;
 }
 .turn-guide button {
@@ -653,7 +663,7 @@ div.room-tabs button {
 .character-card summary span {
   display: block;
   color: var(--mint);
-  font-size: 15px;
+  font-size: var(--text-md);
   margin-top: 6px;
 }
 .character-card details + details {
@@ -669,7 +679,7 @@ div.room-tabs button {
   grid-template-columns: repeat(3, 1fr);
 }
 .character-card .sheet h3 {
-  font-size: 1.4rem;
+  font-size: var(--text-xl);
 }
 main:has(.room-sidebar, .reference-tools) {
   max-width: none;
@@ -727,9 +737,9 @@ main:has(.room-sidebar, .reference-tools) {
 }
 
 /* Scene maps */
-.atlas {min-width:0; color:var(--ink); font:15px/1.45 system-ui; text-transform:none; letter-spacing:normal}
+.atlas {min-width:0; color:var(--ink); font:var(--text-md)/1.45 system-ui; text-transform:none; letter-spacing:normal}
 .atlas-tools {display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:10px 0}
-.atlas button,.atlas-tools button,.work .atlas button {font-size:14px;margin:0;padding:7px 10px}
+.atlas button,.atlas-tools button,.work .atlas button {font-size:var(--text-sm);margin:0;padding:7px 10px}
 .atlas button[aria-pressed=true],.atlas-tools button[aria-pressed=true]{background:var(--mint);color:var(--canvas)}
 .atlas select,.work .atlas select {width:auto;max-width:100%;padding:7px;background:var(--card);color:var(--ink);border:1px solid var(--field-border)}
 .atlas-tools form {display:flex;flex-wrap:wrap;gap:6px}
@@ -748,9 +758,9 @@ main:has(.room-sidebar, .reference-tools) {
 .mini-map svg{width:100%}
 .mapping>aside{display:none}
 @media(max-width:920px){.desk.mapping section{padding:10px}}
-.atlas .map-hint{font-size:14px;margin:6px 0;color:var(--muted)}
+.atlas .map-hint{font-size:var(--text-sm);margin:6px 0;color:var(--muted)}
 .atlas .inspector label{margin:8px 0}
-.atlas output{font:14px monospace;color:var(--mint)}
+.atlas output{font:var(--text-sm) monospace;color:var(--mint)}
 .atlas .atlas-scroll svg{display:block;max-width:none;max-height:none}
 .guide nav button{overflow-wrap:anywhere}
 @media(max-width:600px){
@@ -783,14 +793,14 @@ main:has(.room-sidebar, .reference-tools) {
 }
 .player-guide .character-card summary { padding: 5px 0; }
 .player-guide .character-card summary span { margin-top: 1px; }
-.player-guide .character-card details + details { margin: 4px 0; font-size: 14px; }
+.player-guide .character-card details + details { margin: 4px 0; font-size: var(--text-sm); }
 .player-guide .guide-block > small { margin-bottom: 7px; }
 .player-guide .player-location strong {
   display: block;
-  font: bold 1.2rem/1.2 Georgia, serif;
+  font: bold var(--text-lg)/1.2 Georgia, serif;
   margin-bottom: 8px;
 }
-.player-guide .player-actions p { margin: 0 0 8px; font-size: 15px; }
+.player-guide .player-actions p { margin: 0 0 8px; font-size: var(--text-md); }
 .guide .player-guide .guide-block > button {
   display: flex;
   align-items: center;
@@ -813,7 +823,7 @@ main:has(.room-sidebar, .reference-tools) {
   right: 4px;
   color: var(--ink);
   background: #141323e6;
-  font: bold 16px/24px system-ui;
+  font: bold var(--text-body)/24px system-ui;
   width: 24px;
   text-align: center;
 }
@@ -840,22 +850,22 @@ main:has(.room-sidebar, .reference-tools) {
 }
 @media (max-width: 580px) {
   .player-guide .player-character, .player-guide .player-goal { grid-column: 1 / -1; }
-  .player-guide small { font-size: 11px; letter-spacing: 0.06em; }
-  .player-guide .player-location strong { font-size: 1rem; }
-  .player-guide .inventory > ul > li { padding: 2px 6px; font-size: 14px; }
+  .player-guide small { font-size: var(--text-xs); letter-spacing: 0.06em; }
+  .player-guide .player-location strong { font-size: var(--text-body); }
+  .player-guide .inventory > ul > li { padding: 2px 6px; font-size: var(--text-sm); }
   .guide .player-guide .guide-block > button { padding: 6px; }
 }
 
 .map-stage{position:relative;isolation:isolate;container-type:inline-size;border-radius:16px;overflow:hidden;background:#131a1b}
 .map-stage .atlas-scroll,.expanded .map-stage .atlas-scroll{border:0;max-height:74dvh;scrollbar-width:thin}
 .map-stage .atlas-scroll svg{image-rendering:pixelated}
-.map-stage .dock{display:flex;position:absolute;z-index:2;align-items:center;background:#171b1cf5;box-shadow:0 3px 9px #0a171642;color:#fff9ea;border-radius:12px;padding:4px;gap:2px;font:600 14px system-ui}
+.map-stage .dock{display:flex;position:absolute;z-index:2;align-items:center;background:#171b1cf5;box-shadow:0 3px 9px #0a171642;color:#fff9ea;border-radius:12px;padding:4px;gap:2px;font:600 var(--text-sm) system-ui}
 .map-stage .dock button,.work .map-stage .dock button{display:grid;place-items:center;margin:0;background:transparent;color:inherit;border:0;border-radius:8px;min-width:32px;min-height:30px;padding:4px 6px;line-height:1.2;font:inherit}
 .map-stage .dock button:hover,.work .map-stage .dock button:hover{background:#354441}
 .map-stage .dock button[aria-pressed=true],.work .map-stage .dock button[aria-pressed=true]{background:var(--map-active);color:var(--map-active-ink)}
 .map-stage .dock svg{cursor:inherit;width:21px;height:21px;flex-shrink:0}
 .map-stage .tile-palette{--tile-size:clamp(32px,4.7cqw,50px);width:calc(7 * var(--tile-size) + 44px);left:50%;transform:translateX(-50%);flex-direction:column;align-items:stretch;max-width:calc(100% - 300px);padding:4px;gap:0}
-.tile-palette .room-tabs{grid-template-columns:1fr 1fr .8fr;margin:0;gap:3px;border:0;font-size:13px}
+.tile-palette .room-tabs{grid-template-columns:1fr 1fr .8fr;margin:0;gap:3px;border:0;font-size:var(--text-xs)}
 .work .map-stage .tile-palette [role=tab]{letter-spacing:normal;text-transform:none;padding:3px 2px;min-height:28px}
 .work .map-stage .tile-palette [role=tab][aria-selected=true]{background:var(--map-active);color:var(--map-active-ink)}
 .map-stage .tile-palette button:focus-visible{outline-offset:-2px}
@@ -916,7 +926,7 @@ main:has(.room-sidebar, .reference-tools) {
 
 .atlas .map-drop{top:56px;left:50%;transform:translateX(-50%);padding:6px 12px;pointer-events:none;color:var(--map-active);max-width:92%;overflow-wrap:anywhere}
 .atlas .map-drop[data-valid=false]{color:var(--danger)}
-.map-shortcuts{font-size:13px;color:var(--muted)}
+.map-shortcuts{font-size:var(--text-xs);color:var(--muted)}
 .atlas-scroll{overflow-anchor:none}
 
 .rich-text {
@@ -985,13 +995,13 @@ main:has(.room-sidebar, .reference-tools) {
 .play-sidebar .inventory { margin: 0; padding: 0; border: 0; }
 .play-sidebar .inventory > ul > li { width: 100%; padding: 10px; border-radius: var(--radius); background: var(--panel); }
 .play-sidebar .inventory summary { font-weight: bold; }
-.play-sidebar .inventory .eyebrow { color: var(--mint); font: bold 13px monospace; }
+.play-sidebar .inventory .eyebrow { color: var(--mint); font: bold var(--text-xs) monospace; }
 .play-sidebar .inventory .eyebrow svg { cursor: inherit; }
-.play-sidebar .hero-position strong { color: var(--mint); font-size: 16px; }
-.play-sidebar small { font: 14px/1.45 system-ui; color: var(--muted); }
+.play-sidebar .hero-position strong { color: var(--mint); font-size: var(--text-body); }
+.play-sidebar small { font: var(--text-sm)/1.45 system-ui; color: var(--muted); }
 .play-sidebar .atlas-tools { margin: 0; }
 .play-sidebar .atlas-tools select { width: 100%; min-width: 0; height: 44px; }
-.play-sidebar h3 { font: bold 21px/1.15 Georgia, serif; margin: 0; color: var(--gold); }
+.play-sidebar h3 { font: bold var(--text-lg)/1.15 Georgia, serif; margin: 0; color: var(--gold); }
 .play-sidebar .explore h3 { margin-bottom: 10px; }
 .play-sidebar .inspector { background: var(--panel); border-left-color: var(--mint); }
 .play-sidebar .choice { display: grid; gap: 4px; min-height: 44px; margin-bottom: 4px; }
@@ -1033,39 +1043,40 @@ main:has(.room-sidebar, .reference-tools) {
   .atlas .walking-hero {transition:transform 420ms ease-in-out}
 }
 
-.goal-status {color:var(--muted);font-size:15px;line-height:1.4}
+.goal-status {color:var(--muted);font-size:var(--text-md);line-height:1.4}
 .player-goal > .goal-status {margin-top:10px;border-top:1px solid var(--panel-edge);padding-top:10px}
 .guide .goal-status button {width:100%;margin-top:8px;padding:8px 10px;color:var(--gold)}
 
 button.room-icon {margin:0; padding:0; user-select:none; -webkit-touch-callout:none}
-.room-hint {
-  position:fixed;
-  inset:auto;
-  margin:0;
-  width:min(230px, calc(100vw - 16px));
-  padding:10px 12px;
-  background:var(--hover-ink);
-  color:var(--ink);
-  border:1px solid var(--button-border);
+.tooltip {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  max-width: calc(100vw - 16px);
+  padding: 6px 10px;
+  border: 1px solid var(--button-border);
   border-radius: var(--radius);
-  box-shadow:0 4px 16px #09071788;
-  font:14px/1.4 system-ui;
-  pointer-events:none;
+  background: var(--field);
+  color: var(--ink);
+  box-shadow: 0 4px 16px #09071788;
+  font: var(--text-sm)/1.4 system-ui;
+  pointer-events: none;
 }
-.room-hint strong {display:block; color:var(--gold); margin-bottom:3px}
+.tooltip.with-heading { width: min(230px, calc(100vw - 16px)); padding: 10px 12px; }
+.tooltip strong {display:block; color:var(--gold); margin-bottom:3px}
 
-.room-hint.piece-hint {
+.tooltip.piece-hint {
   width:min(280px, calc(100vw - 16px));
   max-height:min(45dvh, 320px);
   overflow:hidden;
   overflow-wrap:anywhere;
 }
 .piece-hint .rich-text {display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}
-.piece-hint .piece-position {margin-top:6px;font-size:12px;color:var(--mint)}
+.piece-hint .piece-position {margin-top:6px;font-size:var(--text-xs);color:var(--mint)}
 .guide dialog:has(.live-atlas) { width:min(96vw,1080px); }
 .live-atlas-frame { overflow:auto; max-height:49dvh; background:var(--card); border:1px solid var(--field-border); }
 .live-atlas-frame svg { display:block; }
-.live-atlas button { padding:6px 12px; }
+.live-atlas button { display:grid; place-items:center; min-width:var(--control); min-height:var(--control); padding:6px; margin:0; }
 
 .adventure-art { max-height: 52dvh; object-fit: contain; }
 .item-art {
@@ -1106,7 +1117,7 @@ button.room-icon {margin:0; padding:0; user-select:none; -webkit-touch-callout:n
 .inventory li:has(details) { min-width: 0; overflow-wrap: anywhere; }
 .inventory details .rich-text { margin: 6px 0; color: var(--label); }
 .item-private { margin: 8px 0; padding: 10px; border-left: 3px solid var(--private); background: var(--private-inset); }
-.item-private > strong { color: var(--private); font-size: 14px; }
+.item-private > strong { color: var(--private); font-size: var(--text-sm); }
 
 /* The body is the only scrolling region, including inside a native form. */
 dialog[open]:has(> .modal-layout, > form > .modal-layout),
@@ -1146,10 +1157,10 @@ main .form-field label {display:grid;gap:6px;margin:0;color:var(--label)}
 main .form-field label input, main .standard-input, .lobby :is(input,select) {
   width:100%;min-width:0;min-height:44px;padding:8px 10px;
   border:1px solid var(--field-border);background:var(--field);color:var(--ink);
-  font:1.0625rem/1.5 system-ui;
+  font:var(--text-body)/1.5 system-ui;
 }
 main .form-field label input {margin:0}
-.form-field > span {display:block;font:14px/1.4 system-ui;margin-top:6px}
+.form-field > span {display:block;font:var(--text-sm)/1.4 system-ui;margin-top:6px}
 main .form-field label input[aria-invalid=true], .work .piece-panel input[aria-invalid=true] {border-color:var(--error)}
 .form-field [role=alert],main p[role=alert] {color:var(--error)}
 .primary {
@@ -1161,7 +1172,7 @@ main .form-field label input[aria-invalid=true], .work .piece-panel input[aria-i
 a.primary { display: inline-block; padding: 10px 15px; }
 .primary:not(:disabled):hover { color: var(--hover-ink); background: var(--hover); border-color: var(--hover); }
 .guide button[aria-pressed=true]:not(.map-stage *)::before,.lobby button[aria-pressed=true]::before {content:"✓ " / ""}
-.hero-wizard .modal-heading h2 {margin:4px 0 10px;font-size:clamp(21px,4vw,28px)}
+.hero-wizard .modal-heading h2 {margin:4px 0 10px;font-size:var(--text-xl)}
 .hero-wizard .modal-heading small {margin-top:10px}
 @media (max-width: 420px) {
  .hero-wizard .modal-body .grid-cols-2 {grid-template-columns:1fr}
@@ -1171,40 +1182,26 @@ a.primary { display: inline-block; padding: 10px 15px; }
 :is(.artwork-placeholder,img).scene-art:not([src^="/scenes/"]) {
   aspect-ratio:16/9;object-fit:contain;
 }
-.artwork-placeholder {display:grid;place-items:center;background:var(--card);color:var(--muted);font:14px/1.4 system-ui}
+.artwork-placeholder {display:grid;place-items:center;background:var(--card);color:var(--muted);font:var(--text-sm)/1.4 system-ui}
 .artwork-placeholder.item-art {display:inline-grid}
-.map-action-tip {
-  position:fixed;
-  inset:auto;
-  margin:0;
-  padding:6px 10px;
-  border:1px solid var(--button-border);
-  border-radius: var(--radius);
-  background:var(--field);
-  color:var(--ink);
-  font:14px/1.4 system-ui;
-  pointer-events:none;
-}
 
-.confirm-dialog { width: min(440px, 92vw); font: 16px/1.5 system-ui; }
-.confirm-dialog .modal-heading h2 { margin: 12px 0; font: bold 22px/1.3 Georgia, serif; color: var(--gold); }
+.confirm-dialog { width: min(440px, 92vw); font: var(--text-body)/1.5 system-ui; }
+.confirm-dialog .modal-heading h2 { margin: 12px 0; font: bold var(--text-xl)/1.3 Georgia, serif; color: var(--gold); }
 .confirm-dialog p { margin: 0; color: var(--muted); }
-.confirm-dialog .modal-actions button { min-height: 44px; }
 button.danger { color: var(--danger); border-color: var(--danger-edge); }
 button.danger:enabled:hover { color: var(--hover-ink); background: var(--danger); }
 button[aria-disabled="true"], button[aria-disabled="true"]:hover {
   opacity: .5; cursor: not-allowed; background: none; color: inherit;
 }
-.return-code { margin-block: 10px; font: 15px/1.5 system-ui; }
-.return-code > p { margin: 0; font-size: 14px; color: var(--muted); }
-.return-code > button { min-height: 44px; }
+.return-code { margin-block: 10px; font: var(--text-md)/1.5 system-ui; }
+.return-code > p { margin: 0; font-size: var(--text-sm); color: var(--muted); }
 
-.play-sidebar output { color: var(--mint); font: 14px/1.4 system-ui; }
+.play-sidebar output { color: var(--mint); font: var(--text-sm)/1.4 system-ui; }
 .play-sidebar .atlas-tools > button { width: 100%; margin: 0; }
 .scene-title::first-letter { text-transform: uppercase; }
 /* The story comes first on narrow screens, so offer a way to the panels below. */
 .turn-guide { margin-bottom: 16px; }
-.reference-jump { width: 100%; margin: 0 0 16px; padding-inline: 8px; font-size: 15px; }
+.reference-jump { width: 100%; margin: 0 0 16px; padding-inline: 8px; font-size: var(--text-md); }
 @media (min-width: 960px) { .reference-jump { display: none; } }
 
 /* Shared dialog shell. Each dialog sets only its width. */
@@ -1222,3 +1219,69 @@ button[aria-disabled="true"], button[aria-disabled="true"]:hover {
 }
 dialog::backdrop { background: var(--backdrop); }
 body:has(dialog:modal) { overflow: hidden; }
+
+/* Native select or glyph trigger with one caret. */
+.editor-dropdown {
+  display: block;
+  position: relative;
+  width: 100%;
+  min-width: 0;
+}
+label > .editor-dropdown { margin-top: 6px }
+main span.editor-dropdown.editor-dropdown > :is(button, select) {
+  appearance: none;
+  padding-right: 32px;
+}
+main span.editor-dropdown.editor-dropdown > select {
+  display: block;
+  text-overflow: ellipsis;
+}
+main .editor-dropdown.editor-dropdown > svg, .work .map-stage .dock .editor-dropdown > svg {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 15px;
+  height: 15px;
+  color: var(--ink);
+  pointer-events: none;
+}
+main span.editor-dropdown.editor-dropdown > :is(button, select):focus-visible {
+  outline: 2px solid var(--mint);
+  outline-offset: 1px;
+}
+main span.editor-dropdown.editor-dropdown > :is(button, select) {
+  align-items: center;
+  width: 100%;
+  min-height: var(--control);
+  margin: 0;
+  padding: 6px 32px 6px 10px;
+  gap: 8px;
+  border: 1px solid var(--field-border);
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--ink);
+  cursor: pointer;
+  text-align: left;
+  font: var(--text-md)/1.3 system-ui;
+  text-transform: none;
+  letter-spacing: normal;
+}
+main span.editor-dropdown.editor-dropdown > button { display: flex; }
+.form-field label > .editor-dropdown { margin: 0; }
+.close-button.close-button { display: grid; place-items: center; flex: none; width: var(--control); height: var(--control); margin: 0; padding: 0; }
+main .segmented { display: inline-flex; margin: 12px 0; border: 1px solid var(--button-border); border-radius: var(--radius); overflow: hidden; }
+main .segmented button { margin: 0; min-height: var(--control); padding: 8px 16px; border: 0; border-radius: 0; }
+main .segmented button[aria-pressed="true"] { background: var(--mint); color: var(--field); }
+main .segmented button:focus-visible { outline-offset: -4px; }
+.zoom-level { min-width: 2.7em; text-align: center; font-variant-numeric: tabular-nums; }
+/* Forms and dialogs use full height controls. Map and text toolbars use the compact size. */
+:is(.modal-actions, .form-actions, .toolbar, .wizard-actions, .thing-tools, .return-code) > button { min-height: var(--control); }
+@media (pointer: coarse) {
+  main .map-action, dialog.markdown-field .md-tools button { min-width: var(--control); min-height: var(--control); }
+}
+@media (max-width: 480px) {
+  .player-guide .player-location strong { font-size: var(--text-md); }
+  .player-guide .inventory .eyebrow svg { display: none; }
+  .player-guide .eyebrow { letter-spacing: 0.02em; }
+}

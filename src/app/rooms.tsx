@@ -1,4 +1,5 @@
 "use client";
+import { ArrowClockwiseIcon } from "@phosphor-icons/react/dist/csr/ArrowClockwise";
 import { ConfirmDialog } from "./dialog";
 import { ReturnCode } from "./return-code";
 import { ImageSource } from "./adventure-image";
@@ -321,9 +322,9 @@ export default function Rooms({
   );
   const controls = view?.role === "dm" &&
     (recovery || view.phase === "active" || view.phase === "paused") && (
-      <aside className="character-card" aria-label="Game master controls">
+      <aside className="character-card" aria-label="GM controls">
         <div className="flex items-center justify-between gap-2">
-          <small className="eyebrow">Game master</small>
+          <small className="eyebrow">GM</small>
           {view.phase === "active" && (
             <IconButton
               label="Pause game"
@@ -409,7 +410,7 @@ export default function Rooms({
               </h1>
               <TabControl
                 group={group}
-                label="Campaign"
+                label="Room"
                 tabs={tabs}
                 tab={tab}
                 onSelect={(name) => {
@@ -441,8 +442,8 @@ export default function Rooms({
                     <span>
                       Host · {c.title}
                       <span className="block text-sm font-normal">
-                        {c.minimum === 6 ? "6" : c.minimum + "–6"} guests and
-                        one game master
+                        {c.minimum === 6 ? "6" : c.minimum + "–6"} players and
+                        one GM
                       </span>
                     </span>
                   </button>
@@ -451,8 +452,8 @@ export default function Rooms({
               <TabPanel group={group} name="Join" hidden={tab !== "Join"}>
                 <p id={group + "-help"}>
                   {invitation
-                    ? "Your campaign code is filled in. Join when you’re ready."
-                    : "Enter the four-character code from your game master."}
+                    ? "Your room code is filled in. Join when you’re ready."
+                    : "Enter the four-character code from your GM."}
                 </p>
                 <form
                   onSubmit={(e) => {
@@ -468,7 +469,7 @@ export default function Rooms({
                   }}
                 >
                   <Field
-                    label="Campaign code"
+                    label="Room code"
                     aria-describedby={group + "-help"}
                     ref={code}
                     error={invalid === "join" ? error : undefined}
@@ -489,9 +490,9 @@ export default function Rooms({
                     required
                     pattern="[a-zA-Z0-9]{4}|[a-f0-9]{16}"
                     maxLength={16}
-                    title="Enter the four letters or numbers from your DM"
+                    title="Enter the four letters or numbers from your GM"
                   />
-                  <button className="choice">Join campaign</button>
+                  <button className="choice">Join room</button>
                 </form>
                 {invitation && (
                   <button
@@ -582,7 +583,7 @@ export default function Rooms({
                 {view.phase === "paused" ? (
                   <>
                     <h1>Game paused</h1>
-                    <p>All choices are saved. The game master can resume.</p>
+                    <p>All choices are saved. The GM can resume.</p>
                   </>
                 ) : view.scene ? (
                   <Scene view={view.scene} act={act} sidebar={sidebar} />
@@ -610,19 +611,7 @@ export default function Rooms({
                     send({ path: "rooms/" + view.roomId + "/view" })
                   }
                 >
-                  <svg
-                    aria-hidden="true"
-                    width="21"
-                    height="21"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.8"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
-                    <path d="M20 10a8 8 0 1 0-1 6M20 4v6h-6" />
-                  </svg>
+                  <ArrowClockwiseIcon aria-hidden="true" size={22} />
                 </IconButton>
               </footer>
             </>

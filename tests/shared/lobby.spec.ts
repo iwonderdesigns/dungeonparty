@@ -14,7 +14,7 @@ test("shared practice joins from a link and starts across four profiles", async 
     await dm.goto("/");
     await dm.getByRole("button", { name: /Host ·/ }).click();
     const panel = dm.getByRole("complementary", {
-      name: "Campaign invitation",
+      name: "Room invitation",
     });
     await expect(dm.locator(".room-sidebar")).toHaveCSS("position", "fixed");
     await expect(dm.getByText("1 more player needs to join.")).toBeVisible();
@@ -40,7 +40,7 @@ test("shared practice joins from a link and starts across four profiles", async 
       await guest.goto(baseURL + "/#join=" + invite);
       await expect(guest.getByText("You’re invited")).toBeVisible();
       expect(new URL(guest.url()).hash).toBe("");
-      await guest.getByText("Join campaign").click();
+      await guest.getByText("Join room").click();
       await guest.getByRole("button", { name: "Randomize" }).click();
       await expect(
         guest.getByRole("dialog", { name: "Meet your hero" }),
@@ -84,7 +84,7 @@ test("shared practice joins from a link and starts across four profiles", async 
     await expect(panel).toHaveCount(0);
     const dmSidebar = dm.locator(".room-sidebar");
     const goal = dmSidebar.getByRole("region", { name: "Current Goal" });
-    await expect(goal).toContainText("Waiting for a guest proposal.");
+    await expect(goal).toContainText("Waiting for a player proposal.");
     await expect(
       dm.locator("[data-table] .turn-guide, [data-table] [data-party]"),
     ).toHaveCount(0);
@@ -204,8 +204,8 @@ test("one ready player and the DM can play the opening turn", async ({
     expect(invite).toMatch(/^[A-Z0-9]{4}$/);
     await guest.goto(baseURL!);
     await guest.getByRole("tab", { name: "Join" }).click();
-    await guest.getByLabel("Campaign code").fill(invite.toLowerCase());
-    await guest.getByText("Join campaign").click();
+    await guest.getByLabel("Room code").fill(invite.toLowerCase());
+    await guest.getByText("Join room").click();
     await guest.setViewportSize({ width: 375, height: 740 });
     const wizard = guest.getByRole("dialog");
     await guest.setViewportSize({ width: 320, height: 480 });
@@ -307,12 +307,12 @@ test("room tabs show one panel and support keyboard navigation", async ({
   await expect(panel).toHaveAccessibleName(/^Host$/i);
   await page.getByRole("tab", { name: "Host" }).press("ArrowRight");
   await expect(panel).toHaveAccessibleName(/^Join$/i);
-  await page.getByLabel("Campaign code").fill("AB23");
+  await page.getByLabel("Room code").fill("AB23");
   await page.getByRole("tab", { name: "Join" }).press("End");
   await expect(panel).toHaveAccessibleName(/^Resume$/i);
-  await expect(page.getByLabel("Campaign code")).toBeHidden();
+  await expect(page.getByLabel("Room code")).toBeHidden();
   await page.getByRole("tab", { name: "Resume" }).press("ArrowLeft");
-  await expect(page.getByLabel("Campaign code")).toHaveValue("AB23");
+  await expect(page.getByLabel("Room code")).toHaveValue("AB23");
 });
 
 test("rejected codes remain correctable and recovery clears on dismissal", async ({
@@ -323,9 +323,9 @@ test("rejected codes remain correctable and recovery clears on dismissal", async
   );
   await page.goto("/");
   await page.getByRole("tab", { name: "Join" }).click();
-  const field = page.getByLabel("Campaign code");
+  const field = page.getByLabel("Room code");
   await field.fill("AB23");
-  await page.getByRole("button", { name: "Join campaign" }).click();
+  await page.getByRole("button", { name: "Join room" }).click();
   await expect(field).toBeFocused();
   await expect(field).toHaveValue("AB23");
   await expect(field).toHaveAccessibleDescription(/Access unavailable/);

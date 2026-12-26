@@ -1,3 +1,4 @@
+import { Field, SelectField } from "../field";
 import { RouteGlyph } from "../action-glyph";
 import { useState } from "react";
 import type { Draft } from "../../contracts/adventure";
@@ -305,49 +306,43 @@ export function useFogEditor(
             </p>
           )}
           {regions.length > 0 && (
-            <label>
-              Selected region
-              <select
-                value={index}
-                onChange={(e) => selectRegion(Number(e.target.value))}
-              >
-                {regions.map((r, i) => (
-                  <option key={i} value={i}>
-                    {i + 1} · {r.name}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <SelectField
+              label="Selected region"
+              value={index}
+              onChange={(e) => selectRegion(Number(e.target.value))}
+            >
+              {regions.map((r, i) => (
+                <option key={i} value={i}>
+                  {i + 1} · {r.name}
+                </option>
+              ))}
+            </SelectField>
           )}
           {region && (
             <>
-              <label>
-                Region name
-                <input
-                  value={region.name}
-                  maxLength={60}
-                  onChange={(e) => update({ name: e.target.value })}
-                />
-              </label>
+              <Field
+                label="Region name"
+                value={region.name}
+                maxLength={60}
+                onChange={(e) => update({ name: e.target.value })}
+              />
               <p>
                 {fog.visible[index]
                   ? "Bright · Visible at the start"
                   : "Dim · Hidden at the start"}
               </p>
-              <label>
-                Reveal
-                <select
-                  value={region.trigger}
-                  onChange={(e) =>
-                    update({ trigger: e.target.value as Region["trigger"] })
-                  }
-                >
-                  <option value="start">Visible from the start</option>
-                  <option value="enter">On entering a scene</option>
-                  <option value="complete">On completing a scene</option>
-                  <option value="manual">GM only</option>
-                </select>
-              </label>
+              <SelectField
+                label="Reveal"
+                value={region.trigger}
+                onChange={(e) =>
+                  update({ trigger: e.target.value as Region["trigger"] })
+                }
+              >
+                <option value="start">Visible from the start</option>
+                <option value="enter">On entering a scene</option>
+                <option value="complete">On completing a scene</option>
+                <option value="manual">GM only</option>
+              </SelectField>
               {(region.trigger === "enter" ||
                 region.trigger === "complete") && (
                 <fieldset>

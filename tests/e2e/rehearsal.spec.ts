@@ -27,7 +27,7 @@ for (const pkg of [tower, train])
     ).toBe(404);
     expect((await post({ view: "dm" })).status()).toBe(403);
     await click("Propose");
-    await click("Switch to DM");
+    await click("Switch to GM");
     await expect(page.getByText(secret, { exact: false })).toBeVisible();
     const response = page.waitForResponse((r) => r.url().endsWith(api));
     await click("Confirm proposal");
@@ -49,14 +49,14 @@ for (const pkg of [tower, train])
         })
       ).status(),
     ).toBe(409);
-    await click("Switch to guest");
+    await click("Switch to player");
     await expect(
       page
         .getByRole("region", { name: "Party inventory" })
         .getByText(pkg.items[0]),
     ).toBeVisible();
     await expect(page.getByText(secret, { exact: false })).toHaveCount(0);
-    await click("Switch to DM");
+    await click("Switch to GM");
     await click("Continue with the item");
     await expect(page.getByText(pkg.scenes[1].read)).toBeVisible();
     await click("Reset adventure");

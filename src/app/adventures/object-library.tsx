@@ -4,7 +4,7 @@ import { QuestionIcon } from "@phosphor-icons/react/dist/csr/Question";
 import { PencilSimpleIcon } from "@phosphor-icons/react/dist/csr/PencilSimple";
 import { ModalLayout } from "../modal-layout";
 import { IconButton } from "../icon-button";
-import { showDialog, escapeDialog, useConfirm } from "../dialog";
+import { CloseButton, showDialog, escapeDialog, useConfirm } from "../dialog";
 import { ImageControls, useImageUpload } from "./image-field";
 import type { BackgroundRequest } from "./use-story-background";
 import { SpriteArt } from "../map-art";
@@ -251,7 +251,7 @@ function CustomObjectDialog({
               </div>
             </fieldset>
             <label>
-              Custom glyph
+              Symbol
               <input
                 placeholder={image ? "◆" : "🗝️"}
                 value={value}
@@ -275,7 +275,7 @@ function CustomObjectDialog({
                 : photo.pending
                   ? "Uploading…"
                   : image
-                    ? "The image appears on the map. The glyph is a fallback."
+                    ? "The image appears on the map. The symbol is a fallback."
                     : "Upload an image or type one emoji, symbol or letter."}
             </small>
             {photo.error && <small role="alert">{photo.error}</small>}
@@ -333,12 +333,8 @@ export function ObjectLibrary({
               All objects
             </h2>
             <span>{library.length + objects.length} objects</span>
+            <CloseButton onClick={close} />
           </div>
-        }
-        actions={
-          <button type="button" className="primary" onClick={close}>
-            Close
-          </button>
         }
       >
         <div className="map-items" role="group" aria-label="Map objects">

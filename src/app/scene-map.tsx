@@ -11,7 +11,7 @@ import { TabControl, TabPanel } from "./tab-control";
 import { ItemDetails } from "./item-details";
 import { AdventureImage, useDuplicateArtwork } from "./adventure-image";
 import { MarkdownField } from "./markdown-field";
-import { Dropdown } from "./adventures/dropdown";
+import { Dropdown } from "./dropdown";
 import { ArrowsOutCardinalIcon } from "@phosphor-icons/react/dist/csr/ArrowsOutCardinal";
 import { EyeIcon } from "@phosphor-icons/react/dist/csr/Eye";
 import { EyeSlashIcon } from "@phosphor-icons/react/dist/csr/EyeSlash";
@@ -33,8 +33,6 @@ import { PaintBucketIcon } from "@phosphor-icons/react/dist/csr/PaintBucket";
 import { HandPalmIcon } from "@phosphor-icons/react/dist/csr/HandPalm";
 import { ArrowUUpLeftIcon } from "@phosphor-icons/react/dist/csr/ArrowUUpLeft";
 import { ArrowUUpRightIcon } from "@phosphor-icons/react/dist/csr/ArrowUUpRight";
-import { MinusIcon } from "@phosphor-icons/react/dist/csr/Minus";
-import { PlusIcon } from "@phosphor-icons/react/dist/csr/Plus";
 import { MapSettings } from "./adventures/map-settings";
 import { ArrowsOutIcon } from "@phosphor-icons/react/dist/csr/ArrowsOut";
 import { ArrowsInIcon } from "@phosphor-icons/react/dist/csr/ArrowsIn";
@@ -49,6 +47,7 @@ import {
   type ReactNode,
   type PointerEvent,
 } from "react";
+import { ZoomControl } from "./zoom-control";
 import { useMapNavigation } from "./map-navigation";
 import { RichText } from "./rich-text";
 import { ArrowClockwiseIcon } from "@phosphor-icons/react/dist/csr/ArrowClockwise";
@@ -111,7 +110,7 @@ function SymbolEditor({
     <>
       <input
         className="piece-symbol"
-        aria-label="Custom glyph"
+        aria-label="Symbol"
         placeholder="◆"
         value={pending ?? symbol}
         aria-invalid={pending !== undefined}
@@ -211,7 +210,7 @@ function PieceHint({
     <div
       ref={tip}
       popover="auto"
-      className="room-hint piece-hint"
+      className="tooltip with-heading piece-hint"
       role="tooltip"
       onToggle={(e) => {
         if (e.newState === "closed") dismiss();
@@ -523,7 +522,7 @@ export function SceneMap({
     if (!board || !save) return;
     const m = structuredClone(board);
     fn(m);
-    if (m.pieces.length > 150) return setError("Maximum 150 glyphs.");
+    if (m.pieces.length > 150) return setError("Maximum 150 objects.");
     if (
       m.pieces.some((v) => !fits(m, v)) ||
       m.starts.some((c) => !inside(m, [c.x, c.y]))
@@ -553,13 +552,13 @@ export function SceneMap({
   function place(id: string, [x, y]: Cell) {
     const v = byId.get(id);
     if (!v || (!editable && !act)) return;
-    if (!editable && !v.movable) return setError("This piece is fixed.");
+    if (!editable && !v.movable) return setError("This object is fixed.");
     const moved = translated(v, x, y);
     if (moved.some((item) => !fits(map, item)))
       return setError(
         moved.length > 1
           ? "Keep the entire group inside the grid."
-          : "That piece extends beyond the grid.",
+          : "That object extends beyond the grid.",
       );
     if (!editable && overlapsHero(pieces, { ...v, x, y }))
       return setError("That square is occupied. Choose an empty square.");
@@ -751,21 +750,21 @@ export function SceneMap({
   const rotations =
     canRotate && p ? (
       <>
-        <button
-          title="Rotate left (Shift+R)"
-          aria-label="Rotate left"
+        <IconButton
+          label="Rotate left"
+          info="Rotate left (Shift+R)"
           onClick={() => rotate(-1)}
         >
           <ArrowCounterClockwiseIcon />
-        </button>
+        </IconButton>
         <b>{p.rotation * 90}°</b>
-        <button
-          title="Rotate right (R)"
-          aria-label="Rotate right"
+        <IconButton
+          label="Rotate right"
+          info="Rotate right (R)"
           onClick={() => rotate(1)}
         >
           <ArrowClockwiseIcon />
-        </button>
+        </IconButton>
       </>
     ) : null;
   const erasing = editable && tool === "Erase";
@@ -865,7 +864,7 @@ export function SceneMap({
           {previewPiece && (
             <div className="dock map-drop" data-valid={dropAllowed}>
               {preview.length > 1
-                ? `${preview.length} items`
+                ? `${preview.length} objects`
                 : previewPiece.name}{" "}
               ·{" "}
               {dropAllowed
@@ -883,52 +882,32 @@ export function SceneMap({
               <div className="dock history">
                 {editable && (
                   <>
-                    <button
-                      title="Undo map edit"
-                      aria-label="Undo map edit"
-                      onClick={undo}
-                    >
+                    <IconButton label="Undo map edit" onClick={undo}>
                       <ArrowUUpLeftIcon />
-                    </button>
-                    <button
-                      title="Redo map edit"
-                      aria-label="Redo map edit"
-                      onClick={redo}
-                    >
+                    </IconButton>
+                    <IconButton label="Redo map edit" onClick={redo}>
                       <ArrowUUpRightIcon />
-                    </button>
+                    </IconButton>
                   </>
                 )}
-                <button
-                  title={full ? "Collapse" : "Expand"}
-                  aria-label={full ? "Collapse" : "Expand"}
+                <IconButton
+                  label={full ? "Collapse" : "Expand"}
                   onClick={() => setFull(!full)}
                 >
                   {full ? <ArrowsInIcon /> : <ArrowsOutIcon />}
-                </button>
+                </IconButton>
               </div>
               <div className="dock magnify">
-                <button
-                  aria-label="Zoom out"
-                  onClick={() => setZoom(Math.max(0.5, zoom / 1.25))}
-                >
-                  <MinusIcon />
-                </button>
-                <button
-                  title="Fit"
-                  onClick={() => {
+                <ZoomControl
+                  zoom={zoom}
+                  min={0.5}
+                  max={12}
+                  onZoom={setZoom}
+                  onFit={() => {
                     setZoom(1);
                     scroll.current?.scrollTo(0, 0);
                   }}
-                >
-                  {Math.round(zoom * 100)}%
-                </button>
-                <button
-                  aria-label="Zoom in"
-                  onClick={() => setZoom(Math.min(12, zoom * 1.25))}
-                >
-                  <PlusIcon />
-                </button>
+                />
               </div>
               <div className="dock brushes" role="group" aria-label="Map tools">
                 {toolButton("Select", CursorIcon)}
@@ -963,7 +942,7 @@ export function SceneMap({
                     ? "Pan · drag map"
                     : tool === "Select"
                       ? group
-                        ? `${selectedIds.length} items · drag to move`
+                        ? `${selectedIds.length} objects · drag to move`
                         : "Select · drag to move"
                       : tool === "Glyph"
                         ? `Place ${brushName} · Esc to stop`
@@ -1084,7 +1063,7 @@ export function SceneMap({
               aria-label={
                 mine
                   ? "Scene grid. Arrow keys move the cursor. Enter moves your hero to an empty square or selects an object."
-                  : "Scene grid. Arrow keys move the cursor. Enter selects or applies the tool. Shift+Enter toggles an item in editor Select mode. Hold Space and drag to pan. Control or Command and wheel zooms."
+                  : "Scene grid. Arrow keys move the cursor. Enter selects or applies the tool. Shift+Enter toggles an object in editor Select mode. Hold Space and drag to pan. Control or Command and wheel zooms."
               }
               tabIndex={0}
               shapeRendering="crispEdges"
@@ -1450,7 +1429,7 @@ export function SceneMap({
               {
                 {
                   Select:
-                    "Shift-click items or drag a box from an empty square to select several. Drag any selected item to move them together.",
+                    "Shift-click objects or drag a box from an empty square to select several. Drag any selected object to move them together.",
                   Brush: "Drag to paint a trail of tiles.",
                   Rectangle: "Drag from one corner to the opposite corner.",
                   Fill: "Replace connected tiles of the same kind.",
@@ -1481,7 +1460,7 @@ export function SceneMap({
             </div>
           )}
           {feedback}
-          {editable && <h2>Item details</h2>}
+          {editable && <h2>Object details</h2>}
           <div className="atlas-tools">
             {!player && (
               <output>
@@ -1500,11 +1479,11 @@ export function SceneMap({
               />
             ) : (
               <select
-                aria-label="Inspect piece"
+                aria-label="Inspect object"
                 value={p?.id ?? ""}
                 onChange={(e) => inspectPiece(e.target.value)}
               >
-                <option value="">Inspect a piece</option>
+                <option value="">Inspect an object</option>
                 {pieces.map((v) => (
                   <option key={v.id} value={v.id}>
                     {!player && !v.movable ? "🔒 " : ""}
@@ -1527,17 +1506,19 @@ export function SceneMap({
           )}
           {editable && !p && (
             <p className="map-hint">
-              Select an item on the map or place one to edit its details.
+              Select an object on the map or place one to edit its details.
             </p>
           )}
           {error && <p role="alert">{error}</p>}
           {group && p && (
             <div className="inspector">
-              <strong role="status">{selectedIds.length} items selected</strong>
+              <strong role="status">
+                {selectedIds.length} objects selected
+              </strong>
               <p className="map-hint">
                 {move
-                  ? `Choose the new top-left square for ${p.name} at ${address([p.x, p.y])}. The other items move with it.`
-                  : "Drag any selected item to move the group. Shift-click to add or remove items."}
+                  ? `Choose the new top-left square for ${p.name} at ${address([p.x, p.y])}. The other objects move with it.`
+                  : "Drag any selected object to move the group. Shift-click to add or remove objects."}
               </p>
               <button
                 aria-pressed={move}
@@ -1552,7 +1533,7 @@ export function SceneMap({
               </button>
               <button onClick={() => choose("Select")}>Clear selection</button>
               <button className="danger" onClick={deleteSelection}>
-                Delete {selectedIds.length} items
+                Delete {selectedIds.length} objects
               </button>
             </div>
           )}
@@ -1604,8 +1585,7 @@ export function SceneMap({
                         {p.movable ? <LockOpenIcon /> : <LockIcon />}
                       </IconButton>
                       <IconButton
-                        label="Duplicate glyph"
-                        info="Duplicate item"
+                        label="Duplicate object"
                         onClick={() => {
                           const id = "g" + crypto.randomUUID();
                           update((m) =>
@@ -1621,8 +1601,7 @@ export function SceneMap({
                         <CopyIcon />
                       </IconButton>
                       <IconButton
-                        label="Delete glyph"
-                        info="Delete item"
+                        label="Delete object"
                         onClick={deleteSelection}
                       >
                         <TrashIcon />

@@ -1,3 +1,4 @@
+import { PencilSimpleIcon } from "@phosphor-icons/react/dist/csr/PencilSimple";
 import { IconButton } from "./icon-button";
 import type { RoomView } from "../contracts/room";
 import { Sheet } from "./field-guide";
@@ -28,18 +29,7 @@ export function PlayerSidebar({
             disabled={offline}
             onClick={edit}
           >
-            <svg
-              aria-hidden="true"
-              width="21"
-              height="21"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.8"
-              strokeLinejoin="round"
-            >
-              <path d="m4 16 13-13 4 4-13 13-5 1zM14 6l4 4" />
-            </svg>
+            <PencilSimpleIcon aria-hidden="true" size={22} />
           </IconButton>
         )}
       </div>

@@ -1,4 +1,6 @@
 "use client";
+import { CloseButton } from "./dialog";
+import { Field, SelectField } from "./field";
 import { ModalLayout } from "./modal-layout";
 import { useEffect, useRef, useState } from "react";
 import { ancestry, appearance, type Profile } from "../contracts/game";
@@ -111,13 +113,10 @@ export function HeroWizard({
                     {titles[step]}
                   </h2>
                 </div>
-                <button
-                  type="button"
-                  aria-label="Close hero creator"
+                <CloseButton
+                  label="Close hero creator"
                   onClick={() => modal.current?.close()}
-                >
-                  ×
-                </button>
+                />
               </div>
             }
             actions={
@@ -143,37 +142,44 @@ export function HeroWizard({
             </ol>
             {step === 0 && (
               <>
-                <label>
-                  Hero name
-                  <input
-                    required
-                    maxLength={28}
-                    pattern="[\p{L}\p{N}][\p{L}\p{M}\p{N} ’'\-]*"
-                    title="Start with a letter or number. Spaces, apostrophes and hyphens are welcome."
-                    value={profile.name}
+                <Field
+                  label="Hero name"
+                  required
+                  maxLength={28}
+                  pattern="[\p{L}\p{N}][\p{L}\p{M}\p{N} ’'\-]*"
+                  title="Start with a letter or number. Spaces, apostrophes and hyphens are welcome."
+                  value={profile.name}
+                  onChange={(e) => change({ ...profile, name: e.target.value })}
+                />
+                <div className="grid grid-cols-2 gap-3 mt-3">
+                  <SelectField
+                    label="Ancestry"
+                    value={profile.ancestry}
                     onChange={(e) =>
-                      change({ ...profile, name: e.target.value })
+                      change({
+                        ...profile,
+                        ancestry: e.target.value as Profile["ancestry"],
+                      })
                     }
-                  />
-                </label>
-                <div className="grid grid-cols-2 gap-3">
-                  {(["ancestry", "appearance"] as const).map((key) => (
-                    <label key={key} className="capitalize">
-                      {key}
-                      <select
-                        value={profile[key]}
-                        onChange={(e) =>
-                          change({ ...profile, [key]: e.target.value })
-                        }
-                      >
-                        {(key === "ancestry" ? ancestry : appearance).map(
-                          (value) => (
-                            <option key={value}>{value}</option>
-                          ),
-                        )}
-                      </select>
-                    </label>
-                  ))}
+                  >
+                    {ancestry.map((value) => (
+                      <option key={value}>{value}</option>
+                    ))}
+                  </SelectField>
+                  <SelectField
+                    label="Appearance"
+                    value={profile.appearance}
+                    onChange={(e) =>
+                      change({
+                        ...profile,
+                        appearance: e.target.value as Profile["appearance"],
+                      })
+                    }
+                  >
+                    {appearance.map((value) => (
+                      <option key={value}>{value}</option>
+                    ))}
+                  </SelectField>
                 </div>
                 <p>
                   Ancestry and appearance are cosmetic. Choose Randomize for a

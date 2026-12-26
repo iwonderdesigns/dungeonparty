@@ -4,7 +4,7 @@ import { ActionGlyph } from "../action-glyph";
 import { blankAction } from "../../contracts/adventure";
 import type { Glyph } from "../../contracts/maps";
 import type { Interaction } from "../../contracts/action";
-import { Dropdown } from "./dropdown";
+import { Dropdown } from "../dropdown";
 
 type Kind = "inspect" | "collect";
 export function MapInteractions({

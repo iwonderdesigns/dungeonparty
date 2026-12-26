@@ -1,4 +1,5 @@
 "use client";
+import { BackpackIcon } from "@phosphor-icons/react/dist/csr/Backpack";
 import { AdventureImage, ArtworkSlot } from "./adventure-image";
 import {
   LiveAtlas,
@@ -236,18 +237,7 @@ export function Inventory({
       aria-live="polite"
     >
       <small className="eyebrow">
-        <svg
-          aria-hidden="true"
-          width="18"
-          height="18"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinejoin="round"
-        >
-          <path d="M9 6V3h6v3M4 20V10l4-4h8l4 4v10H4zM8 20v-7h8v7M10 16h4" />
-        </svg>
+        <BackpackIcon aria-hidden="true" size={20} />
         {heading}
       </small>
       {pack.length ? (
@@ -320,7 +310,7 @@ function Roster({ party }: Pick<View, "party">) {
       ) : (
         <p>
           {party
-            ? "Choose a hero in the guest view to open their sheet here."
+            ? "Choose a hero in the player view to open their sheet here."
             : "This short adventure has no individual character sheets."}
         </p>
       )}
@@ -425,7 +415,7 @@ export function FieldGuide({
           <div className="guide-block player-character">
             {children || (
               <small className="eyebrow">
-                {player ? "My Character" : "Game master"}
+                {player ? "My Character" : "GM"}
               </small>
             )}
             {!player && view.party?.sheets[view.party.lead] && (

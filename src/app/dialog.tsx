@@ -1,5 +1,6 @@
 "use client";
 import { useId, useRef, useState, type ReactNode } from "react";
+import { XIcon } from "@phosphor-icons/react/dist/csr/X";
 import { ModalLayout } from "./modal-layout";
 
 export function showDialog(dialog: HTMLDialogElement | null) {
@@ -31,6 +32,26 @@ export function escapeDialog(close: () => void) {
       close();
     }
   };
+}
+
+// Dismiss a read-only view. Forms use Cancel and Save, autosaving editors use Done.
+export function CloseButton({
+  label = "Close",
+  onClick,
+}: {
+  label?: string;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      className="close-button"
+      aria-label={label}
+      onClick={onClick}
+    >
+      <XIcon aria-hidden="true" size={20} />
+    </button>
+  );
 }
 
 // Ask before discarding work. Focus starts on the safe choice.

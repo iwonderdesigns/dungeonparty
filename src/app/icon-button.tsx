@@ -65,7 +65,7 @@ export function IconButton({
           onKeyDown?.(e);
         }}
         aria-label={label}
-        aria-describedby={id}
+        aria-describedby={hint || (info && info !== label) ? id : undefined}
         onPointerEnter={(e) => {
           if (e.pointerType === "mouse") show(e.currentTarget);
         }}
@@ -105,7 +105,7 @@ export function IconButton({
         ref={tip}
         id={id}
         role="tooltip"
-        className={hint ? "room-hint" : "map-action-tip"}
+        className={hint ? "tooltip with-heading" : "tooltip"}
       >
         {hint ? (
           <>

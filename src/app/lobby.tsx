@@ -1,4 +1,5 @@
 "use client";
+import { CopyIcon } from "@phosphor-icons/react/dist/csr/Copy";
 import { IconButton } from "./icon-button";
 import { useState } from "react";
 import { HeroWizard } from "./hero-wizard";
@@ -16,7 +17,7 @@ export function Invitation({ invite }: { invite: string }) {
     <aside
       role="complementary"
       className="campaign-invite"
-      aria-label="Campaign invitation"
+      aria-label="Room invitation"
     >
       <small className="eyebrow">Share with players</small>
       <div className="flex items-center justify-between gap-2">
@@ -40,22 +41,7 @@ export function Invitation({ invite }: { invite: string }) {
             }
           }}
         >
-          <svg
-            aria-hidden="true"
-            width="21"
-            height="21"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.8"
-            strokeLinejoin="round"
-          >
-            <rect x="8" y="8" width="13" height="13" rx="2" />
-            <path
-              d="M15 5V4a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h1"
-              strokeLinecap="round"
-            />
-          </svg>
+          <CopyIcon aria-hidden="true" size={22} />
         </IconButton>
       </div>
       <div className="text-sm text-(--muted)">
@@ -111,7 +97,7 @@ export function Lobby({
         {canStart &&
           (role === "dm"
             ? "Everyone is ready. You can start the adventure."
-            : "Everyone is ready. Waiting for the game master to start.")}
+            : "Everyone is ready. Waiting for the GM to start.")}
       </div>
       {role === "dm" && (
         <button
@@ -164,7 +150,7 @@ export function Lobby({
             <aside>
               <details>
                 <summary className="cursor-pointer">
-                  DM only · Prepare the opening scene
+                  GM only · Prepare the opening scene
                 </summary>
                 <RichText story>{lobby.prep.read}</RichText>
                 <RichText>{lobby.prep.note}</RichText>

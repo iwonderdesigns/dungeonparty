@@ -1,11 +1,11 @@
 "use client";
 import { useId, useLayoutEffect, useRef, useState } from "react";
-import { Dropdown } from "./dropdown";
+import { Dropdown } from "../dropdown";
 import { column, SpriteArt } from "../map-art";
 import { spriteLabel, type VisiblePiece } from "../../contracts/maps";
 
 function PieceLabel({ piece }: { piece?: VisiblePiece }) {
-  if (!piece) return <span>Inspect a piece</span>;
+  if (!piece) return <span>Inspect an object</span>;
   return (
     <>
       <svg aria-hidden="true" viewBox="0 0 8 8">
@@ -84,7 +84,7 @@ export function PiecePicker({
         ref={trigger}
         className="piece-choice"
         role="combobox"
-        aria-label="Inspect piece"
+        aria-label="Inspect object"
         aria-expanded={open}
         aria-controls={id}
         aria-activedescendant={open ? id + "-" + active : undefined}
@@ -142,7 +142,7 @@ export function PiecePicker({
         id={id}
         className="piece-list"
         role="listbox"
-        aria-label="Map items"
+        aria-label="Map objects"
         popover="manual"
         ref={menu}
         onMouseDown={(e) => e.preventDefault()}

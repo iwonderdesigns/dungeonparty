@@ -139,8 +139,8 @@ export default function Table({
             <small className="eyebrow">Local play · One player</small>
             <h1 tabIndex={-1}>Choose your adventure</h1>
             <p>
-              Propose a move as a guest, then switch to the game master to
-              decide what happens. Reloading leaves the rehearsal.
+              Propose a move as a player, then switch to the GM to decide what
+              happens. Reloading leaves the rehearsal.
             </p>
             {transport && (
               <p>
@@ -158,7 +158,7 @@ export default function Table({
                   {c.title}
                   <span className="block text-sm font-normal">
                     {c.party
-                      ? "Party campaign · choose 3–6 heroes"
+                      ? "Party adventure · choose 3–6 heroes"
                       : "Short example · one encounter"}
                   </span>
                 </span>{" "}
@@ -170,14 +170,13 @@ export default function Table({
           <>
             <div className="role-bar flex flex-wrap items-center justify-between gap-2">
               <small className="eyebrow">
-                {dm ? "Game master" : "Guest"} · Turn{" "}
-                {Number(view.observedSeq) + 1}
+                {dm ? "GM" : "Player"} · Turn {Number(view.observedSeq) + 1}
               </small>
               <button
                 data-switch
                 onClick={() => send({ switchTo: dm ? "guest" : "dm" })}
               >
-                {dm ? "Switch to guest" : "Switch to DM"}
+                {dm ? "Switch to player" : "Switch to GM"}
               </button>
             </div>
             <Scene
@@ -373,7 +372,7 @@ export function Scene({
                 <p>
                   {party.seat === undefined
                     ? "Choose three to six heroes. You control the party during rehearsal."
-                    : "Each guest chooses a hero. Waiting for the party."}
+                    : "Each player chooses a hero. Waiting for the party."}
                 </p>
               )}
               {!dm &&
@@ -453,8 +452,8 @@ export function Scene({
                     <p>
                       {party.seat === undefined
                         ? dm
-                          ? "Switch to guest to play this hero."
-                          : "Switch to DM to resolve this opponent."
+                          ? "Switch to player to play this hero."
+                          : "Switch to GM to resolve this opponent."
                         : "Waiting for the current turn."}
                     </p>
                   )}
@@ -505,8 +504,8 @@ export function Scene({
                   {party && (
                     <p>
                       {party.seat === undefined
-                        ? "Switch to DM to confirm this move."
-                        : "The game master is reviewing this move."}
+                        ? "Switch to GM to confirm this move."
+                        : "The GM is reviewing this move."}
                     </p>
                   )}
                 </MoveSummary>
@@ -560,7 +559,7 @@ export function Scene({
               !pending &&
               !view.actions.length &&
               view.exits.length > 0 && (
-                <p>Switch to DM to choose the next scene.</p>
+                <p>Switch to GM to choose the next scene.</p>
               )}
             {exits.length > 0 && (
               <small className="eyebrow" data-exit tabIndex={-1}>
@@ -568,7 +567,7 @@ export function Scene({
                   ? pending
                     ? "Leave and cancel proposal"
                     : "Next scene"
-                  : "DM can advance"}
+                  : "GM can advance"}
               </small>
             )}
             {exits.map((e) =>

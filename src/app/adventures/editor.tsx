@@ -34,7 +34,8 @@ import {
 import { AdventureImage, ImageSource } from "../adventure-image";
 import { MarkdownField } from "../markdown-field";
 import StoryMap from "./story-map";
-import { Dropdown } from "./dropdown";
+import { Segmented } from "../segmented";
+import { Dropdown } from "../dropdown";
 import { TabControl, TabPanel } from "../tab-control";
 import { useHintDismiss } from "../icon-button";
 import { SealCheckIcon } from "@phosphor-icons/react/dist/csr/SealCheck";
@@ -813,12 +814,12 @@ export default function Editor({
           ))}
         </Dropdown>
       </label>
-      <button aria-current={!dm} onClick={() => G(false)}>
-        Player
-      </button>
-      <button aria-current={dm} onClick={() => G(true)}>
-        GM
-      </button>
+      <Segmented
+        label="Preview as"
+        options={["Player", "GM"]}
+        value={dm ? "GM" : "Player"}
+        onChange={(role) => G(role === "GM")}
+      />
       <h2>{previewScene?.name || d.title}</h2>
       {previewScene?.image && (
         <AdventureImage
@@ -1114,7 +1115,6 @@ export default function Editor({
                         key={step}
                         className="scene-order"
                         aria-label={step < 0 ? "Earlier" : "Later"}
-                        title={step < 0 ? "Earlier" : "Later"}
                         disabled={!d.scenes[i + step]}
                         onClick={() => {
                           d.scenes.splice(i, 1);
@@ -1135,7 +1135,7 @@ export default function Editor({
                   </>
                 )}
                 <button className="primary" onClick={closeScene}>
-                  Close
+                  Done
                 </button>
               </>
             }
@@ -2106,7 +2106,7 @@ function SceneEntry({
       {feedback}
       {"ability" in current ? (
         <fieldset className="glyph-picker">
-          <legend>Action glyph · {current.glyph || "hand (default)"}</legend>
+          <legend>Action icon · {current.glyph || "hand (default)"}</legend>
           <div>
             {actionGlyph.options.map((glyph) => {
               const title =

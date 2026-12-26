@@ -39,7 +39,7 @@ test("keyboard-only rehearsal at narrow width with reduced motion", async ({
   await key("Tab");
   await key("Enter");
   await expect(
-    page.getByRole("button", { name: "Switch to DM" }),
+    page.getByRole("button", { name: "Switch to GM" }),
   ).toBeFocused();
   await key("Enter");
   await expect(

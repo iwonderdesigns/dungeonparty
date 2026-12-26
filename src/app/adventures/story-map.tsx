@@ -9,14 +9,13 @@ import {
   useStoryBackground,
   type BackgroundRequest,
 } from "./use-story-background";
+import { CloseButton } from "../dialog";
+import { ZoomControl } from "../zoom-control";
 import { useMapNavigation } from "../map-navigation";
 import { SelectionPlusIcon } from "@phosphor-icons/react/dist/csr/SelectionPlus";
 import { CloudFogIcon } from "@phosphor-icons/react/dist/csr/CloudFog";
-import { MagnifyingGlassMinusIcon } from "@phosphor-icons/react/dist/csr/MagnifyingGlassMinus";
-import { MagnifyingGlassPlusIcon } from "@phosphor-icons/react/dist/csr/MagnifyingGlassPlus";
 import { ArrowsOutIcon } from "@phosphor-icons/react/dist/csr/ArrowsOut";
 import { ArrowsInIcon } from "@phosphor-icons/react/dist/csr/ArrowsIn";
-import { CornersOutIcon } from "@phosphor-icons/react/dist/csr/CornersOut";
 import { ImageIcon } from "@phosphor-icons/react/dist/csr/Image";
 import { ArrowCounterClockwiseIcon } from "@phosphor-icons/react/dist/csr/ArrowCounterClockwise";
 import { SpinnerIcon } from "@phosphor-icons/react/dist/csr/Spinner";
@@ -324,24 +323,12 @@ export default function StoryMap({
           </IconButton>
         )}
         <span className="story-tool-set">
-          <IconButton
-            label="Zoom out"
-            disabled={zoom <= 0.05}
-            onClick={() => setZoom(zoom / 1.25, true)}
-          >
-            <MagnifyingGlassMinusIcon />
-          </IconButton>
-          <IconButton
-            label="Zoom in"
-            disabled={zoom >= 4}
-            onClick={() => setZoom(zoom * 1.25, true)}
-          >
-            <MagnifyingGlassPlusIcon />
-          </IconButton>
-          <IconButton
-            label="Fit map"
-            info="Fit the whole story map"
-            onClick={() => {
+          <ZoomControl
+            zoom={zoom}
+            min={0.05}
+            max={4}
+            onZoom={(next) => setZoom(next, true)}
+            onFit={() => {
               const panel = scroll.current!,
                 map = canvas.current!;
               setZoom(
@@ -353,9 +340,7 @@ export default function StoryMap({
               );
               panel.scrollTo(0, 0);
             }}
-          >
-            <CornersOutIcon />
-          </IconButton>
+          />
         </span>
         {!fog.active && (
           <span className="story-tool-set">
@@ -422,9 +407,7 @@ export default function StoryMap({
           heading={
             <div className="story-help-heading">
               <h2 id="story-help-title">Story Map help</h2>
-              <button type="button" onClick={() => help.current?.close()}>
-                Close
-              </button>
+              <CloseButton onClick={() => help.current?.close()} />
             </div>
           }
         >

@@ -1,21 +1,20 @@
-import { useId, type ComponentProps } from "react";
+import { useId, type ComponentProps, type ReactNode } from "react";
+import { Dropdown } from "./dropdown";
 
-export function Field({
+type Labels = { label: string; help?: string; error?: string };
+
+function Labeled({
+  id,
   label,
   help,
   error,
-  ...props
-}: ComponentProps<"input"> & { label: string; help?: string; error?: string }) {
-  const id = useId();
+  children,
+}: Labels & { id: string; children: ReactNode }) {
   return (
     <div className="form-field">
       <label>
         {label}
-        <input
-          {...props}
-          aria-invalid={error ? true : undefined}
-          aria-describedby={error || help ? id : props["aria-describedby"]}
-        />
+        {children}
       </label>
       {error ? (
         <span id={id} role="alert">
@@ -25,6 +24,42 @@ export function Field({
         help && <span id={id}>{help}</span>
       )}
     </div>
+  );
+}
+
+export function Field({
+  label,
+  help,
+  error,
+  ...props
+}: ComponentProps<"input"> & Labels) {
+  const id = useId();
+  return (
+    <Labeled id={id} label={label} help={help} error={error}>
+      <input
+        {...props}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error || help ? id : props["aria-describedby"]}
+      />
+    </Labeled>
+  );
+}
+
+export function SelectField({
+  label,
+  help,
+  error,
+  ...props
+}: ComponentProps<"select"> & Labels) {
+  const id = useId();
+  return (
+    <Labeled id={id} label={label} help={help} error={error}>
+      <Dropdown
+        {...props}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error || help ? id : props["aria-describedby"]}
+      />
+    </Labeled>
   );
 }
 

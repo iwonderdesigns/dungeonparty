@@ -1,6 +1,7 @@
 "use client";
+import { Field } from "../field";
 import { ModalLayout } from "../modal-layout";
-import { Dropdown } from "./dropdown";
+import { Dropdown } from "../dropdown";
 
 import { useId, useRef, useState } from "react";
 import { CaretDownIcon } from "@phosphor-icons/react/dist/csr/CaretDown";
@@ -48,28 +49,24 @@ export function MapSettings({
             resize(Number(data.get("cols")), Number(data.get("rows")));
           }}
         >
-          <label>
-            Columns
-            <input
-              type="number"
-              name="cols"
-              min={5}
-              max={60}
-              required
-              defaultValue={width}
-            />
-          </label>
-          <label>
-            Rows
-            <input
-              type="number"
-              name="rows"
-              min={5}
-              max={60}
-              required
-              defaultValue={height}
-            />
-          </label>
+          <Field
+            label="Columns"
+            type="number"
+            name="cols"
+            min={5}
+            max={60}
+            required
+            defaultValue={width}
+          />
+          <Field
+            label="Rows"
+            type="number"
+            name="rows"
+            min={5}
+            max={60}
+            required
+            defaultValue={height}
+          />
           <IconButton type="submit" label="Resize" info="Resize map">
             <ResizeIcon />
           </IconButton>

@@ -1,7 +1,7 @@
 "use client";
 import { AppHeader } from "../app-header";
 import { useConfirm } from "../dialog";
-import { CredentialFields } from "../field";
+import { CredentialFields, Field, SelectField } from "../field";
 import { browserSupabase } from "../../contracts/origin";
 import DirectoryTable from "./directory";
 import type { AdventureRow, CampaignRow, Paging } from "../../contracts/admin";
@@ -132,7 +132,6 @@ export default function Studio() {
   const has = (role: string) => catalog?.roles.includes(role);
   const expected = (slug: string) =>
     catalog?.releases.find((r) => r.slug === slug && r.current)?.id ?? null;
-  const input = "standard-input block w-full my-2";
   return (
     <main className={catalog ? "staff" : "mx-auto max-w-lg px-5 py-10"}>
       {confirmation}
@@ -165,7 +164,7 @@ export default function Studio() {
           ) : (
             <>
               <div className="toolbar">
-                <h1>Adventure workshop</h1>
+                <h1>Staff tools</h1>
                 <button onClick={() => run(async () => "Updated.")}>
                   Refresh
                 </button>
@@ -205,9 +204,9 @@ export default function Studio() {
                     epoch,
                   }) => {
                     ask({
-                      title: "Delete this campaign?",
+                      title: "Delete this room?",
                       text: `“${title}” (room ${roomId.slice(0, 8)}, ${phase})?\n\nThe GM and ${players} ${players === 1 ? "player" : "players"} will lose access. All progress, history, invitations and return codes for this room will be erased. The adventure and other rooms will stay intact.\n\nThis cannot be undone.`,
-                      confirm: "Delete campaign",
+                      confirm: "Delete room",
                       danger: true,
                       onConfirm: () => {
                         void run(async () => {
@@ -218,7 +217,7 @@ export default function Studio() {
                             observedSeq,
                             epoch,
                           });
-                          return "Campaign deleted.";
+                          return "Room deleted.";
                         });
                       },
                     });
@@ -270,17 +269,14 @@ export default function Studio() {
                     });
                   }}
                 >
-                  <small className="eyebrow">Campaign draft</small>
-                  <label>
-                    Adventure JSON
-                    <input
-                      className={input}
-                      type="file"
-                      name="file"
-                      accept=".json"
-                      required
-                    />
-                  </label>
+                  <small className="eyebrow">Adventure draft</small>
+                  <Field
+                    label="Adventure JSON"
+                    type="file"
+                    name="file"
+                    accept=".json"
+                    required
+                  />
                   <button>Validate and run practice bots</button>
                 </form>
               )}
@@ -305,27 +301,21 @@ export default function Studio() {
                   }}
                 >
                   <small className="eyebrow">Practice preset</small>
-                  <label>
-                    Preset version
-                    <input
-                      className={input}
-                      name="version"
-                      required
-                      placeholder="practice-v2"
-                    />
-                  </label>
-                  <label>
-                    Minimum guests
-                    <input
-                      className={input}
-                      name="minimum"
-                      type="number"
-                      min={1}
-                      max={6}
-                      defaultValue={1}
-                      required
-                    />
-                  </label>
+                  <Field
+                    label="Preset version"
+                    name="version"
+                    required
+                    placeholder="practice-v2"
+                  />
+                  <Field
+                    label="Minimum players"
+                    name="minimum"
+                    type="number"
+                    min={1}
+                    max={6}
+                    defaultValue={1}
+                    required
+                  />
                   <button>Save preset</button>
                 </form>
               )}
@@ -352,27 +342,27 @@ export default function Studio() {
                 >
                   <small className="eyebrow">Publish for new rooms</small>
                   {["campaign", "preset"].map((kind) => (
-                    <label key={kind}>
-                      Choose {kind}
-                      <select
-                        name={kind}
-                        required
-                        className={input}
-                        defaultValue=""
-                      >
-                        <option value="">Select a draft</option>
-                        {catalog.drafts
-                          .filter((d) => d.kind === kind)
-                          .map((d) => (
-                            <option key={d.id} value={d.id}>
-                              {d.title || d.minimum + " guests"} · {d.version} ·{" "}
-                              {d.id.slice(0, 8)}
-                            </option>
-                          ))}
-                      </select>
-                    </label>
+                    <SelectField
+                      key={kind}
+                      label={
+                        "Choose " + (kind === "campaign" ? "adventure" : kind)
+                      }
+                      name={kind}
+                      required
+                      defaultValue=""
+                    >
+                      <option value="">Select a draft</option>
+                      {catalog.drafts
+                        .filter((d) => d.kind === kind)
+                        .map((d) => (
+                          <option key={d.id} value={d.id}>
+                            {d.title || d.minimum + " players"} · {d.version} ·{" "}
+                            {d.id.slice(0, 8)}
+                          </option>
+                        ))}
+                    </SelectField>
                   ))}
-                  <button className="choice">Publish selection</button>
+                  <button className="primary">Publish selection</button>
                 </form>
               )}
               {catalog.roles.some((role) => role !== "operator") && (

@@ -19,11 +19,11 @@ function guidance(view: View) {
   if (pending)
     return dm
       ? ["Your decision · Review the proposal", "Review move", ".dm-ruling"]
-      : ["Waiting for the game master", "See proposal", "[data-pending]"];
+      : ["Waiting for the GM", "See proposal", "[data-pending]"];
   if (dm) {
     if (exits.length)
       return ["You can advance the scene", "See exits", "[data-exit]"];
-    return ["Waiting for a guest proposal."];
+    return ["Waiting for a player proposal."];
   }
   if (actions.length)
     return [
@@ -45,7 +45,7 @@ function guidance(view: View) {
       "See party",
       "[data-party]",
     ];
-  return ["Waiting for the game master to advance", "See exits", "[data-exit]"];
+  return ["Waiting for the GM to advance", "See exits", "[data-exit]"];
 }
 
 export function TurnGuide({ view }: { view: View }) {

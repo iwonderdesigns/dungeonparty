@@ -146,7 +146,7 @@ export async function staff(db: PostgresJsDatabase, user: string, c: Command) {
         if (existing)
           throw new PublishingError(
             409,
-            "Campaign changed. Refresh and review the room before deleting.",
+            "Room changed. Refresh and review it before deleting.",
           );
       }
       return { roomId: c.roomId };

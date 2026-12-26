@@ -74,7 +74,7 @@ export function DmGuide({
   const proposed = pending?.id;
   return (
     <aside tabIndex={-1} className="dm-guide" aria-label="Private scene guide">
-      <small className="eyebrow">DM only · Scene guide</small>
+      <small className="eyebrow">GM only · Scene guide</small>
       {pending && (
         <div tabIndex={-1} className="dm-ruling">
           <small className="eyebrow">Awaiting confirmation</small>

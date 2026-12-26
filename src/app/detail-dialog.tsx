@@ -1,5 +1,6 @@
 "use client";
 
+import { CloseButton } from "./dialog";
 import { ModalLayout } from "./modal-layout";
 import {
   useId,
@@ -53,9 +54,7 @@ export function DetailDialog({
               {subtitle && <small className="eyebrow">{subtitle}</small>}
               <h2 id={heading}>{dialog.title}</h2>
             </div>
-            <button type="button" onClick={() => ref.current?.close()}>
-              Close
-            </button>
+            <CloseButton onClick={() => ref.current?.close()} />
           </div>
         }
       >

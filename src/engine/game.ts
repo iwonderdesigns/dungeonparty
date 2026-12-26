@@ -203,7 +203,7 @@ export function resolve(
   if (c.type === "reset" || c.type === "propose") return next;
   const scene = current(pkg, state);
   const p = next.party;
-  let actor = role === "dm" ? "DM" : "Guest",
+  let actor = role === "dm" ? "GM" : "Player",
     action = "",
     result = "";
   switch (c.type) {
@@ -274,7 +274,7 @@ export function resolve(
         );
       result =
         parts.filter(Boolean).join(" · ") ||
-        (context.mapPreview ? "" : "Confirmed by the DM.");
+        (context.mapPreview ? "" : "Confirmed by the GM.");
       break;
     }
     case "battle": {
@@ -588,7 +588,9 @@ function pieces(pkg: Campaign, state: State, m: Board, size = 1) {
         ? [
             {
               ...glyphAt("Hero", m.starts[i].x, m.starts[i].y, "hero" + i),
-              name: state.party ? actorName(pkg, state, i) : "Guest " + (i + 1),
+              name: state.party
+                ? actorName(pkg, state, i)
+                : "Player " + (i + 1),
             },
           ]
         : [],
@@ -881,7 +883,7 @@ export function project(
         turn:
           turn < p.heroes.length
             ? (p.heroes[turn]?.profile?.name ?? "Hero " + (turn + 1))
-            : b.enemies[turn - p.heroes.length].name + " (DM)",
+            : b.enemies[turn - p.heroes.length].name + " (GM)",
         pulse: b.skirmish
           ? b.objective
           : c.locked

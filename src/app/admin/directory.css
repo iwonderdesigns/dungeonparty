@@ -18,12 +18,12 @@
 }
 .staff .toolbar h1 {
   margin-right: auto;
-  font-size: clamp(26px, 3vw, 38px);
+  font-size: var(--text-title);
 }
 .staff button {
   margin: 0;
   padding: 8px 14px;
-  font-size: 15px;
+  font-size: var(--text-md);
 }
 .staff button:disabled {
   opacity: 0.45;
@@ -31,33 +31,18 @@
 }
 .directory {
   margin-top: 12px;
-  font-size: 15px;
+  font-size: var(--text-md);
   font-variant-numeric: tabular-nums;
-}
-.directory nav:first-child {
-  border-bottom: 1px solid var(--panel-edge);
-  gap: 4px;
-}
-.directory button[aria-pressed] {
-  border: 0;
-  border-radius: 0;
-  border-bottom: 3px solid transparent;
-  padding: 12px;
-}
-.directory button[aria-pressed="true"] {
-  color: var(--gold);
-  border-color: currentColor;
-  background: var(--raised);
 }
 .directory-heading {
   justify-content: space-between;
   margin: 20px 0 14px;
 }
 .directory h2 {
-  font: bold 24px Georgia;
+  font: bold var(--text-xl) Georgia;
 }
 .directory h2 span {
-  font: 600 15px monospace;
+  font: 600 var(--text-md) monospace;
   color: var(--mint);
   vertical-align: middle;
   margin-left: 6px;
@@ -67,7 +52,7 @@
   border: 1px solid var(--field-border);
   background: var(--field);
   color: var(--ink);
-  font: 1.0625rem/1.5 system-ui;
+  font: var(--text-body)/1.5 system-ui;
   min-height: 44px;
   padding: 8px;
 }
@@ -94,7 +79,7 @@
   top: 0;
   background: var(--raised);
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--text-xs);
   white-space: nowrap;
 }
 .directory tbody tr + tr {
@@ -149,12 +134,23 @@
   .directory label {
     gap: 5px;
   }
-  .directory button,
-  .directory button[aria-pressed] {
+  .directory button {
     padding: 8px;
-    font-size: 14px;
+    font-size: var(--text-sm);
   }
   .directory input {
     width: 3.5em;
   }
+}
+.staff section > fieldset > form {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+  max-width: 640px;
+}
+.staff form > .form-field {
+  width: 100%;
+}
+.staff form > button {
+  min-height: var(--control);
 }

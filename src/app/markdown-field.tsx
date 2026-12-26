@@ -1,4 +1,5 @@
 "use client";
+import { IconButton } from "./icon-button";
 import { fromMarkdown } from "mdast-util-from-markdown";
 import { memo, useId, useRef, type ReactNode } from "react";
 import {
@@ -140,35 +141,31 @@ export function MarkdownField({
       </label>
       <div className="md-tools">
         {actions.map(([name, Icon, marker, placeholder]) => (
-          <button
+          <IconButton
             key={name}
-            type="button"
-            aria-label={name}
-            title={name}
+            label={name}
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => format(marker, placeholder)}
           >
             <Icon size={18} />
-          </button>
+          </IconButton>
         ))}
-        <button
-          type="button"
+        <IconButton
           className="md-expand"
-          aria-label={"Expand " + label}
-          title="Expand editor"
+          label={"Expand " + label}
+          info="Expand editor"
           onClick={() => expand(true)}
         >
           <ArrowsOutIcon size={18} />
-        </button>
-        <button
-          type="button"
+        </IconButton>
+        <IconButton
           className="md-collapse"
-          aria-label="Return to form"
-          title="Return to form (Esc)"
+          label="Return to form"
+          info="Return to form (Esc)"
           onClick={() => expand(false)}
         >
           <ArrowsInIcon size={18} />
-        </button>
+        </IconButton>
       </div>
       <div className="md-source">
         <div aria-hidden="true" ref={mirror}>

@@ -55,21 +55,21 @@ Working list for UI cleanup. Tick items as they land and note anything decided d
 | --- | --- | --- | --- | --- |
 | [x] | 28 | Colors | 129 hex values in CSS, 103 not in `DESIGN.md`, three near-identical golds | Named tokens, merge near-matches |
 | [x] | 29 | Corners | Square inputs beside 7px selects, square and 14px dialogs | One radius for controls, one for containers |
-| [ ] | 30 | Type | 21 font sizes, 37 font shorthands | Scale of 6–7 sizes |
+| [x] | 30 | Type | 21 font sizes, 37 font shorthands | Scale of 6–7 sizes |
 | [x] | 31 | Dialogs | Eight styled shells, four backdrop shades | One `Dialog` with size options |
-| [ ] | 32 | Dismissal | ×, Close, Done, gold and outlined | × for read-only, Done for autosave, Cancel/Save for forms |
+| [x] | 32 | Dismissal | ×, Close, Done, gold and outlined | × for read-only, Done for autosave, Cancel/Save for forms |
 | [x] | 33 | Confirmations | Eight browser popups, one custom dialog | One `ConfirmDialog` |
 | [x] | 34 | Main button | `.gold`, `.primary`, `.choice` and a wizard-only rule | One `Button` with variants, `.choice` for gameplay |
 | [x] | 35 | Delete button | Four reds, plus unstyled Remove route and Delete region | One danger variant |
-| [ ] | 36 | Control height | 28–48px, often mixed in a row | 44px for forms, one compact toolbar size |
-| [ ] | 37 | Tabs and toggles | `TabControl`, staff's own tabs, gold Player/GM buttons | Reuse `TabControl`, add a segmented control |
-| [ ] | 38 | Tooltips | Two custom styles plus browser `title` | One tooltip |
-| [ ] | 39 | Fields | `Field` in some places, raw inputs elsewhere | Extend `Field` to selects and numbers |
-| [ ] | 40 | Icons | Phosphor plus hand-drawn copies | Phosphor for interface icons |
-| [ ] | 41 | Zoom | Three sets of controls with different limits | One zoom control |
+| [x] | 36 | Control height | 28–48px, often mixed in a row | 44px for forms, one compact toolbar size |
+| [x] | 37 | Tabs and toggles | `TabControl`, staff's own tabs, gold Player/GM buttons | Reuse `TabControl`, add a segmented control |
+| [x] | 38 | Tooltips | Two custom styles plus browser `title` | One tooltip |
+| [x] | 39 | Fields | `Field` in some places, raw inputs elsewhere | Extend `Field` to selects and numbers |
+| [x] | 40 | Icons | Phosphor plus hand-drawn copies | Phosphor for interface icons |
+| [x] | 41 | Zoom | Three sets of controls with different limits | One zoom control |
 | [x] | 42 | Page header | Four versions, brand links only in the Workshop, none on consent | One `AppHeader` |
 
-- [ ] 43. **Wording drifts.** Proposed terms, not yet approved by the owner:
+- [x] 43. **Wording drifts.** Terms approved by the owner on 26 December 2026:
   - GM, not DM or Game master
   - Player, not guest
   - Adventure for the content and room for a live session, not campaign for both
@@ -79,16 +79,16 @@ Working list for UI cleanup. Tick items as they land and note anything decided d
 ## Accessibility and polish
 
 - [ ] 44. **Long dialogs show stray white bars** when opened by a deep link, because the focus outline on the scrolling body is clipped. Focus the heading or first field.
-- [ ] 45. **Icon buttons repeat themselves to screen readers.** "Undo" is both name and description. Skip a matching description.
+- [x] 45. **Icon buttons repeat themselves to screen readers.** "Undo" is both name and description. Skip a matching description.
 - [ ] 46. **Every page has the browser title "Dungeon Party".** Add specific titles.
 - [x] 47. **Disabled buttons use a "wait" cursor** (`style.css:87`). Use `not-allowed`.
-- [ ] 48. **Markdown buttons are 30px and map tools about 30–38px.** Enlarge them on touch screens.
+- [x] 48. **Markdown buttons are 30px and map tools about 30–38px.** Enlarge them on touch screens.
 - [ ] 49. Smaller fixes:
   - [ ] "1 scenes"
   - [ ] "Actions" and "Routes" headings break mid-word at 320px in the scene editor
   - [ ] three date formats
   - [ ] class cards touching the wizard steps
-  - [ ] full-width Publish selection button
+  - [x] full-width Publish selection button
   - [ ] staff forms stacked on one long page
 
 ## Progress log
@@ -120,3 +120,14 @@ Working list for UI cleanup. Tick items as they land and note anything decided d
 - `AppHeader` is on every page. The brand is plain text on the home page, where players may be in a room.
 - Dismissing the image file picker no longer closes the custom object form.
 - Remaining in this group: 30, 32, 36–41.
+
+**26 December 2026 · Foundation part 2 and wording, items 30, 32, 36–41, 43, 45 and 48**
+
+- Seven text sizes replace 21, set in rem so they follow the browser's font size.
+- Read-only dialogs close with ×, autosaving editors with Done, forms with Cancel and Save.
+- `SelectField` and `Field` cover the hero wizard, map size, fog regions and staff forms. Compact inspector inputs and checkbox rows keep raw inputs. The staff table's page controls and the play map's object menu keep native menus.
+- Staff pages use `TabControl`. The Player and GM preview uses the new `Segmented` control.
+- `IconButton` has the only tooltip style for controls. `title` remains where it shows the full text of a shortened name, on map handles and the map settings menu, and as form validation text.
+- `ZoomControl` is on all three maps with one step size. Limits still differ because the maps differ in size.
+- Interface icons are Phosphor. Text arrows and check marks inside labels stay as text.
+- Wording covers the interface, action trail and server messages. Database, API and code names are unchanged. Story text inside published adventures still says "DM", because room content is pinned. New versions of those adventures should change it. Actions recorded before this change keep "DM" and "Guest". The agent tool descriptions in `src/mcp` still say "piece", matching their field names.

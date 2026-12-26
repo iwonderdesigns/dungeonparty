@@ -126,8 +126,8 @@ for (const pkg of [tower, train])
       expect((await post(await created)).status()).toBe(200);
       async function enter(page: Page, code: string) {
         await page.getByRole("tab", { name: "Join" }).click();
-        await page.getByLabel("Campaign code").fill(code);
-        await click(page, "Join campaign");
+        await page.getByLabel("Room code").fill(code);
+        await click(page, "Join room");
         await page.getByText("Save private return code").click();
         const saved = await page.getByTestId("secret").innerText();
         await click(page, "I saved");
@@ -139,14 +139,14 @@ for (const pkg of [tower, train])
         timeout: 12000,
       });
       await expect(
-        a.getByText(/Local multiplayer|Guest · \d+ guests? ·/i),
+        a.getByText(/Local multiplayer|Player · \d+ players? ·/i),
       ).toHaveCount(0);
       if (process.env.REQUIRE_REALTIME === "1")
         await expect(
           dm.getByRole("button", { name: "Refresh room" }),
         ).toHaveAttribute("data-connection", "Live", { timeout: 10000 });
       await click(dm, "Start adventure");
-      await expect(dm.getByText(/DM only/)).toBeVisible();
+      await expect(dm.getByText(/GM only/)).toBeVisible();
       const snapshot = a.waitForResponse("**/view");
       await click(a, "Refresh room");
       const response = await snapshot;
@@ -389,7 +389,7 @@ test("workshop publishes once, restores and revokes staff access", async ({
     await click(editor, "Validate and run");
     await expect(status).toContainText("Draft saved");
     await editor.getByLabel("Preset version").fill("workshop-2");
-    await editor.getByLabel("Minimum guests").fill("3");
+    await editor.getByLabel("Minimum players").fill("3");
     await click(editor, "Save preset");
     await expect(status).toHaveText("Preset saved.");
     for (const kind of ["campaign", "preset"])
@@ -444,11 +444,11 @@ test("workshop publishes once, restores and revokes staff access", async ({
       const reference = await disposable.evaluate(() =>
         localStorage.getItem("dungeon.lastRoom")!.slice(0, 8),
       );
-      await click(editor, "Running campaigns");
+      await editor.getByRole("tab", { name: "Rooms" }).click();
       const campaign = editor.getByRole("row").filter({ hasText: reference });
       await expect(campaign).toContainText("Open lobby");
       const deleteRoom = campaign.getByRole("button", {
-        name: /Delete campaign/,
+        name: /Delete room/,
       });
       await deleteRoom.click();
       await editor
@@ -459,9 +459,9 @@ test("workshop publishes once, restores and revokes staff access", async ({
       await deleteRoom.click();
       await editor
         .getByRole("alertdialog")
-        .getByRole("button", { name: "Delete campaign" })
+        .getByRole("button", { name: "Delete room" })
         .click();
-      await expect(status).toHaveText("Campaign deleted.");
+      await expect(status).toHaveText("Room deleted.");
       await expect(campaign).toHaveCount(0);
       await expect(disposable.getByText(/Access unavailable/)).toBeVisible({
         timeout: 35000,
@@ -469,7 +469,7 @@ test("workshop publishes once, restores and revokes staff access", async ({
     } finally {
       await disposable.close();
     }
-    await click(editor, "Adventures");
+    await editor.getByRole("tab", { name: "Adventures" }).click();
     await expect(entry).toBeVisible();
     const remove = entry.getByRole("button", { name: /Delete/ });
     await remove.click();
@@ -719,7 +719,7 @@ test("workshop publishes once, restores and revokes staff access", async ({
     await click(editor, "Undo map edit");
     await expect(linkedItem).toHaveValue("");
     await secondDoor.click({ modifiers: ["Shift"] });
-    const countLabel = editor.getByText("2 items selected", { exact: true });
+    const countLabel = editor.getByText("2 objects selected", { exact: true });
     await expect(countLabel).toBeVisible();
     const firstX = Number(await firstDoor.getAttribute("x"));
     const secondX = Number(await secondDoor.getAttribute("x"));
@@ -775,7 +775,7 @@ test("workshop publishes once, restores and revokes staff access", async ({
     await click(editor, "Undo map edit");
     await expect(objects).toHaveCount(originalCount);
     await sceneEditor
-      .getByRole("button", { name: "Close", exact: true })
+      .getByRole("button", { name: "Done", exact: true })
       .click();
     const heading = inspector.getByRole("heading", { level: 2 }).first();
     await expect(heading).toHaveText("Cliff path");
@@ -796,7 +796,7 @@ test("workshop publishes once, restores and revokes staff access", async ({
       "Light the beacon",
     );
     await expect(
-      routeDialog.getByRole("group", { name: /Action glyph/ }),
+      routeDialog.getByRole("group", { name: /Action icon/ }),
     ).toHaveCount(0);
     await routeDialog
       .getByLabel("Destination")
@@ -809,7 +809,7 @@ test("workshop publishes once, restores and revokes staff access", async ({
     await editor.keyboard.press("Escape");
     await expect(routeCard).toBeFocused();
     await sceneEditor
-      .getByRole("button", { name: "Close", exact: true })
+      .getByRole("button", { name: "Done", exact: true })
       .click();
     await click(editor, "Undo");
     await click(editor, "Undo");
@@ -892,7 +892,7 @@ test("workshop publishes once, restores and revokes staff access", async ({
     await expect(actionEditor).toBeHidden();
     await expect(actionCard).toContainText("Tower unlocked");
     await sceneEditor
-      .getByRole("button", { name: "Close", exact: true })
+      .getByRole("button", { name: "Done", exact: true })
       .click();
     await editor.getByRole("tab", { name: "Items & Facts" }).click();
     await expect(
@@ -950,7 +950,7 @@ test("workshop publishes once, restores and revokes staff access", async ({
       hero.getByRole("button", { name: "Remove image" }),
     ).toBeVisible();
     await sceneEditor
-      .getByRole("button", { name: "Close", exact: true })
+      .getByRole("button", { name: "Done", exact: true })
       .click();
     await expect(inspector.locator(".scene-art")).toBeVisible();
     await click(editor, "Undo");
@@ -1107,9 +1107,9 @@ test("workshop publishes once, restores and revokes staff access", async ({
       await explorer.goto("/");
       await explorer.getByRole("tab", { name: "Join" }).click();
       await explorer
-        .getByLabel("Campaign code")
+        .getByLabel("Room code")
         .fill(await editor.getByTestId("invite").innerText());
-      await click(explorer, "Join campaign");
+      await click(explorer, "Join room");
       await click(explorer, "Randomize");
       await click(explorer, "Ready up");
       await click(editor, "Start adventure");
@@ -1174,8 +1174,8 @@ test("party members recover a pending crossing job after restart", async ({
     const invite = await dm.getByTestId("invite").innerText();
     for (const guest of guests) {
       await guest.getByRole("tab", { name: "Join" }).click();
-      await guest.getByLabel("Campaign code").fill(invite);
-      await click(guest, "Join campaign");
+      await guest.getByLabel("Room code").fill(invite);
+      await click(guest, "Join room");
       await expect(guest.getByLabel("Hero name")).toBeVisible();
     }
     await expect(
@@ -1771,9 +1771,12 @@ test("Workshop guards creation and flushes edits before leaving", async ({
     await grid.press("Escape");
     await browse.click();
     const custom = library.getByRole("button", { name: "Custom", exact: true });
-    await expect(library.getByRole("button").first()).toHaveAccessibleName(
-      "Custom",
-    );
+    await expect(
+      library
+        .getByRole("group", { name: "Map objects" })
+        .getByRole("button")
+        .first(),
+    ).toHaveAccessibleName("Custom");
     await custom.click();
     const form = page.getByRole("dialog", { name: "New custom object" });
     await expect(form).toBeVisible();
@@ -1801,7 +1804,7 @@ test("Workshop guards creation and flushes edits before leaving", async ({
     await form
       .getByLabel("Custom object image")
       .setInputFiles({ name: "star.png", mimeType: "image/png", buffer: png });
-    await form.getByLabel("Custom glyph").fill("★");
+    await form.getByLabel("Symbol").fill("★");
     await expect(
       form.getByRole("button", { name: "Remove image" }),
     ).toBeVisible();
@@ -1819,7 +1822,7 @@ test("Workshop guards creation and flushes edits before leaving", async ({
     await expect(grid.locator('image[href^="blob:"]')).toHaveCount(1);
     await expect(grid.locator("text").filter({ hasText: "★" })).toHaveCount(0);
     const inspector = scene.locator(".piece-panel .inspector");
-    const glyph = inspector.getByLabel("Custom glyph");
+    const glyph = inspector.getByLabel("Symbol");
     const objectName = inspector.getByLabel("Name", { exact: true });
     await expect(glyph).toHaveValue("★");
     await expect(objectName).toHaveValue("Star");
@@ -1868,7 +1871,7 @@ test("Workshop guards creation and flushes edits before leaving", async ({
     await editObject.getByRole("button", { name: "Remove image" }).click();
     await expect(editObject.locator(".piece-art-preview text")).toHaveText("★");
     await editObject.getByLabel("Object name").fill("Sun");
-    await editObject.getByLabel("Custom glyph").fill("☀");
+    await editObject.getByLabel("Symbol").fill("☀");
     await editObject.getByRole("button", { name: "Save changes" }).click();
     await expect(
       library.getByRole("button", { name: "Sun", exact: true }),
@@ -1918,7 +1921,10 @@ test("Workshop guards creation and flushes edits before leaving", async ({
     await editObject
       .getByRole("button", { name: "Delete", exact: true })
       .click();
-    await click(page, "Delete object");
+    await page
+      .getByRole("alertdialog")
+      .getByRole("button", { name: "Delete object" })
+      .click();
     await expect(custom).toBeFocused();
     await expect(
       library.getByRole("button", { name: "Sun", exact: true }),
@@ -1956,12 +1962,12 @@ test("Workshop guards creation and flushes edits before leaving", async ({
     await browse.scrollIntoViewIfNeeded();
     await expect(browse).toBeInViewport({ ratio: 1 });
     await page.setViewportSize({ width: 1280, height: 800 });
-    await scene.getByRole("button", { name: "Close", exact: true }).click();
+    await scene.getByRole("button", { name: "Done", exact: true }).click();
     await click(page, "Rehearse");
     await expect(page.getByText(/Draft rehearsal skips/)).toBeVisible();
     await page.getByRole("button", { name: /Saved before leaving/ }).click();
     await expect(
-      page.getByRole("button", { name: "Switch to DM" }),
+      page.getByRole("button", { name: "Switch to GM" }),
     ).toBeVisible();
     const thumbnail = page.locator(".journey-preview svg");
     await expect(thumbnail.locator("title")).toHaveCount(1);
@@ -1979,7 +1985,7 @@ test("Workshop guards creation and flushes edits before leaving", async ({
       (await thumbnail.getAttribute("viewBox"))!,
     );
     await page.keyboard.press("Escape");
-    await click(page, "Switch to DM");
+    await click(page, "Switch to GM");
     await expect(mapImage).toHaveAttribute("href", /^blob:/);
     await expect(mapImage).not.toHaveAttribute("href", guestImage!);
     await expect(thumbnail.locator("title")).toHaveCount(draft!.scenes.length);
@@ -2011,7 +2017,7 @@ test("Workshop guards creation and flushes edits before leaving", async ({
     await page.setViewportSize({ width: 320, height: 640 });
     await page.addStyleTag({ content: "html {font-size:200%}" });
     await checkSpacing();
-    await click(page, "Switch to guest");
+    await click(page, "Switch to player");
     await expect(thumbnail.locator("title")).toHaveCount(1);
     await click(page, "Journey");
     await expect(expanded).toBeVisible();

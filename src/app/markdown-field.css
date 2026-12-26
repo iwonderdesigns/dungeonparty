@@ -45,8 +45,8 @@ dialog.markdown-field .md-tools button {
   place-items: center;
   margin: 0;
   padding: 0;
-  width: 30px;
-  height: 30px;
+  width: var(--control-compact);
+  height: var(--control-compact);
   background: transparent;
   color: var(--label);
   border: 0;
@@ -57,7 +57,6 @@ dialog.markdown-field .md-tools button:focus-visible {
   color: var(--field);
   background: var(--mint);
 }
-dialog.markdown-field .md-tools button:last-child,
 dialog.markdown-field .md-tools button.md-expand {
   margin-left: auto;
   color: var(--gold);
@@ -86,7 +85,7 @@ dialog.markdown-field[open] .md-source > :is(div, textarea) {
   background: transparent;
   color: var(--ink);
   font:
-    16px/1.55 ui-monospace,
+    var(--text-body)/1.55 ui-monospace,
     monospace;
   white-space: pre-wrap;
   overflow-wrap: anywhere;

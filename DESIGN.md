@@ -33,19 +33,34 @@ Use the CSS variables defined at the top of [shared styles](src/app/style.css) a
 
 | Family | Use | Reference |
 | --- | --- | --- |
-| Georgia, serif | Brand, page and dialog titles, section headings, location names | Bold. Page title `clamp(30px, 5vw, 43px)/1.1`, section titles 22–26px |
-| Georgia, serif | Story prose and read-aloud GM cues | Regular. Story 24px/1.4, cue 1.2rem/1.45 |
-| system-ui, sans-serif | Instructions, controls, values, card summaries, status and errors | Body 17px/1.55, fields 17px/1.5, compact copy 14–15px. Use weight 600–700 for actions and item names |
-| Monospace | Short category labels, codes and Markdown source | Eyebrows 13px bold uppercase with 0.11em tracking. Preserve case and normal spacing in codes and source |
+| Georgia, serif | Brand, page and dialog titles, section headings, location names | Bold. Page title `--text-title`, section titles `--text-xl` or `--text-lg` |
+| Georgia, serif | Story prose and read-aloud GM cues | Regular. Story `--text-xl`/1.4, cue `--text-lg`/1.45 |
+| system-ui, sans-serif | Instructions, controls, values, card summaries, status and errors | Body and fields `--text-body`, buttons `--text-md`, helper copy `--text-sm`. Use weight 600–700 for actions and item names |
+| Monospace | Short category labels, codes and Markdown source | Eyebrows `--text-xs` bold uppercase with 0.11em tracking. Preserve case and normal spacing in codes and source |
+
+Sizes come from seven tokens in [shared styles](src/app/style.css): `--text-xs` 13px, `--text-sm` 14px, `--text-md` 15px, `--text-body` 17px, `--text-lg` 20px, `--text-xl` 24px and `--text-title` 30–43px. Do not add another size. Map tools may drop to 12px in the narrowest maps.
 
 Choose by purpose. A scene title and its narration use Georgia. The same scene’s **Edit scene** button, form label, editable text and save status use system UI. Reserve uppercase for short markers. Helper text stays in sentence case even when rendered with `small`.
+
+## Words
+
+| Say | For | Not |
+| --- | --- | --- |
+| GM | The person running the game | DM, game master |
+| Player | Everyone else at the table | Guest |
+| Adventure | The content someone writes and hosts | Campaign |
+| Room | One live session of an adventure | Campaign, game |
+| Object | Anything placed on a scene map | Piece, glyph, map item |
+| Item, fact | Things the party can hold or know | Object |
+
+These rules cover what people read. Code, database tables and API fields keep their existing names.
 
 ## Layout and forms
 
 - Keep the current decision in the main column. Put supporting information in a rail when space permits. On narrow or short screens, return sticky content to the reading flow before it obscures a control.
 - Align headings, labels, controls and help to shared left edges. Use 6px from label to field, 8–12px between related controls, 14–16px inside cards and 20–24px between groups as starting points. Let the parent own the gap. Reset inherited margins inside grids and toolbars.
 - Put visible labels above fields. Group related choices with a legend. Give text fields the flexible column using `minmax(0, 1fr)`. Keep compact controls only as wide as their content needs.
-- **Align the controls themselves.** Single-line inputs, selects, previews and adjacent buttons should share a 44px height at normal text size. Align their bottom edges and allow growth for zoom or wrapping. Top-align multiline editors. Place help and errors in a separate row so one message cannot push its field out of line.
+- **Align the controls themselves.** Single-line inputs, selects, previews and adjacent buttons should share a 44px height (`--control`) at normal text size. Map and text toolbars use `--control-compact` (36px) and grow to 44px on touch screens. Align their bottom edges and allow growth for zoom or wrapping. Top-align multiline editors. Place help and errors in a separate row so one message cannot push its field out of line.
 - Stack fields in reading order as soon as labels or actions crowd each other. Size to the available panel or dialog width. For the existing [.custom-object form](src/app/adventures/workshop.css), the name and submit action span the row at 620px and the grid becomes one column at 310px.
 - Associate instructions and errors with the field. Show the correction in words, set `aria-invalid` and keep the entered value. Test both empty and populated rows.
 
@@ -87,18 +102,20 @@ Use a named native `<dialog>` opened with `showModal()`. Put [ModalLayout](src/a
 
 Pass footer controls through `actions`. Use the shared flex layout with `min-height: 0` and body overflow. Bound the dialog to the available viewport, following the entry editor’s 94vw and 90dvh limits. Avoid viewport-fixed buttons or overlays that cover the last field.
 
-A read-only detail can use **Close** in the heading and omit the footer. An autosaving editor should communicate save status and offer **Done** or **Close**. Reserve **Save** and **Cancel** for changes that can actually be committed or discarded.
+A read-only detail uses [CloseButton](src/app/dialog.tsx), an × in the heading, and omits the footer. An autosaving editor should communicate save status and offer **Done**. Reserve **Save** and **Cancel** for changes that can actually be committed or discarded.
 
 Move focus inside on open. Escape dismisses the topmost dialog and closing returns focus to its trigger. Preserve the parent’s scroll position, selection and map zoom. Keep focused fields reachable when the keyboard opens.
 
 ## Shared UI
 
-- Use [Field and CredentialFields](src/app/field.tsx) for labeled inputs and account forms. Keep each sign-in flow responsible for its own session. Use `.eyebrow` for short uppercase markers.
+- Use [Field, SelectField and CredentialFields](src/app/field.tsx) for labeled inputs, menus and account forms. Keep each sign-in flow responsible for its own session. Use `.eyebrow` for short uppercase markers.
 - Use [PendingButton and usePendingAction](src/app/pending-button.tsx) for async actions. Pass a function so the guard runs before work starts.
 - Use [AppHeader](src/app/app-header.tsx) at the top of every page.
 - Use [useConfirm or ConfirmDialog](src/app/dialog.tsx), never the browser's `confirm()`, before discarding work that Undo cannot restore. It starts focus on the safe choice. When Undo can restore a removal, act at once and announce it.
 - Compose [EntryCard and EntryDialog](src/app/adventures/entry.tsx) for Workshop actions, routes and object interactions. Supply the removal rules from the editor.
-- Use [IconButton](src/app/icon-button.tsx) for room and map tools. Use [TabControl and TabPanel](src/app/tab-control.tsx) with a shared, unique group ID per tab set.
+- Use [IconButton](src/app/icon-button.tsx) for icon-only controls. It provides the only tooltip style, so do not add a `title` attribute to a control. Use Phosphor icons.
+- Use [TabControl and TabPanel](src/app/tab-control.tsx) for separate panels, with a shared, unique group ID per tab set. Use [Segmented](src/app/segmented.tsx) to switch views of the same content.
+- Use [ZoomControl](src/app/zoom-control.tsx) on every map. Set limits that suit the map's size.
 - Use [AdventureImage and ArtworkSlot](src/app/adventure-image.tsx) for authorized artwork and placeholders. Give [MoveSummary](src/app/move-summary.tsx) only the visible fields needed by that audience.
 
 ## Review before merging

@@ -7,13 +7,9 @@
 .work .tools .save-status {
   margin-right: auto;
 }
-.work button[aria-current="true"] {
-  background: var(--gold);
-  color: var(--primary-ink);
-}
 .work button {
   margin: 4px 4px 4px 0;
-  font-size: 15px;
+  font-size: var(--text-md);
 }
 .work article {
   border-top: 1px solid var(--card-edge);
@@ -21,7 +17,7 @@
   padding: 16px 0;
 }
 .work h2 {
-  font: bold 26px Georgia;
+  font: bold var(--text-xl) Georgia;
   margin: 14px 0;
   color: var(--gold);
 }
@@ -39,7 +35,7 @@
   padding: 8px 10px;
   color: var(--ink);
   margin-top: 6px;
-  font: 1.0625rem/1.5 system-ui;
+  font: var(--text-body)/1.5 system-ui;
 }
 .work .form-field label input { margin: 0; }
 .work :where(.desk,.modal-body) .form-field {margin-block:14px}
@@ -117,7 +113,7 @@
   border: 1px solid var(--card-edge);
   border-radius: var(--radius-panel);
 }
-.work .piece-panel h2 { margin: 0; font-size: 22px }
+.work .piece-panel h2 { margin: 0; font-size: var(--text-xl) }
 .work .piece-panel .inspector {
   border: 0;
   border-top: 1px solid var(--card-edge);
@@ -125,13 +121,13 @@
   background: transparent;
 }
 .work .piece-panel label small {
-  text-transform:none;letter-spacing:normal;font:14px/1.4 system-ui;
+  text-transform:none;letter-spacing:normal;font:var(--text-sm)/1.4 system-ui;
   float: right;
   color: var(--muted);
   margin: 2px 0;
 }
 .work .piece-panel :is(input:not([type=checkbox]), textarea) {
-  font: 15px/1.4 system-ui;
+  font: var(--text-md)/1.4 system-ui;
   padding: 7px;
   border-radius: var(--radius);
   resize: vertical;
@@ -145,13 +141,15 @@
 }
 .work .piece-panel .piece-identity input {
   flex: 1;
+  height: var(--control);
+  padding-block: 0;
   min-width: 0;
   margin: 0;
 }
 .work .piece-panel .piece-identity .piece-symbol {
   flex: 0 0 44px;
   text-align: center;
-  font-size: 19px;
+  font-size: var(--text-lg);
   padding-inline: 3px;
 }
 .work .piece-identity small[role=alert] {
@@ -166,7 +164,7 @@
   padding-inline: 4px;
   margin: 0;
 }
-.work .piece-panel .piece-size small { margin: 0; font: 14px/1.4 system-ui; }
+.work .piece-panel .piece-size small { margin: 0; font: var(--text-sm)/1.4 system-ui; }
 .piece-actions { display: flex; gap: 5px; flex-wrap: wrap }
 .work .atlas :is(.piece-panel,.map-options) .map-action,
 .work .story-tools .map-action {
@@ -177,12 +175,12 @@
   border: 1px solid var(--card-edge);
   border-radius: var(--radius);
   padding: 6px;
-  min-width: 34px;
-  min-height: 34px;
+  min-width: var(--control-compact);
+  min-height: var(--control-compact);
 }
 .work .atlas :is(.piece-panel,.map-options) .map-action[aria-pressed=true],
 .work .story-tools .map-action[aria-pressed=true] { background:var(--mint); color:var(--field) }
-.work .atlas :is(.piece-panel,.map-options) .map-action[aria-label="Delete glyph"] { color:var(--danger); margin-left:auto }
+.work .atlas :is(.piece-panel,.map-options) .map-action[aria-label="Delete object"] { color:var(--danger); margin-left:auto }
 .work .atlas :is(.piece-panel,.map-options) .map-action:hover:not(:focus-visible),
 .work .story-tools .map-action:hover:not(:focus-visible) { outline:2px solid var(--gold) }
 .map-action svg { width:20px; cursor:inherit }
@@ -206,8 +204,7 @@
 .work :is(.adventure-actions, .edit-history) button {
   display: grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
+  height: var(--control);
   padding: 0;
   margin: 0;
 }
@@ -216,7 +213,7 @@
   height: 22px;
 }
 
-.work span.editor-dropdown > :is(button, select), .piece-list {
+.piece-list {
   margin: 0;
   border: 1px solid var(--field-border);
   border-radius: var(--radius);
@@ -231,7 +228,7 @@
   overscroll-behavior: contain;
   box-shadow: 0 8px 22px #08071388;
 }
-.work span.editor-dropdown > :is(button, select), .piece-list .piece-choice {
+.piece-list .piece-choice {
   display: flex;
   align-items: center;
   width: 100%;
@@ -240,38 +237,9 @@
   min-height: 42px;
   cursor: pointer;
   text-align: left;
-  font: 15px/1.3 system-ui;
+  font: var(--text-md)/1.3 system-ui;
   text-transform: none;
   letter-spacing: normal;
-}
-.editor-dropdown {
-  display: block;
-  position: relative;
-  width: 100%;
-  min-width: 0;
-}
-label > .editor-dropdown { margin-top: 6px }
-.work span.editor-dropdown > :is(button, select) {
-  appearance: none;
-  padding-right: 32px;
-}
-.work span.editor-dropdown > select {
-  display: block;
-  text-overflow: ellipsis;
-}
-.work .editor-dropdown > svg, .work .map-stage .dock .editor-dropdown > svg {
-  position: absolute;
-  right: 8px;
-  top: 50%;
-  transform: translateY(-50%);
-  width: 15px;
-  height: 15px;
-  color: var(--ink);
-  pointer-events: none;
-}
-.work span.editor-dropdown > :is(button, select):focus-visible {
-  outline: 2px solid var(--mint);
-  outline-offset: 1px;
 }
 .piece-choice span { flex: 1; overflow-wrap: anywhere }
 .piece-choice svg:first-child, .atlas .piece-choice svg:first-child {
@@ -360,24 +328,24 @@ label > .editor-dropdown { margin-top: 6px }
 }
 .scene-picker .map-size { grid-template-columns: repeat(2, minmax(0, 1fr)) auto }
 .scene-picker .map-template { border-top: 1px solid #46504d; padding-top: 12px }
-.work .scene-picker label { margin: 0; font-size: 13px }
+.work .scene-picker label { margin: 0; font-size: var(--text-xs) }
 .work .atlas .scene-picker input[type=number] {
   width: 100%;
   height: 42px;
   margin: 5px 0 0;
   padding: 5px 8px;
-  font-size: 15px;
+  font-size: var(--text-md);
   border-radius: var(--radius);
 }
 .work .map-stage .scene-picker button.map-action {
   width: 38px;
-  height: 42px;
+  height: 44px;
   background: #354441;
   color: var(--mint);
 }
 .work .scene-picker button.map-action:disabled { opacity: .45; cursor: not-allowed }
 .work .map-stage .scene-picker button.map-action:enabled:hover { background: var(--map-active); color: var(--map-active-ink) }
-.template-confirm { width: min(420px, 92vw); font: 16px/1.5 system-ui; }
+.template-confirm { width: min(420px, 92vw); font: var(--text-body)/1.5 system-ui; }
 .work .template-confirm h2 { margin-top: 0 }
 .template-confirm form { display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap }
 
@@ -455,7 +423,7 @@ label > .editor-dropdown { margin-top: 6px }
   cursor:grab; box-shadow:0 3px 6px #37272366;
 }
 .work .story-atlas-pin:active { cursor:grabbing }
-.work .story-atlas-pin span { display:block; font: bold 11px system-ui; text-transform: uppercase; letter-spacing:.05em; color:#a2e7cb }
+.work .story-atlas-pin span { display:block; font: bold var(--text-xs) system-ui; text-transform: uppercase; letter-spacing:.05em; color:#a2e7cb }
 .work .story-atlas-pin strong { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
 .work .story-atlas-pin[aria-pressed=true] { outline:3px solid #683822; background:#904321; z-index:1 }
 .work .story-atlas-pin[aria-pressed=true] span { color:#ffe3a1 }
@@ -489,7 +457,7 @@ label > .editor-dropdown { margin-top: 6px }
   border-bottom: 1px solid var(--card-edge);
   padding: 8px 0;
 }
-.work .story-inspector-heading button { padding: 6px 9px; font-size: 13px; flex-shrink: 0; }
+.work .story-inspector-heading button { padding: 6px 9px; font-size: var(--text-xs); flex-shrink: 0; }
 .work .story-inspector article { margin-top: 8px; padding: 0 0 8px; }
 .work .story-inspector textarea { min-height: 5em; height: 6em; resize: vertical; }
 @media (max-width: 760px) {
@@ -522,7 +490,7 @@ label > .editor-dropdown { margin-top: 6px }
 .story-tool-set::before,
 .story-tools .tool-divider { height: 22px; border-left: 1px solid var(--card-edge); margin: 0 4px; }
 .story-view-tools { display: inline-flex; gap: 5px; margin-left: auto; }
-.story-help { width: min(580px, 94vw); color: var(--label); font: 16px/1.5 system-ui; }
+.story-help { width: min(580px, 94vw); color: var(--label); font: var(--text-body)/1.5 system-ui; }
 .story-help-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .story-help dt { margin: 14px 0 3px; color: var(--mint); font-weight: bold; }
 .story-help :is(b, kbd) { color: var(--ink); }
@@ -556,12 +524,12 @@ label > .editor-dropdown { margin-top: 6px }
 .route-handle:hover::after { background: var(--gold); inset: 1px; }
 .work .story-atlas-pin[data-target=true] { outline: 4px solid #08725a; background: #134d47; }
 .work .story-tools button[aria-pressed=true] { background:var(--mint); color:var(--field); }
-.work .fog-tools p { font-size:14px; margin:10px 0; }
-.work .fog-tools :is(input:not([type=checkbox]), select) { width:100%; display:block; margin:4px 0 12px; }
+.work .fog-tools p { font-size:var(--text-sm); margin:10px 0; }
+.work .fog-tools .form-field { margin: 0 0 12px; }
 .work .fog-tools .fog-scene { display:flex; align-items:center; gap:9px; margin:6px 0; }
 .work .fog-tools .fog-scene input { width:17px; height:17px; flex:none; accent-color:var(--mint); }
 .work .fog-tools fieldset { max-height:180px; overflow:auto; padding:8px; border:1px solid var(--field-border); }
-.work .fog-tools button { padding:7px 10px; font-size:14px; }
+.work .fog-tools button { padding:7px 10px; font-size:var(--text-sm); }
 .story-atlas .fog-region { pointer-events: all; cursor: pointer; }
 .story-atlas .fog-region:hover { fill: #ffce7926; }
 .work button.fog-number {
@@ -574,7 +542,7 @@ label > .editor-dropdown { margin-top: 6px }
   border: 2px solid var(--gold);
   background: var(--panel);
   color: var(--ink);
-  font: bold 14px system-ui;
+  font: bold var(--text-sm) system-ui;
   box-shadow: 0 1px 4px #15142788;
 }
 .work button.fog-number[aria-pressed=true] { color: var(--panel); background: var(--gold); border-color: var(--panel); }
@@ -611,7 +579,7 @@ label > .editor-dropdown { margin-top: 6px }
 .scene-editor { width: min(1440px, 96vw); max-height: 94dvh; background: var(--canvas); }
 .scene-editor .scene-tools { padding: 8px 0; }
 .scene-editor .scene-tools .save-status { margin-left: auto; }
-.scene-tools h2 { color: var(--gold); font: bold 22px Georgia; }
+.scene-tools h2 { color: var(--gold); font: bold var(--text-xl) Georgia; }
 .scene-editor .desk.mapping > section { padding: 6px; }
 .map-preview:has(dialog:not([open])) { display: none; }
 .map-preview .guide-heading > div { min-width: 0; }
@@ -635,10 +603,10 @@ label > .editor-dropdown { margin-top: 6px }
 .work .modal-heading h2 { margin: 12px 0; }
 @media (max-width: 560px), (max-height: 450px) {
   .work .modal-actions { gap: 5px; padding: 7px 0; }
-  .work .modal-actions button { padding: 7px 8px; font-size: 13px; }
-  .work .modal-heading h2 { font-size: 21px; margin: 8px 0; }
+  .work .modal-actions button { padding: 7px 8px; font-size: var(--text-sm); }
+  .work .modal-heading h2 { font-size: var(--text-lg); margin: 8px 0; }
   .scene-editor .scene-tools { gap: 6px; }
-  .scene-editor .scene-tools h2 { font-size: 18px; }
+  .scene-editor .scene-tools h2 { font-size: var(--text-lg); }
 }
 .image-field {
   position: relative;
@@ -719,13 +687,13 @@ label > .editor-dropdown { margin-top: 6px }
   border-radius: var(--radius);
   background: var(--raised);
   color: var(--gold);
-  font-size: 22px;
+  font-size: var(--text-xl);
 }
-.entry-summary { display: grid; gap: 3px; font: 14px/1.4 system-ui; overflow-wrap: anywhere; }
-.entry-summary strong { font-size: 17px; color: var(--ink); }
+.entry-summary { display: grid; gap: 3px; font: var(--text-sm)/1.4 system-ui; overflow-wrap: anywhere; }
+.entry-summary strong { font-size: var(--text-body); color: var(--ink); }
 .entry-summary .entry-roll { color: var(--mint); font-weight: 600; }
 .entry-editor, .object-library { width: min(660px, 94vw); color: var(--label); }
-.entry-heading > span { margin-left: auto; font-size: 14px; color: var(--mint); }
+.entry-heading > span { margin-left: auto; font-size: var(--text-sm); color: var(--mint); }
 
 .action-check-fields { display: flex; flex-wrap: wrap; column-gap: 12px; }
 .work .action-check-fields > :is(label,.form-field) { flex: 1 1 130px; min-width: 0; margin: 0 0 10px; }
@@ -740,7 +708,7 @@ label > .editor-dropdown { margin-top: 6px }
   place-items: center;
   width: 100%;
   height: 40px;
-  font-size: 19px;
+  font-size: var(--text-lg);
   border-radius: var(--radius);
 }
 .work .glyph-picker button:hover { border-color: var(--gold); color: var(--gold); }
@@ -785,8 +753,8 @@ label > .editor-dropdown { margin-top: 6px }
   border-bottom: 1px solid var(--panel-edge);
 }
 .image-card .image-caption { padding: 12px 14px 14px; }
-.image-caption h3 { font-size: 17px; font-weight: 650; color: var(--mint); }
-.image-caption p { margin: 3px 0 0; font: 14px/1.45 system-ui; color: var(--muted); }
+.image-caption h3 { font-size: var(--text-body); font-weight: 650; color: var(--mint); }
+.image-caption p { margin: 3px 0 0; font: var(--text-sm)/1.45 system-ui; color: var(--muted); }
 
 .work .map-item-link {
   margin: 12px 0;
@@ -795,15 +763,15 @@ label > .editor-dropdown { margin-top: 6px }
   border-radius: var(--radius);
   background: var(--card);
 }
-.work .map-item-link .map-hint { margin: 8px 0 12px; font-size: 14px; line-height: 1.45; }
+.work .map-item-link .map-hint { margin: 8px 0 12px; font-size: var(--text-sm); line-height: 1.45; }
 .object-actions { display: grid; gap: 8px; margin: 12px 0; }
 .work .object-actions .entry-card { grid-template-columns: auto minmax(0,1fr) auto; padding: 10px; gap: 9px; }
-.object-actions .entry-summary strong { margin-bottom: 0; font-size: 15px; }
-.object-actions .entry-symbol { width: 32px; height: 32px; font-size: 18px; }
-.object-context { color: var(--muted); font-size: 15px; line-height: 1.45; margin-bottom: 14px; }
+.object-actions .entry-summary strong { margin-bottom: 0; font-size: var(--text-md); }
+.object-actions .entry-symbol { width: 32px; height: 32px; font-size: var(--text-lg); }
+.object-context { color: var(--muted); font-size: var(--text-md); line-height: 1.45; margin-bottom: 14px; }
 .outcome-effects { background: var(--card); border-radius: var(--radius); padding: 12px; margin: 12px 0; }
 .outcome-effects summary { color: var(--mint); cursor: pointer; font-weight: 600; }
-.work .outcome-effects small { color: var(--muted); font: 14px/1.4 system-ui; text-transform: none; letter-spacing: normal; }
+.work .outcome-effects small { color: var(--muted); font: var(--text-sm)/1.4 system-ui; text-transform: none; letter-spacing: normal; }
 .work :is(.entry-editor,.map-item-link) .effect-toggle { display: flex; gap: 9px; align-items: center; margin: 12px 0; }
 .work :is(.entry-editor,.map-item-link) .effect-toggle input { width: auto; accent-color: var(--mint); }
 @media(min-width: 660px) {
@@ -819,12 +787,12 @@ label > .editor-dropdown { margin-top: 6px }
   color: var(--mint);
   background: transparent;
   border: 0;
-  font-size: 14px;
+  font-size: var(--text-sm);
 }
 .work .map-item-link .edit-linked-item:hover { text-decoration: underline; }
 
 @media (max-width: 560px) {
-  .work .modal-actions .scene-order { width: 34px; font-size: 17px; padding: 4px; }
+  .work .modal-actions .scene-order { width: 40px; font-size: var(--text-body); padding: 4px; }
   .scene-order span { display: none; }
   .scene-editor .scene-tools .room-tabs { order: 1; width: 100%; }
   .scene-editor .scene-tools .save-status { margin-block: 0; }
@@ -884,7 +852,7 @@ label > .editor-dropdown { margin-top: 6px }
   cursor: inherit;
   image-rendering: pixelated;
 }
-.object-library .map-items strong { font-size: 15px; }
+.object-library .map-items strong { font-size: var(--text-md); }
 .work .object-library .map-items small { margin: 0; }
 @container objects (max-width: 280px) {
   .object-library .map-items {
@@ -908,7 +876,7 @@ label > .editor-dropdown { margin-top: 6px }
   min-width: 0;
   margin: 0;
   color: var(--label);
-  font: 600 14px/20px system-ui;
+  font: 600 var(--text-sm)/20px system-ui;
 }
 .work .custom-object .piece-art-controls { margin-top: 6px; }
 .custom-object .piece-art-preview { width: 44px; height: 44px; }
@@ -932,7 +900,7 @@ label > .editor-dropdown { margin-top: 6px }
 .custom-object small {
   grid-column: 1 / -1;
   color: var(--muted);
-  font: 14px/1.4 system-ui;
+  font: var(--text-sm)/1.4 system-ui;
   letter-spacing: normal;
   text-transform: none;
 }
@@ -946,13 +914,12 @@ label > .editor-dropdown { margin-top: 6px }
   .custom-object { grid-template-columns: 1fr; padding: 12px; }
 }
 
-.work button[aria-current=true]::before {content:"✓ " / ""}
 .work .form-actions {display:flex; flex-wrap:wrap; gap:10px; margin-top:16px}
 .work .form-actions button {margin:0}
 .work .glyph-picker button[aria-pressed=true] {box-shadow:inset 0 0 0 3px var(--card),inset 0 0 0 5px #fff}
 .piece-list [aria-selected=true]::after {content:"✓" / "";color:var(--mint)}
 
-.work .save-status {font:15px/1.4 system-ui;color:var(--mint)}
+.work .save-status {font:var(--text-md)/1.4 system-ui;color:var(--mint)}
 .work .custom-object button[type=submit] {line-height:1.5}
 
 .desk > section:has(.thing-cards) { grid-column: 1 / -1; }
@@ -981,7 +948,7 @@ label > .editor-dropdown { margin-top: 6px }
   .thing-tools button { flex: 1; padding-inline: 8px; }
   .work .thing-cards .entry-card { padding: 14px; gap: 8px; }
 }
-.entry-footer { grid-column: 1 / -1; font: 14px/1.4 system-ui; overflow-wrap: anywhere; }
+.entry-footer { grid-column: 1 / -1; font: var(--text-sm)/1.4 system-ui; overflow-wrap: anywhere; }
 .thing-cards .entry-card { align-content: start; }
 .thing-usage {
   display: grid;
@@ -1013,14 +980,14 @@ label > .editor-dropdown { margin-top: 6px }
   border: 1px solid var(--card-edge);
   border-radius: var(--radius-panel);
   overflow-wrap: anywhere;
-  font: 15px/1.45 system-ui;
+  font: var(--text-md)/1.45 system-ui;
 }
-.thing-references h3 { color: var(--gold); font: bold 22px Georgia; }
-.thing-references p, .thing-fields .map-hint { font: 14px/1.45 system-ui; margin: 8px 0; }
+.thing-references h3 { color: var(--gold); font: bold var(--text-xl) Georgia; }
+.thing-references p, .thing-fields .map-hint { font: var(--text-sm)/1.45 system-ui; margin: 8px 0; }
 .reference-scene { border-top: 1px solid var(--panel-edge); margin-top: 14px; padding-top: 12px; }
 .reference-scene h4 { font-weight: 600; }
 .reference-scene li { margin-top: 12px; color: var(--muted); }
-.reference-scene li > span { display: block; font-size: 14px; }
+.reference-scene li > span { display: block; font-size: var(--text-sm); }
 .work .reference-scene button {
   margin: 0;
   padding: 2px 0;
@@ -1063,7 +1030,7 @@ label > .editor-dropdown { margin-top: 6px }
   text-overflow: ellipsis;
   white-space: nowrap;
   color: var(--gold);
-  font: bold 20px/1.3 Georgia, serif;
+  font: bold var(--text-lg)/1.3 Georgia, serif;
 }
 .work .adventure-actions button {
   display: inline-flex;
