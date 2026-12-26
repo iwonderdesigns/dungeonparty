@@ -88,6 +88,11 @@ async function boot(url: string, readiness = "/") {
     throw error;
   }
 }
+async function hostRoom(page: Page, title: string) {
+  await page.getByRole("tab", { name: "Host" }).click();
+  await page.getByRole("radio", { name: title }).check();
+  await click(page, "Create room");
+}
 function click(page: Page, name: string) {
   return page.getByRole("button", { name }).click();
 }
@@ -120,7 +125,7 @@ for (const pkg of [tower, train])
     try {
       for (const p of pages) await p.goto("/");
       const created = dm.waitForRequest("**/api/v1/rooms");
-      await click(dm, "Host · " + pkg.title);
+      await hostRoom(dm, pkg.title);
 
       const invite = await dm.getByTestId("invite").innerText();
       expect((await post(await created)).status()).toBe(200);
@@ -366,7 +371,7 @@ test("workshop publishes once, restores and revokes staff access", async ({
     await owner`insert into dungeon.staff_roles(user_id,role) values(${user.id},'author'),(${user.id},'designer'),(${user.id},'publisher')`;
     async function host(page: Page, title: string) {
       await page.goto("/");
-      await click(page, "Host · " + title);
+      await hostRoom(page, title);
       await expect(page.getByTestId("invite")).toBeVisible();
     }
     await host(old, tower.title);
@@ -1100,7 +1105,7 @@ test("workshop publishes once, restores and revokes staff access", async ({
     await expect(atlas.locator("text")).toHaveText("The lighthouse");
     await click(editor, "Done");
     await click(editor, "Host privately");
-    await click(editor, "Host · Private lighthouse");
+    await click(editor, "Create room");
     await expect(editor.getByTestId("invite")).toBeVisible();
     const explorer = await browser.newPage();
     try {
@@ -1136,8 +1141,9 @@ test("workshop publishes once, restores and revokes staff access", async ({
       [recent, updated.title, 3],
     ] as const) {
       await page.goto("/");
+      await page.getByRole("tab", { name: "Host" }).click();
       await expect(
-        page.getByRole("button", { name: "Host · " + tower.title }),
+        page.getByRole("radio", { name: tower.title }),
       ).toBeVisible();
       await page.getByRole("tab", { name: "Resume" }).click();
       await click(page, "Resume last room");
@@ -1169,7 +1175,7 @@ test("party members recover a pending crossing job after restart", async ({
       page.setDefaultTimeout(15000);
       await page.goto("/");
     }
-    await click(dm, "Host · " + story.title);
+    await hostRoom(dm, story.title);
 
     const invite = await dm.getByTestId("invite").innerText();
     for (const guest of guests) {

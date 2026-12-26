@@ -40,14 +40,7 @@ export default async function Home() {
           catalog={catalog
             .filter((c) => c.party)
             .map(({ id, title }) => ({ id, title, minimum: 1 }))}
-          solo={
-            <details className="mt-6">
-              <summary className="cursor-pointer">
-                Solo rehearsal · Play both roles
-              </summary>
-              <Table catalog={catalog} />
-            </details>
-          }
+          solo={catalog}
         />
       ) : enabled() ? (
         <Table catalog={catalog} />

@@ -1,6 +1,7 @@
 "use client";
 import { CloseButton } from "./dialog";
 import { Field, SelectField } from "./field";
+import { PendingButton } from "./pending-button";
 import { ModalLayout } from "./modal-layout";
 import { useEffect, useRef, useState } from "react";
 import { ancestry, appearance, type Profile } from "../contracts/game";
@@ -31,7 +32,9 @@ export function HeroWizard({
   lobby,
   act,
   error,
+  active,
 }: {
+  active?: string;
   lobby: NonNullable<RoomView["lobby"]>;
   act: (intent: Setup) => void;
   error: string;
@@ -129,7 +132,12 @@ export function HeroWizard({
                 <button type="button" onClick={randomize}>
                   Randomize
                 </button>
-                <button type="submit">{summary ? "Ready up" : "Next"} →</button>
+                <PendingButton
+                  type="submit"
+                  pending={active === "ready" ? "Saving…" : undefined}
+                >
+                  {summary ? "Ready up" : "Next"} →
+                </PendingButton>
               </div>
             }
           >

@@ -18,7 +18,9 @@ export type Intent<T = Exclude<Command, { type: "reset" }>> = T extends Command
 export default function Table({
   transport,
   catalog,
+  leave,
 }: {
+  leave?: () => void;
   transport?: (body: unknown) => Promise<Response>;
   catalog: { id: string; title: string; party: boolean }[];
 }) {
@@ -27,6 +29,11 @@ export default function Table({
   const [atlas, setAtlas] = useState<AtlasView>();
   const [view, setView] = useState<View>();
   const [resetting, setResetting] = useState(false);
+  const [leaving, setLeaving] = useState(false);
+  const opened = !!leave;
+  useEffect(() => {
+    if (opened) field.current?.querySelector("h1")?.focus();
+  }, [opened]);
   const [report, setReport] =
     useState<Record<"accept" | "skip", { steps: number; result: string }>>();
   // Serialize writes without dimming the table or stealing map focus during a move.
@@ -240,6 +247,25 @@ export default function Table({
           </>
         )}
       </fieldset>
+      {leave && (
+        <footer>
+          <button onClick={() => (view ? setLeaving(true) : leave())}>
+            Back to rooms
+          </button>
+        </footer>
+      )}
+      {leave && leaving && (
+        <ConfirmDialog
+          danger
+          title="Leave this rehearsal?"
+          confirm="Leave"
+          cancel="Stay"
+          onCancel={() => setLeaving(false)}
+          onConfirm={leave}
+        >
+          Your progress in this rehearsal will be lost.
+        </ConfirmDialog>
+      )}
       {resetting && (
         <ConfirmDialog
           danger
@@ -293,7 +319,7 @@ export function Scene({
           target?.scrollIntoView({ block: "start" });
         }}
       >
-        {dm ? "Game controls and maps ↓" : "Goal, maps and items ↓"}
+        Goal, maps and items ↓
       </button>
       <div aria-live={shared ? undefined : "polite"}>
         <small className="eyebrow">{view.title}</small>

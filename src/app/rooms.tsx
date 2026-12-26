@@ -7,7 +7,7 @@ import { Field } from "./field";
 import { TabControl, TabPanel } from "./tab-control";
 import { IconButton } from "./icon-button";
 import { PauseIcon } from "@phosphor-icons/react/dist/csr/Pause";
-import { PlayIcon } from "@phosphor-icons/react/dist/csr/Play";
+import { PendingButton } from "./pending-button";
 import { browserSupabase } from "../contracts/origin";
 import { FieldGuide } from "./field-guide";
 import { PlayerSidebar } from "./player-sidebar";
@@ -25,7 +25,7 @@ import {
 import { createClient } from "@supabase/supabase-js";
 import type { FogIntent } from "../contracts/fog";
 import type { Admission, RoomView } from "../contracts/room";
-import { Scene, type Intent } from "./table";
+import Table, { Scene, type Intent } from "./table";
 
 function connect() {
   return createClient(
@@ -56,8 +56,23 @@ function randomCode(bytes: number) {
   ).join("");
 }
 type RequestInfo = { path: string; body?: unknown; key?: string };
-const tabs = ["Host", "Join", "Resume"] as const;
+const tabs = ["Join", "Host", "Resume"] as const;
 const last = "dungeon.lastRoom";
+const unavailable =
+  "Access unavailable. The room may have been deleted or your seat moved to another browser.";
+function refusal(path: string, status: number) {
+  if (path === "join")
+    return status === 409
+      ? "This browser already has a seat in that room. Use Resume to return to it."
+      : "Access unavailable. Check the code with your GM. It may be mistyped or expired, or the room may be full or already playing.";
+  if (path === "recover")
+    return status === 409
+      ? "This browser already has a seat in that room. Choose Resume last room."
+      : "Access unavailable. Check that you pasted the whole code. Each return code works once, so use the newest one you saved.";
+  if (path === "rooms")
+    return "The room couldn’t be created. Reload the page and try again.";
+  return unavailable;
+}
 export default function Rooms({
   ref,
   catalog,
@@ -68,10 +83,13 @@ export default function Rooms({
   ref?: React.Ref<{ leave: (action: () => void) => void }>;
   prepare?: (token: string) => Promise<string>;
   practice?: boolean;
-  solo?: React.ReactNode;
+  solo?: React.ComponentProps<typeof Table>["catalog"];
   catalog: { title: string; id: string; minimum: number }[];
 }) {
-  const [tab, selectTab] = useState<(typeof tabs)[number]>("Host");
+  const [tab, selectTab] = useState<(typeof tabs)[number]>(
+    prepare ? "Host" : "Join",
+  );
+  const [rehearsal, setRehearsal] = useState<"open" | "left">();
   const [invitation, setInvitation] = useState("");
   const [shared, share] = useState("");
   useEffect(() => {
@@ -84,7 +102,9 @@ export default function Rooms({
       });
     }
   }, []);
-  const [busy, setBusy] = useState(false);
+  // Names the request in progress so its own button can show it.
+  const [active, setActive] = useState<string>();
+  const busy = !!active;
   const group = useId();
   const [invalid, setInvalid] = useState<"join" | "recover">();
   const code = useRef<HTMLInputElement>(null);
@@ -150,9 +170,7 @@ export default function Rooms({
         setView(undefined);
         setRetry(undefined);
         setCodes(undefined);
-        setError(
-          "Access unavailable. The room may have been deleted or your seat moved to another browser.",
-        );
+        setError(unavailable);
       },
     });
   }, [roomId, epoch, practice]);
@@ -160,7 +178,7 @@ export default function Rooms({
     if (moving.current) return;
     moving.current = movement;
     if (!movement) {
-      setBusy(true);
+      setActive((request.body as { type: string } | undefined)?.type ?? "view");
       setInvalid(undefined);
       setError("");
       setRetry(undefined);
@@ -231,9 +249,7 @@ export default function Rooms({
             if (path === "join" || path === "recover") setInvalid(path);
             setView(undefined);
             setCodes(undefined);
-            setError(
-              "Access unavailable. Check your invitation or use a private return code in a fresh browser profile.",
-            );
+            setError(refusal(path, response.status));
           }
           return;
         }
@@ -274,7 +290,7 @@ export default function Rooms({
       setRetry(pending);
     } finally {
       moving.current = false;
-      if (!movement) setBusy(false);
+      if (!movement) setActive(undefined);
     }
   }
   function enter(body: Admission) {
@@ -301,6 +317,10 @@ export default function Rooms({
       intent.type === "moveMapPiece",
     );
   }
+  const pauseGame = {
+    disabled: status === "Offline",
+    onClick: () => act({ type: "pause" }),
+  };
   const player = view?.role === "guest" && !!(view.lobby || view.scene?.party);
   const sidebar = player || view?.role === "dm";
   const recovery = codes && (
@@ -321,28 +341,21 @@ export default function Rooms({
     </PlayerSidebar>
   );
   const controls = view?.role === "dm" &&
-    (recovery || view.phase === "active" || view.phase === "paused") && (
-      <aside className="character-card" aria-label="GM controls">
+    (recovery || view.phase === "active") && (
+      <aside
+        className={"character-card" + (recovery ? "" : " rail-only")}
+        aria-label="GM controls"
+      >
         <div className="flex items-center justify-between gap-2">
           <small className="eyebrow">GM</small>
           {view.phase === "active" && (
             <IconButton
               label="Pause game"
+              className="rail-only"
               hint="Pause play for everyone and keep the current turn."
-              disabled={status === "Offline"}
-              onClick={() => act({ type: "pause" })}
+              {...pauseGame}
             >
               <PauseIcon aria-hidden="true" weight="fill" size={22} />
-            </IconButton>
-          )}
-          {view.phase === "paused" && (
-            <IconButton
-              label="Resume game"
-              hint="Let everyone continue from the saved turn."
-              disabled={status === "Offline"}
-              onClick={() => act({ type: "resume" })}
-            >
-              <PlayIcon aria-hidden="true" weight="fill" size={22} />
             </IconButton>
           )}
         </div>
@@ -351,11 +364,10 @@ export default function Rooms({
     );
   const guide = view?.phase !== "paused" && view?.scene;
   // During play these follow the story, so narrow screens open on the scene.
-  const panels = view && sidebar && (
+  const invite = !player && view?.phase === "lobby" && shared;
+  const panels = view && (guide || character || controls || invite) && (
     <div className="room-sidebar">
-      {!player && view.phase === "lobby" && shared && (
-        <Invitation invite={shared} />
-      )}
+      {invite && <Invitation invite={invite} />}
       {guide ? (
         <FieldGuide
           act={act}
@@ -390,9 +402,16 @@ export default function Rooms({
       )}
     </div>
   );
+  if (solo && rehearsal === "open")
+    return <Table catalog={solo} leave={() => setRehearsal("left")} />;
   return (
     <ImageSource value={roomId && !practice ? loadImage : null}>
-      <section aria-busy={busy}>
+      <section aria-busy={busy} data-room={view?.phase}>
+        {busy && (
+          <p className="sending" aria-hidden="true">
+            Working…
+          </p>
+        )}
         {error && !invalid && <p role="alert">{error}</p>}
         {retry && (
           <button disabled={busy} onClick={() => send(retry)}>
@@ -422,32 +441,56 @@ export default function Rooms({
               />
               <TabPanel group={group} name="Host" hidden={tab !== "Host"}>
                 <p>
-                  Choose an adventure, then invite your players. Each player
-                  needs a separate device or browser profile. No signup
-                  required.
+                  Create a room, then invite your players. Each player needs a
+                  separate device or browser profile. No signup required.
                 </p>
-                {catalog.map((c) => (
-                  <button
-                    className="choice"
-                    key={c.id}
-                    onClick={() =>
+                {catalog.length ? (
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
                       enter({
                         type: "rooms",
-                        campaign: c.id,
+                        campaign: String(
+                          new FormData(e.currentTarget).get("adventure"),
+                        ),
                         invite: campaignCode(),
                         secret: randomCode(24),
-                      })
-                    }
+                      });
+                    }}
                   >
-                    <span>
-                      Host · {c.title}
-                      <span className="block text-sm font-normal">
-                        {c.minimum === 6 ? "6" : c.minimum + "–6"} players and
-                        one GM
-                      </span>
-                    </span>
-                  </button>
-                ))}
+                    <fieldset className="adventure-options">
+                      <legend>Adventure</legend>
+                      {catalog.map((c) => (
+                        <label key={c.id}>
+                          <input
+                            type="radio"
+                            name="adventure"
+                            value={c.id}
+                            required
+                            defaultChecked={catalog.length === 1}
+                            aria-describedby={group + "-" + c.id}
+                            aria-label={c.title}
+                          />
+                          <span>
+                            <strong>{c.title}</strong>
+                            <small id={group + "-" + c.id}>
+                              {c.minimum === 6 ? "6" : c.minimum + "–6"} players
+                              and one GM
+                            </small>
+                          </span>
+                        </label>
+                      ))}
+                    </fieldset>
+                    <PendingButton
+                      className="choice"
+                      pending={active === "rooms" ? "Creating…" : undefined}
+                    >
+                      Create room
+                    </PendingButton>
+                  </form>
+                ) : (
+                  <p>No adventures are available to host yet.</p>
+                )}
               </TabPanel>
               <TabPanel group={group} name="Join" hidden={tab !== "Join"}>
                 <p id={group + "-help"}>
@@ -492,13 +535,17 @@ export default function Rooms({
                     maxLength={16}
                     title="Enter the four letters or numbers from your GM"
                   />
-                  <button className="choice">Join room</button>
+                  <PendingButton
+                    className="choice"
+                    pending={active === "join" ? "Joining…" : undefined}
+                  >
+                    Join room
+                  </PendingButton>
                 </form>
                 {invitation && (
                   <button
                     onClick={() => {
                       setInvitation("");
-                      selectTab("Host");
                       setInvalid(undefined);
                       setError("");
                     }}
@@ -512,8 +559,9 @@ export default function Rooms({
                   Return to your last room on this device or use your private
                   return code on a new device.
                 </p>
-                <button
+                <PendingButton
                   className="choice"
+                  pending={active === "view" ? "Opening…" : undefined}
                   onClick={() => {
                     const id = localStorage.getItem(last);
                     if (id && /^[\da-f-]{36}$/.test(id))
@@ -522,7 +570,7 @@ export default function Rooms({
                   }}
                 >
                   Resume last room
-                </button>
+                </PendingButton>
                 <details
                   className="mt-3"
                   onToggle={(e) => {
@@ -566,14 +614,29 @@ export default function Rooms({
                       autoComplete="off"
                       pattern="[a-f0-9]{48}"
                     />
-                    <button>Reclaim seat</button>
+                    <PendingButton
+                      pending={active === "recover" ? "Checking…" : undefined}
+                    >
+                      Reclaim seat
+                    </PendingButton>
                   </form>
                 </details>
               </TabPanel>
+              {solo && !invitation && (
+                <footer>
+                  <p>No group yet? Play both roles yourself.</p>
+                  <button
+                    autoFocus={rehearsal === "left"}
+                    onClick={() => setRehearsal("open")}
+                  >
+                    Start solo rehearsal
+                  </button>
+                </footer>
+              )}
             </>
           ) : (
             <>
-              {!guide && panels}
+              {view.phase === "lobby" && panels}
               {status === "Offline" && (
                 <p role="alert">
                   Connection interrupted. Checking for updates…
@@ -583,15 +646,43 @@ export default function Rooms({
                 {view.phase === "paused" ? (
                   <>
                     <h1>Game paused</h1>
-                    <p>All choices are saved. The GM can resume.</p>
+                    {view.role === "dm" ? (
+                      <>
+                        <p>
+                          All choices are saved. Players are waiting for you to
+                          resume.
+                        </p>
+                        <PendingButton
+                          className="choice"
+                          pending={
+                            active === "resume" ? "Resuming…" : undefined
+                          }
+                          onClick={() => act({ type: "resume" })}
+                        >
+                          Resume game
+                        </PendingButton>
+                      </>
+                    ) : (
+                      <p>
+                        All choices are saved. Waiting for the GM to resume.
+                      </p>
+                    )}
                   </>
                 ) : view.scene ? (
-                  <Scene view={view.scene} act={act} sidebar={sidebar} />
+                  <>
+                    {view.role === "dm" && view.phase === "active" && (
+                      <button className="pause-top" {...pauseGame}>
+                        <PauseIcon aria-hidden="true" weight="fill" size={18} />{" "}
+                        Pause game
+                      </button>
+                    )}
+                    <Scene view={view.scene} act={act} sidebar={sidebar} />
+                  </>
                 ) : (
-                  <Lobby view={view} act={act} error={error} />
+                  <Lobby view={view} act={act} error={error} active={active} />
                 )}
               </fieldset>
-              {guide && panels}
+              {view.phase !== "lobby" && panels}
               <footer className="flex items-center justify-between gap-3">
                 <button
                   onClick={() =>
@@ -635,7 +726,6 @@ export default function Rooms({
           </ConfirmDialog>
         )}
       </section>
-      {!view && !codes && !invitation && solo}
     </ImageSource>
   );
 }

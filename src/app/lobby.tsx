@@ -2,6 +2,7 @@
 import { CopyIcon } from "@phosphor-icons/react/dist/csr/Copy";
 import { IconButton } from "./icon-button";
 import { useState } from "react";
+import { PendingButton } from "./pending-button";
 import { HeroWizard } from "./hero-wizard";
 import type { Profile } from "../contracts/game";
 import type { RoomView } from "../contracts/room";
@@ -58,9 +59,11 @@ export function Lobby({
   view,
   act,
   error,
+  active,
 }: {
   view: RoomView;
   error: string;
+  active?: string;
   act: (c: Setup) => void;
 }) {
   const { lobby, guests, minimumGuests, role } = view;
@@ -100,14 +103,15 @@ export function Lobby({
             : "Everyone is ready. Waiting for the GM to start.")}
       </div>
       {role === "dm" && (
-        <button
+        <PendingButton
           className="choice"
+          pending={active === "start" ? "Starting…" : undefined}
           aria-describedby="start-progress"
           disabled={!canStart}
           onClick={() => act({ type: "start" })}
         >
           Start adventure →
-        </button>
+        </PendingButton>
       )}
       {!party && (
         <p>
@@ -116,7 +120,7 @@ export function Lobby({
         </p>
       )}
       {lobby && party && seat >= 0 && !party.sheets[seat] && (
-        <HeroWizard lobby={lobby} act={act} error={error} />
+        <HeroWizard lobby={lobby} act={act} error={error} active={active} />
       )}
       {guests > (seat >= 0 ? 1 : 0) && (
         <small className="eyebrow">
@@ -133,6 +137,9 @@ export function Lobby({
               <details>
                 <summary className="cursor-pointer">
                   {i + 1}. {hero.name} · Ready
+                  {hero.detail && (
+                    <span className="hero-detail">{hero.detail}</span>
+                  )}
                 </summary>
                 <Sheet hero={hero} party={party} index={i} />
               </details>

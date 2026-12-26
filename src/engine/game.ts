@@ -860,7 +860,7 @@ export function project(
       }),
       heroes: p.heroes.map((h, i) =>
         h
-          ? `${i + 1}. ${heroLabel(cards[h.kind].name, h.profile)} · ${h.hp}/${cards[h.kind].hp} HP${h.potion ? " · Potion" : ""}${p.helper === i ? " · Helping" : ""}${c && b ? " · " + b.zones[h.zone] : ""}`
+          ? `${i + 1}. ${h.profile ? h.profile.name + " · " : ""}${cards[h.kind].name} · ${h.hp}/${cards[h.kind].hp} HP${h.potion ? " · Potion" : ""}${p.helper === i ? " · Helping" : ""}${c && b ? " · " + b.zones[h.zone] : ""}`
           : "Waiting for hero",
       ),
     };
@@ -967,20 +967,6 @@ export function project(
   return view;
 }
 
-function heroLabel(
-  name: string,
-  profile?: import("../contracts/game").Profile,
-) {
-  return profile
-    ? profile.name +
-        " · " +
-        profile.ancestry +
-        " " +
-        name +
-        " · " +
-        profile.appearance
-    : name;
-}
 type Card = NonNullable<Campaign["heroes"]>[number];
 function sheet(
   card: Card,
@@ -988,7 +974,10 @@ function sheet(
   position?: string,
 ) {
   return {
-    name: heroLabel(card.name, h.profile),
+    name: h.profile?.name ?? card.name,
+    detail:
+      h.profile &&
+      h.profile.ancestry + " " + card.name + " · " + h.profile.appearance,
     hp: h.hp,
     maximum: card.hp,
     ac: card.ac,

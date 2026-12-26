@@ -37,6 +37,7 @@ export function PlayerSidebar({
         <details>
           <summary className="cursor-pointer">
             <strong>{hero.name}</strong>
+            {hero.detail && <span className="hero-detail">{hero.detail}</span>}
             <span>
               {view.lobby
                 ? "Ready"

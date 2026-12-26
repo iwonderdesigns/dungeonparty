@@ -1,4 +1,10 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
+
+async function host(page: Page) {
+  await page.getByRole("tab", { name: "Host" }).click();
+  await page.getByRole("radio").first().check();
+  await page.getByRole("button", { name: "Create room" }).click();
+}
 
 test("shared practice joins from a link and starts across four profiles", async ({
   browser,
@@ -12,7 +18,7 @@ test("shared practice joins from a link and starts across four profiles", async 
   try {
     await dm.bringToFront();
     await dm.goto("/");
-    await dm.getByRole("button", { name: /Host ·/ }).click();
+    await host(dm);
     const panel = dm.getByRole("complementary", {
       name: "Room invitation",
     });
@@ -183,6 +189,19 @@ test("shared practice joins from a link and starts across four profiles", async 
     await dm.getByRole("tab", { name: "Resume" }).click();
     await dm.getByText("Resume last room").click();
     await expect(dm.getByRole("button", { name: "Pause game" })).toBeVisible();
+    await dm.setViewportSize({ width: 375, height: 720 });
+    await dm.getByRole("button", { name: "Pause game" }).click();
+    await expect(
+      dm.getByRole("heading", { name: "Game paused" }),
+    ).toBeVisible();
+    await expect(
+      leader.getByText("Waiting for the GM to resume", { exact: false }),
+    ).toBeVisible({ timeout: 12000 });
+    await expect(
+      leader.getByRole("button", { name: "Resume game" }),
+    ).toHaveCount(0);
+    await dm.getByRole("button", { name: "Resume game" }).click();
+    await expect(dm.getByRole("button", { name: "Pause game" })).toBeVisible();
   } finally {
     await Promise.all(pages.map((p) => p.close()));
   }
@@ -197,7 +216,7 @@ test("one ready player and the DM can play the opening turn", async ({
     guest = await browser.newPage();
   try {
     await dm.goto("/");
-    await dm.getByRole("button", { name: /Host ·/ }).click();
+    await host(dm);
     const start = dm.getByRole("button", { name: /Start adventure/ });
     await expect(start).toBeDisabled();
     const invite = await dm.getByTestId("invite").innerText();
@@ -243,7 +262,7 @@ test("one ready player and the DM can play the opening turn", async ({
     await expect(wizard).toHaveCount(0);
     await guest
       .locator("summary")
-      .filter({ hasText: "Ash · Elf Ranger" })
+      .filter({ hasText: /Ash.*Elf Ranger · Blue robes/ })
       .click();
     await expect(guest.locator(".sheet dd")).toHaveText(after);
     await expect(guest.locator(".room-sidebar")).toHaveCSS(
@@ -304,14 +323,14 @@ test("room tabs show one panel and support keyboard navigation", async ({
   await page.goto("/");
   const panel = page.getByRole("tabpanel");
   await expect(panel).toHaveCount(1);
-  await expect(panel).toHaveAccessibleName(/^Host$/i);
-  await page.getByRole("tab", { name: "Host" }).press("ArrowRight");
   await expect(panel).toHaveAccessibleName(/^Join$/i);
   await page.getByLabel("Room code").fill("AB23");
-  await page.getByRole("tab", { name: "Join" }).press("End");
+  await page.getByRole("tab", { name: "Join" }).press("ArrowRight");
+  await expect(panel).toHaveAccessibleName(/^Host$/i);
+  await page.getByRole("tab", { name: "Host" }).press("End");
   await expect(panel).toHaveAccessibleName(/^Resume$/i);
   await expect(page.getByLabel("Room code")).toBeHidden();
-  await page.getByRole("tab", { name: "Resume" }).press("ArrowLeft");
+  await page.getByRole("tab", { name: "Resume" }).press("Home");
   await expect(page.getByLabel("Room code")).toHaveValue("AB23");
 });
 
@@ -351,7 +370,7 @@ test("leaving a room asks about an unsaved return code", async ({
 }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.goto("/");
-  await page.getByRole("button", { name: /^Host ·/ }).click();
+  await host(page);
   const leave = page.getByRole("button", { name: "Back to rooms" });
   const confirmation = page.getByRole("alertdialog");
   await leave.click();
@@ -367,4 +386,53 @@ test("leaving a room asks about an unsaved return code", async ({
   await leave.click();
   await expect(confirmation).toHaveCount(0);
   await expect(page.getByRole("tab", { name: "Resume" })).toBeVisible();
+});
+
+test("the room chooser separates choosing, creating and solo rehearsal", async ({
+  page,
+}) => {
+  const created: string[] = [];
+  page.on("request", (request) => {
+    if (request.url().endsWith("/api/practice/rooms"))
+      created.push(request.url());
+  });
+  await page.goto("/");
+  await page.getByRole("tab", { name: "Host" }).click();
+  const adventure = page.getByRole("radio").first();
+  await adventure.check();
+  await expect(adventure).toBeChecked();
+  expect(created).toHaveLength(0);
+  const solo = page.getByRole("button", { name: "Start solo rehearsal" });
+  await solo.click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
+  await expect(
+    page.getByRole("heading", { name: "Choose your adventure" }),
+  ).toBeFocused();
+  await expect(page.getByRole("tablist")).toHaveCount(0);
+  await page.getByRole("button", { name: "Back to rooms" }).click();
+  await expect(solo).toBeFocused();
+  await solo.click();
+  await page.locator(".choice").first().click();
+  await expect(page.locator("[data-table]")).toBeVisible();
+  await page.getByRole("button", { name: "Back to rooms" }).click();
+  await page.getByRole("button", { name: "Stay" }).click();
+  await expect(page.locator("[data-table]")).toBeVisible();
+  await page.getByRole("button", { name: "Back to rooms" }).click();
+  await page.getByRole("button", { name: "Leave", exact: true }).click();
+  await expect(page.getByRole("tablist")).toBeVisible();
+});
+
+test("a refused resume does not mention an invitation", async ({ page }) => {
+  await page.route("**/api/practice/rooms/*/view", (route) =>
+    route.fulfill({ status: 404, json: {} }),
+  );
+  await page.goto("/");
+  await page.evaluate(() =>
+    localStorage.setItem("dungeon.lastRoom", crypto.randomUUID()),
+  );
+  await page.getByRole("tab", { name: "Resume" }).click();
+  await page.getByRole("button", { name: "Resume last room" }).click();
+  const alert = page.locator("section > [role=alert]");
+  await expect(alert).toContainText("The room may have been deleted");
+  await expect(alert).not.toContainText(/invitation/i);
 });

@@ -169,6 +169,7 @@ export function Sheet({
         {party.lead === index ? " · Lead" : ""}
       </small>
       <h3>{hero.name}</h3>
+      {hero.detail && <p className="hero-detail">{hero.detail}</p>}
       <div className="vitals">
         <b>
           {hero.hp} / {hero.maximum} HP

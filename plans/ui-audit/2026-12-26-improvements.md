@@ -27,14 +27,14 @@ Working list for UI cleanup. Tick items as they land and note anything decided d
 - [x] 7. **Every scene has the same heading**, the campaign title (`engine/game.ts:815`). Use the scene or location name with the campaign as a small label.
 - [x] 8. **On phones the story starts below the fold.** Six reference panels fill about 800px first at 320px. Put turn guide, story and choices first.
 - [x] 9. **GM scene map is worse than the player's.** The inspector and Reset positions fall below the fold. Use the same two-pane layout.
-- [ ] 10. **Host is the default tab** though most visitors are joining. Lead with Join or show two clear choices.
-- [ ] 11. **Hosting creates a room on the first click.** Separate choosing an adventure from Create room.
-- [ ] 12. **Solo rehearsal opens under the room chooser**, giving two page headings. Replace the chooser instead.
-- [ ] 13. **The paused screen tells the GM "The game master can resume".** Give the GM a labeled Resume game button there.
-- [ ] 14. **Room actions show no progress.** Use `PendingButton`.
-- [ ] 15. **A failed resume says "Check your invitation"** even when none was used. Tailor the error to the action.
-- [ ] 16. **Hero names carry the whole description** and wrap. Show the name, with the rest as secondary text.
-- [ ] 17. **The banner takes about 215px** in the lobby and on the paused screen. Shrink it inside a room.
+- [x] 10. **Host is the default tab** though most visitors are joining. Lead with Join or show two clear choices.
+- [x] 11. **Hosting creates a room on the first click.** Separate choosing an adventure from Create room.
+- [x] 12. **Solo rehearsal opens under the room chooser**, giving two page headings. Replace the chooser instead.
+- [x] 13. **The paused screen tells the GM "The game master can resume".** Give the GM a labeled Resume game button there.
+- [x] 14. **Room actions show no progress.** Use `PendingButton`.
+- [x] 15. **A failed resume says "Check your invitation"** even when none was used. Tailor the error to the action.
+- [x] 16. **Hero names carry the whole description** and wrap. Show the name, with the rest as secondary text.
+- [x] 17. **The banner takes about 215px** in the lobby and on the paused screen. Shrink it inside a room.
 
 ## Workshop
 
@@ -131,3 +131,13 @@ Working list for UI cleanup. Tick items as they land and note anything decided d
 - `ZoomControl` is on all three maps with one step size. Limits still differ because the maps differ in size.
 - Interface icons are Phosphor. Text arrows and check marks inside labels stay as text.
 - Wording covers the interface, action trail and server messages. Database, API and code names are unchanged. Story text inside published adventures still says "DM", because room content is pinned. New versions of those adventures should change it. Actions recorded before this change keep "DM" and "Guest". The agent tool descriptions in `src/mcp` still say "piece", matching their field names.
+
+**26 December 2026 · Play screens, items 10–17**
+
+- Join is the first tab. The Workshop still opens on Host, because its author has just chosen Host privately. Hosting picks an adventure, then Create room. A single adventure is already selected.
+- Solo rehearsal replaces the room chooser. Back to rooms asks first once a rehearsal is loaded, since leaving loses it.
+- The paused screen has Resume game for the GM. On narrow screens Pause game sits at the top of the scene. The return code follows the paused message instead of preceding it.
+- Entry, start and resume buttons name their progress. Other room actions show a "Working…" note after 0.4 seconds, so quick responses don't flash it.
+- Refusals depend on the action. Join and return code messages list the likely causes without saying whether a room exists.
+- Hero sheets carry the name and a separate `detail` for ancestry, class and appearance. The party list shows name and class only.
+- The banner is 64px inside a room.

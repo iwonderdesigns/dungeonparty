@@ -78,6 +78,8 @@ export type JournalEntry = {
 };
 export type HeroSheet = {
   name: string;
+  /** Ancestry, class and appearance, when the hero has a profile. */
+  detail?: string;
   hp: number;
   maximum: number;
   ac: number;
