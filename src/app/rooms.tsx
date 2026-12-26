@@ -1,4 +1,6 @@
 "use client";
+import { ConfirmDialog } from "./dialog";
+import { ReturnCode } from "./return-code";
 import { ImageSource } from "./adventure-image";
 import { Field } from "./field";
 import { TabControl, TabPanel } from "./tab-control";
@@ -17,6 +19,7 @@ import {
   useRef,
   useEffect,
   useEffectEvent,
+  useImperativeHandle,
 } from "react";
 import { createClient } from "@supabase/supabase-js";
 import type { FogIntent } from "../contracts/fog";
@@ -55,11 +58,13 @@ type RequestInfo = { path: string; body?: unknown; key?: string };
 const tabs = ["Host", "Join", "Resume"] as const;
 const last = "dungeon.lastRoom";
 export default function Rooms({
+  ref,
   catalog,
   prepare,
   practice = false,
   solo,
 }: {
+  ref?: React.Ref<{ leave: (action: () => void) => void }>;
   prepare?: (token: string) => Promise<string>;
   practice?: boolean;
   solo?: React.ReactNode;
@@ -88,7 +93,32 @@ export default function Rooms({
       (invalid === "join" ? code : previous).current?.focus();
   }, [busy, invalid]);
   const [view, setView] = useState<RoomView>();
-  const [codes, setCodes] = useState<{ secret: string }>();
+  const [codes, setCodes] = useState<{ secret: string; copied?: boolean }>();
+  // The server can't show a return code again, so hold the exit until it is saved.
+  const unsaved = !!codes && !codes.copied;
+  const [leaving, setLeaving] = useState<{ action: () => void }>();
+  function leave(action: () => void) {
+    if (unsaved) setLeaving({ action });
+    else action();
+  }
+  useImperativeHandle(
+    ref,
+    () => ({
+      leave(action) {
+        if (unsaved) setLeaving({ action });
+        else action();
+      },
+    }),
+    [unsaved],
+  );
+  useEffect(() => {
+    if (!unsaved) return;
+    function warn(event: BeforeUnloadEvent) {
+      event.preventDefault();
+    }
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [unsaved]);
   // Serialize writes without dimming the table or stealing map focus during a move.
   const moving = useRef(false);
   const [error, setError] = useState("");
@@ -273,21 +303,12 @@ export default function Rooms({
   const player = view?.role === "guest" && !!(view.lobby || view.scene?.party);
   const sidebar = player || view?.role === "dm";
   const recovery = codes && (
-    <details className="my-3">
-      <summary className="cursor-pointer">Save private return code</summary>
-      <aside>
-        <p>
-          Keep this private. It lets you reclaim your seat on another device.
-          Save it before leaving or reloading.
-        </p>
-        <code className="break-all" data-testid="secret">
-          {codes.secret}
-        </code>
-        <button className="block" onClick={() => setCodes(undefined)}>
-          I saved my code
-        </button>
-      </aside>
-    </details>
+    <ReturnCode
+      secret={codes.secret}
+      copied={!!codes.copied}
+      onCopied={() => setCodes({ ...codes, copied: true })}
+      dismiss={() => setCodes(undefined)}
+    />
   );
   const character = player && (
     <PlayerSidebar
@@ -328,6 +349,46 @@ export default function Rooms({
       </aside>
     );
   const guide = view?.phase !== "paused" && view?.scene;
+  // During play these follow the story, so narrow screens open on the scene.
+  const panels = view && sidebar && (
+    <div className="room-sidebar">
+      {!player && view.phase === "lobby" && shared && (
+        <Invitation invite={shared} />
+      )}
+      {guide ? (
+        <FieldGuide
+          act={act}
+          view={guide}
+          atlas={
+            view.atlas
+              ? {
+                  map: view.atlas,
+                  source: view.roomId + "/" + view.role,
+                  load: async (signal) =>
+                    fetch("/api/v1/rooms/" + view.roomId + "/atlas", {
+                      headers: {
+                        Authorization: "Bearer " + (await identity()),
+                      },
+                      cache: "no-store",
+                      signal,
+                    }),
+                  change:
+                    view.role === "dm" && view.phase === "active"
+                      ? act
+                      : undefined,
+                }
+              : undefined
+          }
+        >
+          {player ? character : controls}
+        </FieldGuide>
+      ) : player ? (
+        character
+      ) : (
+        controls
+      )}
+    </div>
+  );
   return (
     <ImageSource value={roomId && !practice ? loadImage : null}>
       <section aria-busy={busy}>
@@ -511,49 +572,7 @@ export default function Rooms({
             </>
           ) : (
             <>
-              {sidebar && (
-                <div className="room-sidebar">
-                  {!player && view.phase === "lobby" && shared && (
-                    <Invitation invite={shared} />
-                  )}
-                  {guide ? (
-                    <FieldGuide
-                      act={act}
-                      view={guide}
-                      atlas={
-                        view.atlas
-                          ? {
-                              map: view.atlas,
-                              source: view.roomId + "/" + view.role,
-                              load: async (signal) =>
-                                fetch(
-                                  "/api/v1/rooms/" + view.roomId + "/atlas",
-                                  {
-                                    headers: {
-                                      Authorization:
-                                        "Bearer " + (await identity()),
-                                    },
-                                    cache: "no-store",
-                                    signal,
-                                  },
-                                ),
-                              change:
-                                view.role === "dm" && view.phase === "active"
-                                  ? act
-                                  : undefined,
-                            }
-                          : undefined
-                      }
-                    >
-                      {player ? character : controls}
-                    </FieldGuide>
-                  ) : player ? (
-                    character
-                  ) : (
-                    controls
-                  )}
-                </div>
-              )}
+              {!guide && panels}
               {status === "Offline" && (
                 <p role="alert">
                   Connection interrupted. Checking for updates…
@@ -571,13 +590,15 @@ export default function Rooms({
                   <Lobby view={view} act={act} error={error} />
                 )}
               </fieldset>
+              {guide && panels}
               <footer className="flex items-center justify-between gap-3">
                 <button
-                  onClick={() => {
-                    setCodes(undefined);
-
-                    setView(undefined);
-                  }}
+                  onClick={() =>
+                    leave(() => {
+                      setCodes(undefined);
+                      setView(undefined);
+                    })
+                  }
                 >
                   Back to rooms
                 </button>
@@ -607,6 +628,23 @@ export default function Rooms({
             </>
           )}
         </fieldset>
+        {leaving && codes && (
+          <ConfirmDialog
+            title="Leave without your return code?"
+            confirm="Leave anyway"
+            danger
+            cancel="Stay"
+            onCancel={() => setLeaving(undefined)}
+            onConfirm={() => {
+              setLeaving(undefined);
+              setCodes(undefined);
+              leaving.action();
+            }}
+          >
+            You can still resume in this browser. Without the code you can’t
+            return on another device, and it won’t be shown again.
+          </ConfirmDialog>
+        )}
       </section>
       {!view && !codes && !invitation && solo}
     </ImageSource>

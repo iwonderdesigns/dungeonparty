@@ -495,7 +495,7 @@ it("shows shared artwork once per nearby or selected object while keeping its ac
     expect(html).not.toContain("mountain lake");
     expect(html).toContain("Painting — Three family portraits.");
     expect(
-      html.split('class="player-sidebar"')[1].match(/Three family portraits/g),
+      html.split('class="play-sidebar"')[1].match(/Three family portraits/g),
     ).toHaveLength(1);
     expect(html).toContain("Study the frame");
     expect(html).toContain("Portraits");
@@ -630,7 +630,7 @@ it("allows only the seated hero to explore and shows adjacent public details wit
       createElement(SceneMap, { map, player: true, act: () => {} }),
     );
     expect(html).not.toMatch(/Secret lock|Trap inside|Reset positions/);
-    return html.split('class="player-sidebar"')[1];
+    return html.split('class="play-sidebar"')[1];
   };
   expect(render(moved)).toContain("A brass latch");
   expect(

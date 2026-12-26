@@ -1,37 +1,7 @@
 import { useId, type ReactNode } from "react";
+import { escapeDialog, showDialog } from "../dialog";
 import { ModalLayout } from "../modal-layout";
 import { PencilSimpleIcon } from "@phosphor-icons/react/dist/csr/PencilSimple";
-
-export function showDialog(dialog: HTMLDialogElement | null) {
-  if (!dialog) return;
-  // On a deep link React attaches nested refs before their parents.
-  const parents: HTMLDialogElement[] = [];
-  for (
-    let parent = dialog.parentElement?.closest("dialog");
-    parent && !parent.open;
-    parent = parent.parentElement?.closest("dialog")
-  )
-    parents.unshift(parent);
-  for (const parent of parents) parent.showModal();
-  if (!dialog.open) dialog.showModal();
-  return () => dialog.close();
-}
-
-// Browsers can group dialogs opened without separate user gestures.
-// Handle Escape on the focused layer before native dismissal closes the group.
-export function escapeDialog(close: () => void) {
-  return (event: React.KeyboardEvent<HTMLDialogElement>) => {
-    if (
-      event.key === "Escape" &&
-      !event.defaultPrevented &&
-      event.target instanceof Element &&
-      event.target.closest(":modal") === event.currentTarget
-    ) {
-      event.preventDefault();
-      close();
-    }
-  };
-}
 
 export function EntryCard({
   symbol,

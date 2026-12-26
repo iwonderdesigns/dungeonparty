@@ -20,7 +20,9 @@ test("keyboard-only rehearsal at narrow width with reduced motion", async ({
   await key("Tab");
   await expect(start).toBeFocused();
   await key("Enter");
-  await expect(page.getByRole("heading", { name: story.title })).toBeFocused();
+  await expect(
+    page.getByRole("heading", { name: story.scenes[0].location.name }),
+  ).toBeFocused();
   await fits();
   await key("Tab");
   const first = page.getByRole("button", { name: story.heroes[0].name + " ·" });

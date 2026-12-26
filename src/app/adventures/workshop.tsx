@@ -8,7 +8,7 @@ import Link from "next/link";
 import { createClient } from "@supabase/supabase-js";
 import { useCallback, useTransition, useRef, useEffect, useState } from "react";
 import { createDraft, type Draft } from "../../contracts/adventure";
-import Editor, { type EditorHandle } from "./editor";
+import Editor, { type LeaveHandle } from "./editor";
 import { ImageSource } from "../adventure-image";
 import Table from "../table";
 import Rooms from "../rooms";
@@ -94,13 +94,16 @@ export default function Workshop({
     const res = await request(input, seat);
     const data = await res.json();
     if (!res.ok)
-      throw Error(
-        data?.message ??
-          (res.status === 409
-            ? "Another version was saved. Reload or save a copy."
-            : res.status === 403
-              ? "Verify your email and sign in again."
-              : "Adventure unavailable. Try again."),
+      throw Object.assign(
+        Error(
+          data?.message ??
+            (res.status === 409
+              ? "This adventure changed since you opened this page. Reload to see the latest version."
+              : res.status === 403
+                ? "Verify your email and sign in again."
+                : "Adventure unavailable. Try again."),
+        ),
+        { status: res.status },
       );
     return data;
   };
@@ -138,7 +141,14 @@ export default function Workshop({
     const row = await api<{ id: string }>({ op: "create", draft });
     startOpening(() => router.push("/adventures/" + row.id + "/edit"));
   }
-  const editor = useRef<EditorHandle>(null);
+  const [loads, setLoads] = useState(0);
+  async function reload() {
+    R(await api<RecordDraft>({ op: "get", id }));
+    // Remount the editor with the saved draft and a fresh history.
+    setLoads((count) => count + 1);
+  }
+  // The editor and host rooms can hold navigation until work is safe.
+  const page = useRef<LeaveHandle>(null);
   const [notice, setNotice] = useState("");
   const { run, active, busy: pending } = usePendingAction();
   const busy = pending || opening;
@@ -148,11 +158,11 @@ export default function Workshop({
     run(key, task, E);
   }
   function leave(action: () => void) {
-    if (editor.current) editor.current.leave(action);
+    if (page.current) page.current.leave(action);
     else action();
   }
   function navigate(href: string, event: { preventDefault: () => void }) {
-    if (!editor.current) return;
+    if (!page.current) return;
     event.preventDefault();
     leave(() => router.push(href));
   }
@@ -294,16 +304,25 @@ export default function Workshop({
       ) : record && id ? (
         "draft" in record ? (
           <Editor
-            ref={editor}
+            key={loads}
+            ref={page}
             background={background}
             {...record}
             id={id}
             api={api}
             copy={create}
+            reload={reload}
           />
         ) : (
           <>
-            <Link href={"/adventures/" + id + "/edit"}>← Back to editor</Link>
+            <Link
+              href={"/adventures/" + id + "/edit"}
+              onNavigate={(event) =>
+                navigate("/adventures/" + id + "/edit", event)
+              }
+            >
+              ← Back to editor
+            </Link>
             {mode === "preview" ? (
               <ImageSource value={background}>
                 <Table
@@ -321,6 +340,7 @@ export default function Workshop({
               </ImageSource>
             ) : (
               <Rooms
+                ref={page}
                 catalog={[{ id: "private", title: record.title, minimum: 1 }]}
                 prepare={async (seat) =>
                   (

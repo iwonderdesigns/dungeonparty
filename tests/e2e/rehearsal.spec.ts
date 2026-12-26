@@ -60,6 +60,13 @@ for (const pkg of [tower, train])
     await click("Continue with the item");
     await expect(page.getByText(pkg.scenes[1].read)).toBeVisible();
     await click("Reset adventure");
+    const reset = page.getByRole("alertdialog");
+    await expect(reset.getByRole("button", { name: "Cancel" })).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(reset).toHaveCount(0);
+    await expect(page.getByText(pkg.scenes[1].read)).toBeVisible();
+    await click("Reset adventure");
+    await reset.getByRole("button", { name: "Reset" }).click();
     await expect(
       page.getByRole("region", { name: "Party inventory" }).getByText("Empty"),
     ).toBeVisible();

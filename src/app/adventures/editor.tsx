@@ -1,5 +1,10 @@
 "use client";
-import { escapeDialog, showDialog, EntryCard, EntryDialog } from "./entry";
+/* Each render edits its own clone of the draft, then commit() stores it. The
+   React Compiler rules reject that pattern. The compiler is not enabled. */
+/* eslint-disable react-hooks/immutability, react-hooks/refs */
+import { ConfirmDialog, escapeDialog, showDialog } from "../dialog";
+import { EntryCard, EntryDialog } from "./entry";
+import { HistoryButtons, type EditHistory } from "./history-buttons";
 import { GiftIcon } from "@phosphor-icons/react/dist/csr/Gift";
 import { MapPinIcon } from "@phosphor-icons/react/dist/csr/MapPin";
 import { showHint } from "../hint";
@@ -31,10 +36,10 @@ import { MarkdownField } from "../markdown-field";
 import StoryMap from "./story-map";
 import { Dropdown } from "./dropdown";
 import { TabControl, TabPanel } from "../tab-control";
-import { IconButton, useHintDismiss } from "../icon-button";
+import { useHintDismiss } from "../icon-button";
 import { SealCheckIcon } from "@phosphor-icons/react/dist/csr/SealCheck";
 import { PlayIcon } from "@phosphor-icons/react/dist/csr/Play";
-import { LockKeyIcon } from "@phosphor-icons/react/dist/csr/LockKey";
+import { UsersThreeIcon } from "@phosphor-icons/react/dist/csr/UsersThree";
 import { PlayerMapPreview } from "./player-map-preview";
 import { SceneMap } from "../scene-map";
 import { RichText } from "../rich-text";
@@ -91,7 +96,10 @@ function subscribeLocation(update: () => void) {
     window.removeEventListener("editorchange", update);
   };
 }
-export type EditorHandle = { leave: (action: () => void) => void };
+export type LeaveHandle = { leave: (action: () => void) => void };
+function outdated(error: unknown) {
+  return (error as { status?: number }).status === 409;
+}
 export default function Editor({
   ref,
   background,
@@ -100,14 +108,16 @@ export default function Editor({
   id,
   api,
   copy,
+  reload,
 }: {
-  ref?: React.Ref<EditorHandle>;
+  ref?: React.Ref<LeaveHandle>;
   background: (source: File | string) => Promise<Response>;
   draft: Draft;
   revision: number;
   id: string;
   api: Api;
   copy: (d: Draft) => Promise<void>;
+  reload: () => Promise<void>;
 }) {
   const adventureGroup = useId(),
     sceneGroup = useId();
@@ -117,6 +127,8 @@ export default function Editor({
     [saved, S] = useState(doc),
     [busy, B] = useState(false),
     [error, E] = useState(""),
+    [conflict, setConflict] = useState(false),
+    [replacing, setReplacing] = useState(false),
     [msg, M] = useState(""),
     [dm, G] = useState(false);
   const search = useSyncExternalStore(
@@ -152,13 +164,12 @@ export default function Editor({
       });
     else navigate({ ...view, detail: { sceneId, target } });
   }
-  function closeDetail() {
-    navigate({ ...view, detail: undefined, linkedItem: undefined }, true);
-  }
   const [previewId, setPreviewId] = useState("");
   const rev = useRef(revision),
     undo = useRef<Draft[]>([]),
     redo = useRef<Draft[]>([]);
+  // Refs don't render, so keep their sizes in state for the buttons.
+  const [depth, setDepth] = useState({ undo: 0, redo: 0 });
   const photos = useImageUpload(background, (target: PhotoTarget, asset) => {
     if (target.kind === "piece") {
       const piece = d.scenes
@@ -226,7 +237,10 @@ export default function Editor({
                   rev.current = r.revision;
                   S(doc);
                 })
-                .catch((e) => E(e.message))
+                .catch((e) => {
+                  setConflict(outdated(e));
+                  E(e.message);
+                })
                 .finally(() => B(false));
             },
             exit ? 0 : 650,
@@ -245,8 +259,15 @@ export default function Editor({
   function commit() {
     undo.current = [...undo.current.slice(-49), doc];
     redo.current = [];
+    setDepth({ undo: undo.current.length, redo: 0 });
     D(d);
     M("");
+  }
+  // Take an addition that came to nothing out of the history too.
+  function forgetAddition(sceneId: string) {
+    if (!justAdded(undo.current, sceneId)) return;
+    undo.current = undo.current.slice(0, -2);
+    setDepth({ undo: undo.current.length, redo: 0 });
   }
   function travel(from: Draft[], to: Draft[]) {
     // A map opened above an unsaved item shares the adventure undo history.
@@ -267,9 +288,19 @@ export default function Editor({
       // Undo can change which action occupies the upload's target index.
       if (photos.pending?.target.kind === "action") photos.clear();
       to.push(doc);
+      setDepth({ undo: undo.current.length, redo: redo.current.length });
       D(next);
       M("");
     }
+  }
+  const edits: EditHistory = {
+    undo: () => travel(undo.current, redo.current),
+    redo: () => travel(redo.current, undo.current),
+    canUndo: depth.undo > 0,
+    canRedo: depth.redo > 0,
+  };
+  function removed(name: string) {
+    M(name + " removed. Choose Undo to restore it.");
   }
   function field(
     label: string,
@@ -579,6 +610,7 @@ export default function Editor({
             s.exits.splice(n, 1);
             close();
             commit();
+            removed("Route");
           }}
         >
           Remove route
@@ -589,6 +621,17 @@ export default function Editor({
   const i = d.scenes.findIndex((s) => s.id === sceneId),
     s = d.scenes[i];
   const linked = d.things.find((t) => t.id === linkedItem);
+  function focusAdd(kind: "action" | "route") {
+    if (view.scene)
+      requestAnimationFrame(() =>
+        document
+          .querySelector<HTMLButtonElement>(`[data-add-entry="${kind}"]`)
+          ?.focus(),
+      );
+  }
+  function closeDetail() {
+    navigate({ ...view, detail: undefined, linkedItem: undefined }, true);
+  }
   function closeScene() {
     navigate({ tab: activeTab, thing }, true);
   }
@@ -620,6 +663,11 @@ export default function Editor({
       else M("Ready to rehearse. Test each route before hosting.");
     } catch (e) {
       const m = (e as Error).message;
+      if (outdated(e)) {
+        setConflict(true);
+        E(m);
+        return;
+      }
       const target =
         d.scenes.find((x) => m.includes(x.id)) ??
         d.scenes[Number(m.match(/scenes\.(\d+)/)?.[1])];
@@ -643,10 +691,15 @@ export default function Editor({
     : photos.pending
       ? "Uploading image…"
       : error
-        ? "Save failed"
+        ? conflict
+          ? "Newer version found"
+          : "Save failed"
         : dirty || busy
           ? "Saving…"
           : "✓ Saved";
+  function loadLatest() {
+    copying.run("reload", reload, E);
+  }
   const feedback = (
     <>
       {photos.error && (
@@ -656,9 +709,26 @@ export default function Editor({
       )}
       {error && (
         <p role="alert">
-          {error} <button onClick={() => E("")}>Retry</button>
+          {conflict
+            ? "A newer version of this adventure was saved somewhere else. " +
+              (dirty
+                ? "Save a copy to keep your latest edits, or load the newer version."
+                : "Load it to continue.")
+            : error}{" "}
+          {conflict ? (
+            <PendingButton
+              disabled={copying.busy}
+              pending={copying.active === "reload" ? "Loading…" : undefined}
+              onClick={() => (dirty ? setReplacing(true) : loadLatest())}
+            >
+              Load newer version
+            </PendingButton>
+          ) : (
+            <button onClick={() => E("")}>Retry</button>
+          )}
           <PendingButton
-            pending={copying.busy ? "Copying…" : undefined}
+            disabled={copying.busy}
+            pending={copying.active === "copy" ? "Copying…" : undefined}
             onClick={() => copying.run("copy", () => copy(doc), E)}
           >
             Save a copy
@@ -677,21 +747,22 @@ export default function Editor({
           current={current}
           status={saveStatus}
           feedback={feedback}
-          close={closeDetail}
+          close={() => {
+            closeDetail();
+            if (!untouched(current) || photos.pending) return;
+            entries.splice(target.index, 1);
+            commit();
+            forgetAddition(scene.id);
+            focusAdd(target.kind);
+          }}
           uploading={photos.pending?.target.kind === "action"}
           commit={commit}
           remove={() => {
             entries.splice(target.index, 1);
             commit();
             closeDetail();
-            if (view.scene)
-              requestAnimationFrame(() =>
-                document
-                  .querySelector<HTMLButtonElement>(
-                    `[data-add-entry="${target.kind}"]`,
-                  )
-                  ?.focus(),
-              );
+            removed(target.kind === "action" ? "Action" : "Route");
+            focusAdd(target.kind);
           }}
         >
           {"ability" in current
@@ -827,35 +898,37 @@ export default function Editor({
         </div>
       )}
       <div className="tools">
+        <strong className="adventure-title">
+          {d.title.trim() || "Untitled adventure"}
+        </strong>
         <span className="save-status" role="status">
           {saveStatus}
         </span>
+        {activeTab !== "Story Map" && (
+          <div role="group" aria-label="Edit history" className="edit-history">
+            <HistoryButtons history={edits} />
+          </div>
+        )}
         <fieldset
           className="adventure-actions"
           disabled={
             dirty || busy || !!error || !!photos.pending || checking.busy
           }
         >
-          <IconButton
-            label="Check"
-            info="Check adventure readiness"
-            onClick={() => checking.run("check", () => check(), E)}
-          >
-            <SealCheckIcon />
-          </IconButton>
-          <IconButton
-            label="Rehearse"
+          <button onClick={() => checking.run("check", () => check(), E)}>
+            <SealCheckIcon aria-hidden="true" /> Check
+          </button>
+          <button
             onClick={() => checking.run("preview", () => check("preview"), E)}
           >
-            <PlayIcon />
-          </IconButton>
-          <IconButton
-            label="Host privately"
+            <PlayIcon aria-hidden="true" /> Rehearse
+          </button>
+          <button
             className="gold"
             onClick={() => checking.run("host", () => check("host"), E)}
           >
-            <LockKeyIcon />
-          </IconButton>
+            <UsersThreeIcon aria-hidden="true" /> Host privately
+          </button>
         </fieldset>
       </div>
       {!s && feedback}
@@ -890,23 +963,23 @@ export default function Editor({
               remove={(entry) => {
                 d.things = d.things.filter((t) => t.id !== entry.id);
                 commit();
+                removed(entry.item ? "Item" : "Fact");
               }}
-              undo={() => travel(undo.current, redo.current)}
-              redo={() => travel(redo.current, undo.current)}
             />
           ) : activeTab === "Story Map" ? (
             <StoryMap
               background={background}
               changeRegions={(regions) => {
+                const fewer = regions.length < (d.regions?.length ?? 0);
                 patch(d, { regions });
                 commit();
+                if (fewer) removed("Region");
               }}
               changeBackground={(asset) => {
                 patch(d, { storyBackground: asset });
                 commit();
               }}
-              undo={() => travel(undo.current, redo.current)}
-              redo={() => travel(redo.current, undo.current)}
+              history={edits}
               selected={scene?.id ?? selected ?? d.entry}
               select={select}
               draft={d}
@@ -947,7 +1020,7 @@ export default function Editor({
         <dialog
           ref={showDialog}
           className="scene-editor"
-          aria-label="Edit Scene"
+          aria-labelledby={sceneGroup + "-title"}
           onKeyDown={escapeDialog(closeScene)}
           onCancel={(event) => {
             if (event.target === event.currentTarget) closeScene();
@@ -956,7 +1029,9 @@ export default function Editor({
           <ModalLayout
             heading={
               <div className="scene-tools">
-                <strong>Edit Scene</strong>
+                <h2 id={sceneGroup + "-title"} title={s.name}>
+                  Edit scene · {s.name.trim() || "Unnamed scene"}
+                </h2>
                 <TabControl
                   group={sceneGroup}
                   label="Scene"
@@ -975,6 +1050,15 @@ export default function Editor({
                 <span className="save-status" role="status">
                   {saveStatus}
                 </span>
+                {!mapping && (
+                  <div
+                    role="group"
+                    aria-label="Edit history"
+                    className="edit-history"
+                  >
+                    <HistoryButtons history={edits} />
+                  </div>
+                )}
               </div>
             }
             actions={
@@ -1065,8 +1149,8 @@ export default function Editor({
                         },
                       }}
                       title={s.name}
-                      undo={() => travel(undo.current, redo.current)}
-                      redo={() => travel(redo.current, undo.current)}
+                      undo={edits.undo}
+                      redo={edits.redo}
                       key={s.id}
                       linkedDescription={(item) =>
                         d.things.find(
@@ -1262,7 +1346,7 @@ export default function Editor({
                             }
                             kind="route"
                             entries={s.exits}
-                            create={() => ({ label: "", to: "", when: "" })}
+                            create={blankRoute}
                             draft={d}
                             commit={commit}
                           />
@@ -1275,6 +1359,21 @@ export default function Editor({
             </div>
           </ModalLayout>
         </dialog>
+      )}
+      {replacing && (
+        <ConfirmDialog
+          danger
+          title="Load the newer version?"
+          confirm="Discard edits and load"
+          onCancel={() => setReplacing(false)}
+          onConfirm={() => {
+            setReplacing(false);
+            loadLatest();
+          }}
+        >
+          Your edits since the last save will be lost. To keep them, cancel and
+          choose Save a copy first.
+        </ConfirmDialog>
       )}
       {s && detail && referenceEditor(s, detail.target)}
       {linked && (
@@ -1502,8 +1601,6 @@ function ThingLibrary({
   request,
   save,
   remove,
-  undo,
-  redo,
 }: {
   draft: Draft;
   request: BackgroundRequest;
@@ -1512,8 +1609,6 @@ function ThingLibrary({
   setEditor: (editor?: ThingEditor) => void;
   save: (item: boolean, fields: ThingFields, entry?: Thing) => void;
   remove: (entry: Thing) => void;
-  undo: () => void;
-  redo: () => void;
 }) {
   const [filter, setFilter] = useState("All");
   const [search, setSearch] = useState("");
@@ -1536,11 +1631,7 @@ function ThingLibrary({
   const usage = thingUsage(draft);
   return (
     <>
-      <div className="thing-heading">
-        <h1>Items & Facts</h1>
-        <button onClick={undo}>Undo</button>
-        <button onClick={redo}>Redo</button>
-      </div>
+      <h1>Items & Facts</h1>
       <p>
         Actions can give an item or make a fact true to unlock later choices.
       </p>
@@ -1717,6 +1808,25 @@ function ThingDialog({
   });
   const [image, setImage] = useState(entry?.image);
   const photo = useImageUpload(request, (_: void, id) => setImage(id));
+  const [discarding, setDiscarding] = useState(false);
+  const changed =
+    name !== (entry?.name ?? "") ||
+    image !== entry?.image ||
+    (details.description ?? "") !== (entry?.description ?? "") ||
+    (details.gmDescription ?? "") !== (entry?.gmDescription ?? "") ||
+    !!photo.pending;
+  useEffect(() => {
+    if (!changed) return;
+    function warn(event: BeforeUnloadEvent) {
+      event.preventDefault();
+    }
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [changed]);
+  function dismiss() {
+    if (changed) setDiscarding(true);
+    else cancel();
+  }
   const kind = item ? "item" : "fact";
   const title = (entry ? "Edit " : "Add ") + kind;
   const error = name.trim()
@@ -1741,8 +1851,13 @@ function ThingDialog({
       }
       aria-label={title}
       ref={showDialog}
-      onKeyDown={escapeDialog(cancel)}
-      onCancel={cancel}
+      onKeyDown={escapeDialog(dismiss)}
+      onCancel={(event) => {
+        // A dismissed file picker also sends a cancel event.
+        if (event.target !== event.currentTarget) return;
+        event.preventDefault();
+        dismiss();
+      }}
     >
       <form
         onSubmit={(event) => {
@@ -1769,7 +1884,7 @@ function ThingDialog({
                   Remove {kind}
                 </button>
               )}
-              <button type="button" onClick={cancel}>
+              <button type="button" onClick={dismiss}>
                 Cancel
               </button>
               <button className="gold" type="submit" disabled={disabled}>
@@ -1823,8 +1938,40 @@ function ThingDialog({
           )}
         </ModalLayout>
       </form>
+      {discarding && (
+        <ConfirmDialog
+          danger
+          title="Discard your changes?"
+          confirm="Discard changes"
+          cancel="Keep editing"
+          onConfirm={cancel}
+          onCancel={() => setDiscarding(false)}
+        >
+          {entry
+            ? "Your edits to this " + kind + " haven’t been saved."
+            : "This " + kind + " hasn’t been added yet."}
+        </ConfirmDialog>
+      )}
     </dialog>
   );
+}
+
+// Adding an entry saves a blank one, so closing it unchanged leaves clutter.
+function untouched(entry: SceneAction | SceneRoute) {
+  const blank = "ability" in entry ? blankAction() : blankRoute();
+  return JSON.stringify(entry) === JSON.stringify(blank);
+}
+// Whether the last recorded change added one action or route to a scene.
+function justAdded(history: Draft[], sceneId: string) {
+  const count = (draft?: Draft) => {
+    const scene = draft?.scenes.find((s) => s.id === sceneId);
+    return scene && scene.actions.length + scene.exits.length;
+  };
+  return count(history.at(-2)) === count(history.at(-1))! - 1;
+}
+
+function blankRoute(): SceneRoute {
+  return { label: "", to: "", when: "" };
 }
 
 type SceneAction = SceneDraft["actions"][number];

@@ -50,6 +50,10 @@ test("a party takes the ford, solves the mill and rings the bell", async ({
   await expect(page.getByText(/startled apprentice/)).toBeVisible();
   await expect(page.getByText("Rehearsal complete")).toBeVisible();
   await click("Reset adventure");
+  await page
+    .getByRole("alertdialog")
+    .getByRole("button", { name: "Reset" })
+    .click();
   await click("Switch to guest");
   await expect(page.getByRole("button", { name: "Fighter ·" })).toBeVisible();
 });
@@ -193,7 +197,7 @@ test("the GM reveals a secret map glyph while the party keeps its proposal", asy
       y: target!.y - bounds!.y + target!.height / 2,
     },
   });
-  await expect(guide.locator(".player-sidebar .inspector")).toContainText(
+  await expect(guide.locator(".play-sidebar .inspector")).toContainText(
     "Fiddler",
   );
   await page.route(

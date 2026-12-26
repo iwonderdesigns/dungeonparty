@@ -851,11 +851,7 @@ export function SceneMap({
           close={() => setLibraryOpen(false)}
         />
       )}
-      <div
-        className={
-          editable ? "map-workspace" : player ? "player-map" : undefined
-        }
-      >
+      <div className={editable ? "map-workspace" : "play-map"}>
         <div className="map-stage">
           {previewPiece && (
             <div className="dock map-drop" data-valid={dropAllowed}>
@@ -1084,8 +1080,8 @@ export function SceneMap({
               tabIndex={0}
               shapeRendering="crispEdges"
               style={{
-                width: player
-                  ? `min(${zoom * 100}%, calc(var(--player-height, 100000px) * ${(zoom * map.width) / map.height}))`
+                width: !editable
+                  ? `min(${zoom * 100}%, calc(var(--play-height, 100000px) * ${(zoom * map.width) / map.height}))`
                   : zoom * 100 + "%",
                 touchAction: "none",
                 cursor:
@@ -1461,10 +1457,8 @@ export function SceneMap({
           )}
         </div>
         <div
-          ref={player ? sidebar : undefined}
-          className={
-            editable ? "piece-panel" : player ? "player-sidebar" : undefined
-          }
+          ref={editable ? undefined : sidebar}
+          className={editable ? "piece-panel" : "play-sidebar"}
         >
           {mine && (
             <div className="hero-position">
@@ -1517,6 +1511,11 @@ export function SceneMap({
               </button>
             )}
           </div>
+          {act && !player && !editable && !p && (
+            <p className="map-hint">
+              Select an object on the map to move, reveal or conceal it.
+            </p>
+          )}
           {editable && !p && (
             <p className="map-hint">
               Select an item on the map or place one to edit its details.

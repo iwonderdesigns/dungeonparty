@@ -418,6 +418,7 @@ export function FieldGuide({
     <div className="guide">
       <nav
         className="reference-tools player-guide"
+        tabIndex={-1}
         aria-label="Adventure tools"
       >
         {(!player || view.party) && (

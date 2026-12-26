@@ -92,6 +92,7 @@ Move focus inside on open. Escape dismisses the topmost dialog and closing retur
 
 - Use [Field and CredentialFields](src/app/field.tsx) for labeled inputs and account forms. Keep each sign-in flow responsible for its own session. Use `.eyebrow` for short uppercase markers.
 - Use [PendingButton and usePendingAction](src/app/pending-button.tsx) for async actions. Pass a function so the guard runs before work starts.
+- Use [ConfirmDialog](src/app/dialog.tsx) before discarding work that Undo cannot restore. It starts focus on the safe choice. When Undo can restore a removal, act at once and announce it.
 - Compose [EntryCard and EntryDialog](src/app/adventures/entry.tsx) for Workshop actions, routes and object interactions. Supply the removal rules from the editor.
 - Use [IconButton](src/app/icon-button.tsx) for room and map tools. Use [TabControl and TabPanel](src/app/tab-control.tsx) with a shared, unique group ID per tab set.
 - Use [AdventureImage and ArtworkSlot](src/app/adventure-image.tsx) for authorized artwork and placeholders. Give [MoveSummary](src/app/move-summary.tsx) only the visible fields needed by that audience.

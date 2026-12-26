@@ -1,5 +1,6 @@
 "use client";
 import { useState, useRef, useEffect } from "react";
+import { ConfirmDialog } from "./dialog";
 import { MoveSummary } from "./move-summary";
 import { ActionGlyph, RouteGlyph } from "./action-glyph";
 import { AdventureImage } from "./adventure-image";
@@ -25,6 +26,7 @@ export default function Table({
   const returnFocus = useRef<string | null>(null);
   const [atlas, setAtlas] = useState<AtlasView>();
   const [view, setView] = useState<View>();
+  const [resetting, setResetting] = useState(false);
   const [report, setReport] =
     useState<Record<"accept" | "skip", { steps: number; result: string }>>();
   // Serialize writes without dimming the table or stealing map focus during a move.
@@ -221,7 +223,7 @@ export default function Table({
             )}
             {dm && (
               <footer>
-                <button onClick={() => act({ type: "reset" })}>
+                <button onClick={() => setResetting(true)}>
                   Reset adventure
                 </button>{" "}
                 {catalog.length > 1 && (
@@ -239,6 +241,21 @@ export default function Table({
           </>
         )}
       </fieldset>
+      {resetting && (
+        <ConfirmDialog
+          danger
+          title="Reset this adventure?"
+          confirm="Reset"
+          onCancel={() => setResetting(false)}
+          onConfirm={() => {
+            setResetting(false);
+            act({ type: "reset" });
+          }}
+        >
+          The rehearsal starts over from the first scene. Heroes, items and
+          progress are cleared.
+        </ConfirmDialog>
+      )}
     </section>
   );
 }
@@ -266,9 +283,24 @@ export function Scene({
   return (
     <div data-table>
       {shared && !dm && <TurnGuide view={view} />}
-      {!sidebar && <FieldGuide act={act} view={view} atlas={atlas} />}
+      <button
+        type="button"
+        className="reference-jump"
+        onClick={(event) => {
+          const target = event.currentTarget
+            .closest("section")
+            ?.querySelector<HTMLElement>(".reference-tools");
+          target?.focus({ preventScroll: true });
+          target?.scrollIntoView({ block: "start" });
+        }}
+      >
+        {dm ? "Game controls and maps ↓" : "Goal, maps and items ↓"}
+      </button>
       <div aria-live={shared ? undefined : "polite"}>
-        <h1 tabIndex={-1}>{view.title}</h1>
+        <small className="eyebrow">{view.title}</small>
+        <h1 className="scene-title" tabIndex={-1}>
+          {view.location}
+        </h1>
         {view.image && (
           <AdventureImage
             asset={view.image}
@@ -557,6 +589,7 @@ export function Scene({
           </>
         )}
       </div>
+      {!sidebar && <FieldGuide act={act} view={view} atlas={atlas} />}
     </div>
   );
 }

@@ -950,11 +950,11 @@ main:has(.room-sidebar, .reference-tools) {
 .rich-text pre { padding: 0.65em; background: #141323; overflow-x: auto; }
 .rich-text hr { border-color: #71658c; }
 
-.guide dialog:has(.player-map) { width: min(96vw, 1440px); height: 94dvh; }
-.guide dialog:has(.player-map) .modal-layout { flex: 1; }
-.player-map { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; }
-.player-map .map-options { min-width: 0; }
-.player-sidebar {
+.guide dialog:has(.play-map) { width: min(96vw, 1440px); height: 94dvh; }
+.guide dialog:has(.play-map) .modal-layout { flex: 1; }
+.play-map { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; }
+.play-map .map-options { min-width: 0; }
+.play-sidebar {
   display: grid;
   gap: 14px;
   align-content: start;
@@ -965,39 +965,39 @@ main:has(.room-sidebar, .reference-tools) {
   border-radius: 12px;
   overflow-wrap: anywhere;
 }
-.player-sidebar .hero-position, .player-sidebar .explore [aria-live], .preview-actions {
+.play-sidebar .hero-position, .play-sidebar .explore [aria-live], .preview-actions {
   display: grid;
   gap: 10px;
 }
-.player-sidebar .inventory { margin: 0; padding: 0; border: 0; }
-.player-sidebar .inventory > ul > li { width: 100%; padding: 10px; border-radius: 8px; background: #242239; }
-.player-sidebar .inventory summary { font-weight: bold; }
-.player-sidebar .inventory .eyebrow { color: var(--mint); font: bold 13px monospace; }
-.player-sidebar .inventory .eyebrow svg { cursor: inherit; }
-.player-sidebar .hero-position strong { color: var(--mint); font-size: 16px; }
-.player-sidebar small { font: 14px/1.45 system-ui; color: #cfcadd; }
-.player-sidebar .atlas-tools { margin: 0; }
-.player-sidebar .atlas-tools select { width: 100%; min-width: 0; height: 44px; }
-.player-sidebar h3 { font: bold 21px/1.15 Georgia, serif; margin: 0; color: var(--gold); }
-.player-sidebar .explore h3 { margin-bottom: 10px; }
-.player-sidebar .inspector { background: #242239; border-left-color: var(--mint); }
-.player-sidebar .choice { display: grid; gap: 4px; min-height: 44px; margin-bottom: 4px; }
-.player-sidebar .choice small { color: inherit; }
-.player-sidebar .choice .action-glyph { display: inline-block; cursor: inherit; }
-.player-sidebar [role=status] { color: var(--mint); }
-.player-sidebar [role=status]:empty { display: none; }
+.play-sidebar .inventory { margin: 0; padding: 0; border: 0; }
+.play-sidebar .inventory > ul > li { width: 100%; padding: 10px; border-radius: 8px; background: #242239; }
+.play-sidebar .inventory summary { font-weight: bold; }
+.play-sidebar .inventory .eyebrow { color: var(--mint); font: bold 13px monospace; }
+.play-sidebar .inventory .eyebrow svg { cursor: inherit; }
+.play-sidebar .hero-position strong { color: var(--mint); font-size: 16px; }
+.play-sidebar small { font: 14px/1.45 system-ui; color: #cfcadd; }
+.play-sidebar .atlas-tools { margin: 0; }
+.play-sidebar .atlas-tools select { width: 100%; min-width: 0; height: 44px; }
+.play-sidebar h3 { font: bold 21px/1.15 Georgia, serif; margin: 0; color: var(--gold); }
+.play-sidebar .explore h3 { margin-bottom: 10px; }
+.play-sidebar .inspector { background: #242239; border-left-color: var(--mint); }
+.play-sidebar .choice { display: grid; gap: 4px; min-height: 44px; margin-bottom: 4px; }
+.play-sidebar .choice small { color: inherit; }
+.play-sidebar .choice .action-glyph { display: inline-block; cursor: inherit; }
+.play-sidebar [role=status] { color: var(--mint); }
+.play-sidebar [role=status]:empty { display: none; }
 @media (min-width: 900px) {
-  .guide dialog:has(.player-map) .modal-body { flex: 1; }
-  .guide-page:has(.player-map), .atlas:has(> .player-map) { height: 100%; }
-  .player-map {
+  .guide dialog:has(.play-map) .modal-body { flex: 1; }
+  .guide-page:has(.play-map), .atlas:has(> .play-map) { height: 100%; }
+  .play-map {
     height: 100%;
     grid-template-rows: minmax(200px, 1fr) auto;
     grid-template-columns: minmax(0, 1fr) clamp(300px, 28vw, 390px);
     column-gap: 16px;
   }
-  .player-map .map-options { grid-area: 2 / 1; }
-  .player-map .map-stage { grid-area: 1 / 1; height: 100%; }
-  .player-sidebar {
+  .play-map .map-options { grid-area: 2 / 1; }
+  .play-map .map-stage { grid-area: 1 / 1; height: 100%; }
+  .play-sidebar {
     grid-area: 1 / 2 / span 2;
     contain: size;
     align-self: stretch;
@@ -1005,14 +1005,14 @@ main:has(.room-sidebar, .reference-tools) {
     scrollbar-gutter: stable;
     overscroll-behavior: contain;
   }
-  .player-map .map-stage .atlas-scroll {
+  .play-map .map-stage .atlas-scroll {
     container-type: size;
     height: 100%;
     max-height: none;
     display: flex;
-    --player-height: 100cqh;
+    --play-height: 100cqh;
   }
-  .player-map .atlas-scroll > svg { flex: none; margin: auto; }
+  .play-map .atlas-scroll > svg { flex: none; margin: auto; }
 }
 .explore [aria-live] p {margin:2px 0}
 
@@ -1165,3 +1165,35 @@ button.primary:enabled:hover,.work button.gold:enabled:hover {color:#151328;back
   font:14px/1.4 system-ui;
   pointer-events:none;
 }
+
+.confirm-dialog {
+  margin: auto;
+  width: min(440px, 92vw);
+  max-height: 90dvh;
+  padding: 0 clamp(12px, 3vw, 22px);
+  border: 1px solid #665779;
+  border-radius: 14px;
+  background: #242239;
+  color: #fff1d2;
+  font: 16px/1.5 system-ui;
+}
+.confirm-dialog::backdrop { background: #090717cb; }
+.confirm-dialog .modal-heading h2 { margin: 12px 0; font: bold 22px/1.3 Georgia, serif; color: var(--gold); }
+.confirm-dialog p { margin: 0; color: #cfcadd; }
+.confirm-dialog .modal-actions button { min-height: 44px; border-radius: 7px; }
+button.danger { color: #ffabb6; border-color: #965975; }
+button.danger:enabled:hover { color: #151328; background: #ffabb6; }
+button[aria-disabled="true"], button[aria-disabled="true"]:hover {
+  opacity: .5; cursor: not-allowed; background: none; color: inherit;
+}
+.return-code { margin-block: 10px; font: 15px/1.5 system-ui; }
+.return-code > p { margin: 0; font-size: 14px; color: #cfcadd; }
+.return-code > button { min-height: 44px; }
+
+.play-sidebar output { color: var(--mint); font: 14px/1.4 system-ui; }
+.play-sidebar .atlas-tools > button { width: 100%; margin: 0; }
+.scene-title::first-letter { text-transform: uppercase; }
+/* The story comes first on narrow screens, so offer a way to the panels below. */
+.turn-guide { margin-bottom: 16px; }
+.reference-jump { width: 100%; margin: 0 0 16px; padding-inline: 8px; font-size: 15px; }
+@media (min-width: 960px) { .reference-jump { display: none; } }

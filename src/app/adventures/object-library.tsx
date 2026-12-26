@@ -4,7 +4,7 @@ import { QuestionIcon } from "@phosphor-icons/react/dist/csr/Question";
 import { PencilSimpleIcon } from "@phosphor-icons/react/dist/csr/PencilSimple";
 import { ModalLayout } from "../modal-layout";
 import { IconButton } from "../icon-button";
-import { showDialog, escapeDialog } from "./entry";
+import { showDialog, escapeDialog } from "../dialog";
 import { ImageControls, useImageUpload } from "./image-field";
 import type { BackgroundRequest } from "./use-story-background";
 import { SpriteArt } from "../map-art";

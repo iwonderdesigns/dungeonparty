@@ -344,3 +344,27 @@ test("rejected codes remain correctable and recovery clears on dismissal", async
   await toggle.click();
   await expect(recovery).toHaveValue("");
 });
+
+test("leaving a room asks about an unsaved return code", async ({
+  page,
+  context,
+}) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto("/");
+  await page.getByRole("button", { name: /^Host ·/ }).click();
+  const leave = page.getByRole("button", { name: "Back to rooms" });
+  const confirmation = page.getByRole("alertdialog");
+  await leave.click();
+  await expect(
+    confirmation.getByRole("button", { name: "Stay" }),
+  ).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(leave).toBeFocused();
+  await page.getByRole("button", { name: "Copy code" }).click();
+  await expect(page.getByText(/^Copied\./)).toBeVisible();
+  const copied = await page.evaluate(() => navigator.clipboard.readText());
+  expect(/^[a-f0-9]{48}$/.test(copied)).toBe(true);
+  await leave.click();
+  await expect(confirmation).toHaveCount(0);
+  await expect(page.getByRole("tab", { name: "Resume" })).toBeVisible();
+});

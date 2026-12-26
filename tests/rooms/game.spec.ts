@@ -621,10 +621,9 @@ test("workshop publishes once, restores and revokes staff access", async ({
     await expect(fullMap).toBeVisible();
     await expect(inspector).toBeInViewport();
     await expect(atlas).toBeInViewport();
-    await click(editor, "Edit Scene");
+    await click(editor, "Edit scene");
     const sceneEditor = editor.getByRole("dialog", {
-      name: "Edit Scene",
-      exact: true,
+      name: /^Edit scene ·/,
     });
     await expect(sceneEditor).toBeVisible();
     const name = sceneEditor.getByLabel("Scene name");
@@ -644,7 +643,7 @@ test("workshop publishes once, restores and revokes staff access", async ({
     expect(
       await excerpt.evaluate((el) => el.scrollHeight > el.clientHeight),
     ).toBe(true);
-    await click(editor, "Edit Scene");
+    await click(editor, "Edit scene");
     await expect(read).toHaveValue(copy);
     await editor.getByRole("tab", { name: "Scene map", exact: true }).click();
     const sceneGrid = editor.getByRole("application", { name: /Scene grid/ });
@@ -773,7 +772,7 @@ test("workshop publishes once, restores and revokes staff access", async ({
     await expect(heading).toHaveText("Cliff path");
     await pins.first().click();
     await expect(heading).toHaveText("The lighthouse");
-    await click(editor, "Edit Scene");
+    await click(editor, "Edit scene");
     const routeCard = sceneEditor.getByRole("button", {
       name: /Light the beacon/,
     });
@@ -802,7 +801,7 @@ test("workshop publishes once, restores and revokes staff access", async ({
       .click();
     await click(editor, "Undo");
     await click(editor, "Undo");
-    await click(editor, "Edit Scene");
+    await click(editor, "Edit scene");
     await expect(routeCard).toContainText("Destination · Dawn");
     const actionCard = sceneEditor.getByRole("button", {
       name: /Search the stairs/,
@@ -829,6 +828,7 @@ test("workshop publishes once, restores and revokes staff access", async ({
       editor.getByRole("button", { name: "Add and select" }),
     ).toBeDisabled();
     await factName.press("Escape");
+    await click(editor, "Discard changes");
     await expect(reward).toHaveValue("lens");
     await reward.selectOption({ label: "Add item…" });
     const addItem = editor.getByRole("dialog", {
@@ -912,9 +912,10 @@ test("workshop publishes once, restores and revokes staff access", async ({
     await expect(reference).toBeFocused();
     await expect(flagEditor.getByLabel("Item name")).toHaveValue("Draft flag");
     await flagEditor.getByRole("button", { name: "Cancel" }).click();
+    await click(editor, "Discard changes");
     await editor.getByRole("tab", { name: "Story Map" }).click();
     for (let i = 0; i < 6; i++) await click(editor, "Undo");
-    await click(editor, "Edit Scene");
+    await click(editor, "Edit scene");
     await actionCard.click();
     await expect(reward).toHaveValue("lens");
     await expect(actionEditor.locator(".image-preview")).toHaveCount(0);
@@ -1244,7 +1245,7 @@ test("Workshop guards creation and flushes edits before leaving", async ({
     let creates = 0,
       saves = 0;
     let draft: import("../../src/contracts/adventure").Draft;
-    let fail = true;
+    let failure = 503;
     await page.route("**/auth/v1/**", (route) =>
       route.fulfill({
         json: {
@@ -1370,10 +1371,10 @@ test("Workshop guards creation and flushes edits before leaving", async ({
           return route.fulfill({ json: { draft, revision: 1 } });
         case "save":
           saves++;
-          if (fail)
+          if (failure)
             return route.fulfill({
-              status: 409,
-              json: { message: "Save conflict" },
+              status: failure,
+              json: failure === 409 ? null : { message: "Save unavailable" },
             });
           draft = request.draft;
           return route.fulfill({ json: { revision: 2 } });
@@ -1410,9 +1411,9 @@ test("Workshop guards creation and flushes edits before leaving", async ({
     await title.fill("Saved before leaving");
     expect(creates).toBe(1);
     await page.getByRole("link", { name: "My adventures" }).click();
-    await expect(page.getByText(/Save conflict/)).toBeVisible();
+    await expect(page.getByText(/Save unavailable/)).toBeVisible();
     await expect(title).toHaveValue("Saved before leaving");
-    fail = false;
+    failure = 0;
     await click(page, "Retry");
     await expect(
       page.getByRole("link", { name: /Saved before leaving/ }),
@@ -1420,6 +1421,18 @@ test("Workshop guards creation and flushes edits before leaving", async ({
     expect(saves).toBe(2);
     await page.getByRole("link", { name: /Saved before leaving/ }).click();
     await expect(title).toHaveValue("Saved before leaving");
+    failure = 409;
+    await title.fill("Stale edit");
+    await expect(page.getByText(/newer version/i).first()).toBeVisible();
+    await expect(page.getByRole("button", { name: "Retry" })).toHaveCount(0);
+    failure = 0;
+    await click(page, "Load newer version");
+    await click(page, "Discard edits and load");
+    await expect(title).toHaveValue("Saved before leaving");
+    await expect(page.getByText("✓ Saved")).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Undo", exact: true }),
+    ).toHaveAttribute("aria-disabled", "true");
 
     await expect(page.getByText(/Copy preview/)).toBeVisible();
     await page.getByRole("tab", { name: "Items & Facts" }).click();
@@ -1447,7 +1460,16 @@ test("Workshop guards creation and flushes edits before leaving", async ({
     await expect(
       dialog.getByRole("button", { name: "Save changes" }),
     ).toBeDisabled();
+    const confirmation = page.getByRole("alertdialog");
     await page.keyboard.press("Escape");
+    await expect(
+      confirmation.getByRole("button", { name: "Keep editing" }),
+    ).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(confirmation).toHaveCount(0);
+    await expect(dialog.getByLabel("Fact name")).toHaveValue("Copper lamp");
+    await page.keyboard.press("Escape");
+    await click(page, "Discard changes");
     await expect(fact).toBeFocused();
     await search.fill("LIGHT");
     await expect(page.getByText(/No matches/)).toBeVisible();
@@ -1477,8 +1499,7 @@ test("Workshop guards creation and flushes edits before leaving", async ({
     await page.goto(stacked.href);
     const parent = page.getByLabel("Item name");
     const nested = page.getByRole("dialog", {
-      name: "Edit Scene",
-      exact: true,
+      name: /^Edit scene ·/,
     });
     await expect(nested).toBeVisible();
     await page.keyboard.press("Escape");
@@ -1509,8 +1530,8 @@ test("Workshop guards creation and flushes edits before leaving", async ({
     asset.resolve();
     await expect(art).toHaveText("Image unavailable");
     expect(await art.boundingBox()).toEqual(size);
-    await click(page, "Edit Scene");
-    const scene = page.getByRole("dialog", { name: "Edit Scene", exact: true });
+    await click(page, "Edit scene");
+    const scene = page.getByRole("dialog", { name: /^Edit scene ·/ });
     await scene.getByRole("button", { name: /Add action/ }).click();
     const edit = page.getByRole("dialog", { name: "Edit action" });
     await expect(edit).toBeVisible();
@@ -1533,6 +1554,23 @@ test("Workshop guards creation and flushes edits before leaving", async ({
     await card.click();
     await page.keyboard.press("Escape");
     await expect(card).toBeFocused();
+    const entries = scene.locator(".entry-card");
+    const undo = scene.getByRole("button", { name: "Undo", exact: true });
+    await scene.getByRole("button", { name: /Add route/ }).click();
+    await page
+      .getByRole("dialog", { name: "Edit route" })
+      .getByRole("button", { name: "Done" })
+      .click();
+    await expect(entries).toHaveCount(1);
+    await expect(
+      scene.getByRole("button", { name: /Add route/ }),
+    ).toBeFocused();
+    await card.click();
+    await click(page, "Remove action");
+    await expect(entries).toHaveCount(0);
+    await expect(scene.getByText(/Action removed/)).toBeVisible();
+    await undo.click();
+    await expect(card).toContainText("Find lamp");
     await page.keyboard.press("Escape");
     await page.getByRole("tab", { name: "Items & Facts" }).click();
     await page.getByRole("button", { name: /Silver lamp/ }).click();
@@ -1544,8 +1582,9 @@ test("Workshop guards creation and flushes edits before leaving", async ({
     await page.goBack();
     await expect(parent).toHaveValue("Unsaved name");
     await page.getByRole("button", { name: "Cancel", exact: true }).click();
+    await click(page, "Discard changes");
     await page.getByRole("tab", { name: "Story Map" }).click();
-    await click(page, "Edit Scene");
+    await click(page, "Edit scene");
     await scene.getByRole("tab", { name: "Scene map", exact: true }).click();
     const layers = scene.getByRole("tablist", { name: "Paint layer" });
     const landscape = layers.getByRole("tab", { name: "Landscape" });
@@ -1577,7 +1616,7 @@ test("Workshop guards creation and flushes edits before leaving", async ({
       mapPreview.getByRole("button", { name: "Coordinates" }),
     ).toBeInViewport({ ratio: 1 });
     const origin = await gridPreview.boundingBox();
-    const sidebar = mapPreview.locator(".player-sidebar");
+    const sidebar = mapPreview.locator(".play-sidebar");
     expect((await sidebar.boundingBox())!.x).toBeGreaterThan(
       origin!.x + origin!.width,
     );

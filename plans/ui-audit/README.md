@@ -1,5 +1,7 @@
 # Dungeon Party UI audit · 25 December 2026
 
+The current working list is [UI audit and improvement list · 26 December 2026](2026-12-26-improvements.md).
+
 ## Implementation follow-up
 
 The original audit below records the starting point. The first implementation covers all six component groups. The [design guide](../../DESIGN.md) links to the shared implementations.

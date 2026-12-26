@@ -1,3 +1,4 @@
+import { HistoryButtons, type EditHistory } from "./history-buttons";
 import { ImageControls } from "./image-field";
 import { ModalLayout } from "../modal-layout";
 import { ActionGlyph, RouteGlyph } from "../action-glyph";
@@ -20,8 +21,6 @@ import { ImageIcon } from "@phosphor-icons/react/dist/csr/Image";
 import { ArrowCounterClockwiseIcon } from "@phosphor-icons/react/dist/csr/ArrowCounterClockwise";
 import { SpinnerIcon } from "@phosphor-icons/react/dist/csr/Spinner";
 import { IconButton } from "../icon-button";
-import { ArrowUUpLeftIcon } from "@phosphor-icons/react/dist/csr/ArrowUUpLeft";
-import { ArrowUUpRightIcon } from "@phosphor-icons/react/dist/csr/ArrowUUpRight";
 import { MapPinPlusIcon } from "@phosphor-icons/react/dist/csr/MapPinPlus";
 import { PathIcon } from "@phosphor-icons/react/dist/csr/Path";
 import { QuestionIcon } from "@phosphor-icons/react/dist/csr/Question";
@@ -43,8 +42,7 @@ export default function StoryMap({
   changeBackground,
   changeRegions,
   draft,
-  undo,
-  redo,
+  history,
   selected,
   select,
   reached,
@@ -56,8 +54,7 @@ export default function StoryMap({
   changeBackground: (id?: string) => void;
   changeRegions: (regions: Region[]) => void;
   draft: Draft;
-  undo: () => void;
-  redo: () => void;
+  history: EditHistory;
   selected: string;
   select: (id: string) => void;
   reached: Set<string>;
@@ -257,24 +254,19 @@ export default function StoryMap({
       <div role="group" aria-label="Story map tools" className="story-tools">
         {!fog.drawing && !fog.preview && (
           <>
-            <IconButton
-              label="Undo"
-              onClick={() => {
-                setExitIndex(undefined);
-                undo();
+            <HistoryButtons
+              history={{
+                ...history,
+                undo() {
+                  setExitIndex(undefined);
+                  history.undo();
+                },
+                redo() {
+                  setExitIndex(undefined);
+                  history.redo();
+                },
               }}
-            >
-              <ArrowUUpLeftIcon />
-            </IconButton>
-            <IconButton
-              label="Redo"
-              onClick={() => {
-                setExitIndex(undefined);
-                redo();
-              }}
-            >
-              <ArrowUUpRightIcon />
-            </IconButton>
+            />
             <span className="tool-divider" aria-hidden="true" />
           </>
         )}
@@ -442,7 +434,7 @@ export default function StoryMap({
               Choose <b>Place scene</b> and click open ground, or use the next
               free spot. Drag a pin or use the arrow keys to move it. Select a
               pin to preview the scene in the sidebar, then choose{" "}
-              <b>Edit Scene</b> to make changes.
+              <b>Edit scene</b> to make changes.
             </dd>
             <dt>Routes</dt>
             <dd>
@@ -748,7 +740,7 @@ export default function StoryMap({
                   Scene {scenes.indexOf(current) + 1} · {status(current)}
                 </strong>
                 <button onClick={() => open(current.id)} aria-haspopup="dialog">
-                  Edit Scene
+                  Edit scene
                 </button>
               </div>
               <ScenePreview scene={current} draft={draft} />

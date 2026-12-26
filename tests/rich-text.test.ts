@@ -24,6 +24,7 @@ it("keeps the Markdown source editable and renders the Workshop player preview",
         throw Error("unexpected save");
       },
       copy: async () => {},
+      reload: async () => {},
     }),
   );
   expect(html).toContain(draft.intro);

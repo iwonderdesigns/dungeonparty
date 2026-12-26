@@ -210,11 +210,11 @@
   }
 }
 
-.work .adventure-actions {
+.work :is(.adventure-actions, .edit-history) {
   display: flex;
   gap: 6px;
 }
-.work .adventure-actions button {
+.work :is(.adventure-actions, .edit-history) button {
   display: grid;
   place-items: center;
   width: 40px;
@@ -222,7 +222,7 @@
   padding: 0;
   margin: 0;
 }
-.work .adventure-actions svg {
+.work :is(.adventure-actions, .edit-history) svg {
   width: 22px;
   height: 22px;
 }
@@ -660,7 +660,7 @@ body:has(.scene-editor:modal) { overflow: hidden; }
 .scene-editor::backdrop { background: #090917bf; }
 .scene-editor .scene-tools { padding: 8px 0; }
 .scene-editor .scene-tools .save-status { margin-left: auto; }
-.scene-tools strong { color: #ffcf79; font: bold 22px Georgia; }
+.scene-tools h2 { color: #ffcf79; font: bold 22px Georgia; }
 .scene-editor .desk.mapping > section { padding: 6px; }
 .map-preview:has(dialog:not([open])) { display: none; }
 .map-preview .guide-heading > div { min-width: 0; }
@@ -698,7 +698,7 @@ body:has(.scene-editor:modal) { overflow: hidden; }
   .work .modal-actions button { padding: 7px 8px; font-size: 13px; }
   .work .modal-heading h2 { font-size: 21px; margin: 8px 0; }
   .scene-editor .scene-tools { gap: 6px; }
-  .scene-editor .scene-tools strong { font-size: 18px; }
+  .scene-editor .scene-tools h2 { font-size: 18px; }
 }
 .image-field {
   position: relative;
@@ -1028,18 +1028,17 @@ body:has(.scene-editor:modal) { overflow: hidden; }
 .work .custom-object button[type=submit] {line-height:1.5}
 
 .desk > section:has(.thing-cards) { grid-column: 1 / -1; }
-.thing-heading, .thing-tools {
+.thing-tools {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: 10px;
 }
-.thing-heading h1 { margin: 0 auto 0 0; }
 .thing-tools { align-items: end; margin-bottom: 20px; }
 .work .thing-tools > .form-field { flex: 1 1 240px; min-width: 0; margin: 0; }
 .work .thing-tools > label { flex: 0 1 130px; margin: 0; }
 .work .thing-tools span.editor-dropdown > select,
-.work :is(.thing-heading, .thing-tools) button { min-height: 44px; margin: 0; }
+.work .thing-tools button { min-height: 44px; margin: 0; }
 .thing-cards { grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); }
 .thing-cards .item-art { margin: 0; image-rendering: pixelated; border-radius: inherit; }
 .thing-description {
@@ -1115,4 +1114,52 @@ body:has(.scene-editor:modal) { overflow: hidden; }
     padding-block: 20px;
   }
   .thing-fields > .form-field:first-child { margin-top: 0; }
+}
+
+/* Keep removal and check results in view while the scene form is scrolled. */
+.scene-editor > .modal-layout > .modal-body > [role=status] {
+  position: sticky;
+  top: -12px;
+  z-index: 2;
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border-left: 3px solid var(--mint);
+  background: #19182c;
+}
+
+.work .tools .adventure-title {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 32ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--gold);
+  font: bold 20px/1.3 Georgia, serif;
+}
+.work .adventure-actions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  width: auto;
+  height: 44px;
+  padding: 0 12px;
+  white-space: nowrap;
+}
+.work .edit-history button { height: 44px; width: 44px; }
+.work .scene-editor .scene-tools h2 {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 34ch;
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (max-width: 560px) {
+  .work .tools .adventure-title { flex: 1 0 100%; max-width: 100%; }
+  .work .adventure-actions { width: 100%; }
+  .work .adventure-actions button { flex: 1 1 auto; justify-content: center; padding: 0 6px; }
+  .work .adventure-actions svg { display: none; }
+  .work .scene-editor .scene-tools h2 { flex: 1 0 100%; max-width: 100%; }
 }
