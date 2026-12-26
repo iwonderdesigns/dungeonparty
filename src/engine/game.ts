@@ -95,6 +95,22 @@ function inspectedBonus(state: State, action: Action) {
     state.maps[state.scene]?.[action.binding.piece]?.inspect === "success"
   );
 }
+// The party can change in the first scene, between proposals and battles.
+function partyOpen(pkg: Campaign, state: State) {
+  return state.scene === pkg.entry && !state.pending && !state.party?.combat;
+}
+// Map changes are stored by hero number, so later heroes move up a number.
+function withoutHero(changes: State["maps"][string], index: number) {
+  return Object.fromEntries(
+    Object.entries(changes).flatMap(([id, change]) => {
+      const number = /^hero(\d)$/.exec(id)?.[1];
+      if (number === undefined || Number(number) < index) return [[id, change]];
+      return Number(number) === index
+        ? []
+        : [["hero" + (Number(number) - 1), change]];
+    }),
+  );
+}
 function hasCollection(scene: Scene, piece: string) {
   return scene.actions.some(
     (a) => a.binding?.piece === piece && a.binding.kind === "collect",
@@ -219,6 +235,11 @@ export function resolve(
       result = p!.heroes[index]!.hp + " HP · 1 potion";
       break;
     }
+    case "dismiss":
+      actor = actorName(pkg, state, c.index);
+      action = "Left the party";
+      result = "Removed from this rehearsal.";
+      break;
     case "lead":
     case "help":
       actor = actorName(pkg, state, c.index);
@@ -330,8 +351,7 @@ function apply(
     if (
       !party ||
       role !== "guest" ||
-      state.scene !== pkg.entry ||
-      state.pending ||
+      !partyOpen(pkg, state) ||
       !pkg.heroes?.[c.kind]
     )
       return null;
@@ -346,6 +366,35 @@ function apply(
       guard: false,
     };
     return { next: { ...state, party } };
+  }
+  if (c.type === "dismiss") {
+    // In a room each hero belongs to a seat, so only a rehearsal can remove one.
+    if (
+      !party?.heroes[c.index] ||
+      role !== "guest" ||
+      seat !== undefined ||
+      !partyOpen(pkg, state)
+    )
+      return null;
+    party.heroes.splice(c.index, 1);
+    if (party.lead === c.index) {
+      party.lead = 0;
+      party.helper = null;
+    } else {
+      if (party.lead > c.index) party.lead--;
+      if (party.helper === c.index) party.helper = null;
+      else if (party.helper !== null && party.helper > c.index) party.helper--;
+    }
+    const changes = state.maps[state.scene];
+    return {
+      next: {
+        ...state,
+        party,
+        maps: changes
+          ? { ...state.maps, [state.scene]: withoutHero(changes, c.index) }
+          : state.maps,
+      },
+    };
   }
   if (scene.terminal) return null;
   if (party && !ready(party, size)) return null;
@@ -846,9 +895,10 @@ export function project(
       log: p.log,
       canAdd:
         role === "guest" &&
-        state.scene === pkg.entry &&
-        !state.pending &&
+        partyOpen(pkg, state) &&
         (seat === undefined ? p.heroes.length < 6 : !p.heroes[seat]),
+      canRemove:
+        role === "guest" && seat === undefined && partyOpen(pkg, state),
       choices: cards.map(({ name, hp, ac, attack }) => ({
         name,
         hp,

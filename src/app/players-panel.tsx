@@ -1,4 +1,8 @@
+import { FlagIcon } from "@phosphor-icons/react/dist/csr/Flag";
+import { HandshakeIcon } from "@phosphor-icons/react/dist/csr/Handshake";
 import { PlusIcon } from "@phosphor-icons/react/dist/csr/Plus";
+import { TrashIcon } from "@phosphor-icons/react/dist/csr/Trash";
+import { IconButton } from "./icon-button";
 import type { View } from "../contracts/game";
 import type { Intent } from "./table";
 
@@ -75,8 +79,9 @@ export function PlayersPanel({
         </p>
       )}
       {supports && (
-        <p>
-          The lead proposes the next move. A helper gives the lead a better
+        <p className="hero-key">
+          <FlagIcon aria-hidden="true" /> The lead proposes the next move.{" "}
+          <HandshakeIcon aria-hidden="true" /> A helper gives the lead a better
           chance if that move needs a roll.
         </p>
       )}
@@ -107,21 +112,34 @@ export function PlayersPanel({
                 {hero.guard && " · Defending"}
                 {!hero.hp && " · Downed"}
               </span>
-              {canSupport && (
+              {(canSupport || party.canRemove) && (
                 <div className="hero-card-actions">
-                  <button
-                    aria-label={`Lead with hero ${index + 1}`}
-                    onClick={() => act({ type: "lead", index })}
-                  >
-                    Lead
-                  </button>
-                  {party.helper !== index && (
-                    <button
-                      aria-label={`Help using hero ${index + 1}`}
+                  {canSupport && (
+                    <IconButton
+                      label={`Lead with hero ${index + 1}`}
+                      hint="This hero proposes the next move."
+                      onClick={() => act({ type: "lead", index })}
+                    >
+                      <FlagIcon aria-hidden="true" size={22} />
+                    </IconButton>
+                  )}
+                  {canSupport && party.helper !== index && (
+                    <IconButton
+                      label={`Help using hero ${index + 1}`}
+                      hint="Gives the lead a better chance if the next move needs a roll."
                       onClick={() => act({ type: "help", index })}
                     >
-                      Help
-                    </button>
+                      <HandshakeIcon aria-hidden="true" size={22} />
+                    </IconButton>
+                  )}
+                  {party.canRemove && (
+                    <IconButton
+                      label={`Remove hero ${index + 1}`}
+                      hint="Takes this hero out of the party. You can add them again."
+                      onClick={() => act({ type: "dismiss", index })}
+                    >
+                      <TrashIcon aria-hidden="true" size={22} />
+                    </IconButton>
                   )}
                 </div>
               )}

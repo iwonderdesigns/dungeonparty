@@ -95,6 +95,8 @@ export default function Table({
             : "[data-switch]";
         else if (next.sceneVisit !== view?.sceneVisit || next.terminal)
           returnFocus.current = "h1";
+        else if (command?.type === "dismiss")
+          returnFocus.current = "[data-party]";
         else if (
           command?.type === "recruit" &&
           next.party?.canAdd &&

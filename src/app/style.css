@@ -1351,4 +1351,5 @@ main:has([data-room]) > .landscape { height: 64px; background-position: center 5
 button.hero-card { border-style: dashed; border-color: var(--button-border); }
 button.hero-card:hover { background: var(--raised); color: var(--muted); border-color: var(--mint); }
 .hero-card-actions { display: flex; gap: 8px; margin-top: auto; padding-top: 8px; }
-.hero-card-actions button { flex: 1; margin: 0; }
+.hero-card-actions button { margin: 0; }
+.hero-key svg { display: inline; vertical-align: -2px; color: var(--gold); }

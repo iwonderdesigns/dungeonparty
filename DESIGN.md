@@ -145,7 +145,7 @@ Render a new dialog only while it is open, with the `showDialog` ref and `escape
 - Use [IconButton](src/app/icon-button.tsx) for icon-only controls. It provides the only tooltip style, so do not add a `title` attribute to a control. Pattern hints on inputs, and pins and handles positioned on a map, are the exceptions. Use Phosphor icons. Hand-drawn SVG is for maps, sprites and action glyphs.
 - Use [Timestamp](src/app/timestamp.tsx) for every date, with `time` where the hour matters.
 - Give each page a `title` in its metadata. Use [usePageTitle](src/app/page-title.ts) when the tab should name an open adventure or room.
-- Use [PlayersPanel](src/app/players-panel.tsx) to add heroes and choose who leads or helps. Heroes in the party are `.hero-card` list items. Heroes to add are dashed `.hero-card` buttons named **Add Fighter** and so on.
+- Use [PlayersPanel](src/app/players-panel.tsx) to add heroes and choose who leads or helps. Heroes in the party are `.hero-card` list items. Heroes to add are dashed `.hero-card` buttons named **Add Fighter** and so on. Lead, Help and Remove are icon buttons with tooltips. The line above the cards shows the Lead and Help icons with their meaning, so touch users need no hover. In a rehearsal, **Remove** needs no confirmation because the same hero can be added again. Players in a room change their hero in the lobby.
 - Show a hero’s `name`, with `detail` on a smaller `.hero-detail` line.
 - Use [TabControl and TabPanel](src/app/tab-control.tsx) for separate panels, with a shared, unique group ID per tab set. Use [Segmented](src/app/segmented.tsx) to switch views of the same content.
 - Use [ZoomControl](src/app/zoom-control.tsx) on every map. Set limits that suit the map's size.

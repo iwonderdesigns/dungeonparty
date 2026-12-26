@@ -58,6 +58,27 @@ test("a party takes the ford, solves the mill and rings the bell", async ({
   await expect(page.getByRole("button", { name: "Add Fighter" })).toBeVisible();
 });
 
+test("a hero added by mistake can be removed", async ({ page }) => {
+  await page.goto("/");
+  const click = (name: string) => page.getByRole("button", { name }).click();
+  await click(story.title);
+  const players = page.getByRole("region", { name: "Players" });
+  for (const hero of story.heroes.slice(0, 3)) await click("Add " + hero.name);
+  await expect(players.getByRole("listitem")).toHaveCount(3);
+  await click("Remove hero 1");
+  await expect(players).toBeFocused();
+  await expect(players.getByRole("listitem")).toHaveCount(2);
+  await expect(players.getByRole("listitem").first()).toContainText(
+    story.heroes[1].name,
+  );
+  await expect(players.getByRole("status")).toContainText("Add 1 more");
+  await expect(page.getByRole("button", { name: /^Propose/ })).toHaveCount(0);
+  await click("Add " + story.heroes[0].name);
+  await expect(
+    page.getByRole("button", { name: /^Propose/ }).first(),
+  ).toBeVisible();
+});
+
 test("guide follows the party and never exposes future locations", async ({
   page,
 }) => {

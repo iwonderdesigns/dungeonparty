@@ -44,6 +44,11 @@ export const command = z.discriminatedUnion("type", [
   }),
   z.strictObject({
     ...envelope,
+    type: z.literal("dismiss"),
+    index: z.int().min(0).max(5),
+  }),
+  z.strictObject({
+    ...envelope,
     type: z.literal("lead"),
     index: z.int().min(0).max(5),
   }),
@@ -170,6 +175,7 @@ export type View = {
     seat?: number;
     ready: boolean;
     canAdd: boolean;
+    canRemove: boolean;
     log: string;
     challenge?: string;
     combat?: {
