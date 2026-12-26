@@ -2,6 +2,7 @@
 
 Read README.md, plans/12-architecture.md and the relevant files in plans/architecture before implementing. Check git status and actual files before scaffolding. Update the handoff when an implementation milestone changes what can be run.
 
+- Read [DESIGN.md](DESIGN.md) before creating or changing UI. Follow its patterns for new screens and existing UI cleanup, and run the applicable review checks.
 - One Next.js App Router project at repository root on Vercel. Use TypeScript and managed Supabase Postgres, Auth, private Realtime and Storage. Keep gameplay and validation in server commands. Avoid a custom persistent server.
 - Keep game logic independent of UI, database, clocks and network. Inject dice and time. Reuse the engine for play and automated testing.
 - All adventures are data. No story IDs, class names or named NPC branches in generic UI, transport or command routing. Keep engine operations allowlisted. Test Copperbell and an unrelated package.
