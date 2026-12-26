@@ -1,12 +1,12 @@
 # Dungeon Party UI guide
 
-Use this guide for new screens and when cleaning up existing UI across play, the lobby, Adventure Workshop and staff tools. Follow the [player and DM walkthrough](plans/11-interface.md) for role, reading order and focus behavior.
+Use this guide for new screens and when cleaning up existing UI across play, the lobby, Adventure Workshop and staff tools. Follow the [player and GM walkthrough](plans/11-interface.md) for role, reading order and focus behavior. This guide describes the code as it is. When a change needs a different rule, update the rule in the same change.
 
 **Keep the adventure easy to read and the next action easy to find.** Give the story and artwork room on a dark violet surface. Use cream for important text, gold for the main decision and mint for supporting cues. Let pixel art, serif headings, thin borders and hard shadows carry the tabletop feel. Keep controls quiet enough to scan while listening to a call.
 
 ## Color tokens
 
-Use the CSS variables defined at the top of [shared styles](src/app/style.css) and preserve these pairings. Do not write a new hex value in a screen's styles. If nothing fits, add a named token here first.
+Use the CSS variables defined at the top of [shared styles](src/app/style.css) and preserve these pairings. Do not write a new hex value in a screen's styles. If nothing fits, add a named token there and a row here first.
 
 | Role | Token | Where to use it |
 | --- | --- | --- |
@@ -22,12 +22,13 @@ Use the CSS variables defined at the top of [shared styles](src/app/style.css) a
 | Private | `--private`, `--private-inset` | GM-only notes with a visible audience label |
 | Error | `--error` | Invalid field edge and explanatory text |
 | Destructive | `--danger`, `--danger-edge` | Delete, remove, archive and revoke |
+| Selected map tool | `--map-active`, `--map-active-ink` | Pressed tools and captions inside `.map-stage` |
 | Behind dialogs | `--backdrop` | Every modal |
 | Focus | white | 3px outline with 4px offset on dark surfaces |
 
 **Corners.** Controls use `--radius` (7px). Dialogs, cards and map frames use `--radius-panel` (12px). Page panels, tabs and callouts with a colored edge stay square.
 
-**Map exception.** Inside `.map-stage`, retain the dark green canvas (`#131a1b`), translucent dock (`#171b1cf5`) and pressed tool pairing (`#63f6b1` with `#102822`). Keep these colors local to the map. Surrounding forms and dialogs use the violet palette.
+**Exceptions.** Three groups keep literal colors in the CSS. The scene map (`.map-stage`) has a dark green canvas and translucent dock. The Story Map has parchment, pins and route ink. Shadows and scrims over artwork are translucent. Keep these local. Surrounding forms and dialogs use the violet palette.
 
 ## Type and hierarchy
 
@@ -38,7 +39,7 @@ Use the CSS variables defined at the top of [shared styles](src/app/style.css) a
 | system-ui, sans-serif | Instructions, controls, values, card summaries, status and errors | Body and fields `--text-body`, buttons `--text-md`, helper copy `--text-sm`. Use weight 600–700 for actions and item names |
 | Monospace | Short category labels, codes and Markdown source | Eyebrows `--text-xs` bold uppercase with 0.11em tracking. Preserve case and normal spacing in codes and source |
 
-Sizes come from seven tokens in [shared styles](src/app/style.css): `--text-xs` 13px, `--text-sm` 14px, `--text-md` 15px, `--text-body` 17px, `--text-lg` 20px, `--text-xl` 24px and `--text-title` 30–43px. Do not add another size. Map tools may drop to 12px in the narrowest maps.
+Sizes come from seven tokens in [shared styles](src/app/style.css): `--text-xs` 13px, `--text-sm` 14px, `--text-md` 15px, `--text-body` 17px, `--text-lg` 20px, `--text-xl` 24px and `--text-title` 30–43px. Do not add another size. Tailwind’s `text-sm` is the only size utility in use and matches `--text-sm`. Authored Markdown scales its own headings in `em`. Map docks and captions use 12px.
 
 Choose by purpose. A scene title and its narration use Georgia. The same scene’s **Edit scene** button, form label, editable text and save status use system UI. Reserve uppercase for short markers. Helper text stays in sentence case even when rendered with `small`.
 
@@ -49,11 +50,27 @@ Choose by purpose. A scene title and its narration use Georgia. The same scene�
 | GM | The person running the game | DM, game master |
 | Player | Everyone else at the table | Guest |
 | Adventure | The content someone writes and hosts | Campaign |
-| Room | One live session of an adventure | Campaign, game |
+| Room | One live session of an adventure | Campaign |
 | Object | Anything placed on a scene map | Piece, glyph, map item |
 | Item, fact | Things the party can hold or know | Object |
 
-These rules cover what people read. Code, database tables and API fields keep their existing names.
+Say “game” only for play itself, as in **Pause game** and **Game paused**. These rules cover what people read, including errors, `aria-label`s, server messages and the action trail. Code, database tables and API fields keep their existing names (`dm`, `guest`, `campaign`, `piece`). Story text in a published adventure is pinned, so wording there changes only with a new version.
+
+Name buttons with a verb and its object: **Create room**, **Join room**, **Add image**, **Remove route**. Use the same name for the same action everywhere.
+
+## Screens
+
+| Screen | Structure to keep |
+| --- | --- |
+| Start page | Tabs in the order Join, Host, Resume, opening on Join. Hosting picks an adventure, then **Create room**. Solo rehearsal replaces the chooser |
+| Lobby | Invitation and return code first, then progress and Start |
+| Play | Scene location as the page heading with the adventure title as an eyebrow. Turn guide, story and choices come before reference panels. Panels move to the right rail at 960px |
+| Paused | The GM gets **Resume game**. Players read that they are waiting |
+| My adventures | One card per adventure with **Edit**, **Check readiness** and a menu. Results appear on the card they belong to |
+| Editor | Adventure title and save status beside Check, Rehearse and Host privately. Undo is always reachable |
+| Staff tools | Tabs for Adventures, Rooms and Publishing |
+
+Give each page one `h1`. The editor’s Story Map tab is the one exception and relies on the adventure title above the tabs. Below 960px the GM’s **Pause game** sits above the scene. Inside a room the banner is 64px, and it disappears when the scene has artwork.
 
 ## Layout and forms
 
@@ -61,6 +78,8 @@ These rules cover what people read. Code, database tables and API fields keep th
 - Align headings, labels, controls and help to shared left edges. Use 6px from label to field, 8–12px between related controls, 14–16px inside cards and 20–24px between groups as starting points. Let the parent own the gap. Reset inherited margins inside grids and toolbars.
 - Put visible labels above fields. Group related choices with a legend. Give text fields the flexible column using `minmax(0, 1fr)`. Keep compact controls only as wide as their content needs.
 - **Align the controls themselves.** Single-line inputs, selects, previews and adjacent buttons should share a 44px height (`--control`) at normal text size. Map and text toolbars use `--control-compact` (36px) and grow to 44px on touch screens. Align their bottom edges and allow growth for zoom or wrapping. Top-align multiline editors. Place help and errors in a separate row so one message cannot push its field out of line.
+- Use the existing breakpoints before adding one: 960px for the play rail, 760px for the Story Map panel and 440px for phones. Prefer grids that wrap, such as `repeat(auto-fit, minmax(min(100%, 300px), 1fr))`.
+- Keep tab, step and heading words whole at 320px.
 - Stack fields in reading order as soon as labels or actions crowd each other. Size to the available panel or dialog width. For the existing [.custom-object form](src/app/adventures/workshop.css), the name and submit action span the row at 620px and the grid becomes one column at 310px.
 - Associate instructions and errors with the field. Show the correction in words, set `aria-invalid` and keep the entered value. Test both empty and populated rows.
 
@@ -84,11 +103,11 @@ Artwork       Symbol      Name
 
 ## Actions and feedback
 
-Use a clear verb for the next step. Give the main commit action gold (`className="primary"`), secondary actions the default outline and destructive actions red (`className="danger"`). Reserve `.choice` for gameplay. Equivalent choices share the same emphasis. Separate destructive actions from the primary action and name what will be removed.
+Use a clear verb for the next step. Give the main commit action gold (`className="primary"`), secondary actions the default outline and destructive actions red (`className="danger"`). Reserve `.choice` for full-width decisions in play and on the start page, such as proposing a move or creating a room. Use `.text-link` for alternatives such as **Register**. Equivalent choices share the same emphasis. Separate destructive actions from the primary action and name what will be removed.
 
 Use [IconButton](src/app/icon-button.tsx) for compact map tools with accessible names and keyboard hints. Keep essential instructions visible without hover. Expose selection with the appropriate native or ARIA state and a visible indicator beyond color.
 
-Show pending work near its trigger and prevent duplicate submissions. Explain unavailable actions. Announce confirmed outcomes without stealing focus on live updates. Keep private information explicitly labeled and limited to its authorized audience. Respect reduced motion.
+Show pending work near its trigger and prevent duplicate submissions. In a room, name the request on its own button and rely on the delayed “Working…” note for the rest. Explain unavailable actions. Fit an error to what the person just tried and give the next step. Room and return code refusals list likely causes without confirming whether a room exists. Announce confirmed outcomes without stealing focus on live updates. Keep private information explicitly labeled and limited to its authorized audience. Respect reduced motion.
 
 ## Dialogs with fixed actions
 
@@ -104,7 +123,14 @@ Pass footer controls through `actions`. Use the shared flex layout with `min-hei
 
 A read-only detail uses [CloseButton](src/app/dialog.tsx), an × in the heading, and omits the footer. An autosaving editor should communicate save status and offer **Done**. Reserve **Save** and **Cancel** for changes that can actually be committed or discarded.
 
-Move focus inside on open. Escape dismisses the topmost dialog and closing returns focus to its trigger. Preserve the parent’s scroll position, selection and map zoom. Keep focused fields reachable when the keyboard opens.
+| Dialog | How it closes | Escape |
+| --- | --- | --- |
+| Read-only | × in the heading | Closes |
+| Autosaving editor | **Done** | Closes. An untouched new entry is dropped |
+| Form | **Cancel** or a named save button | Closes, or asks first when there are changes |
+| Confirmation | Safe choice first, then the named action | Takes the safe choice |
+
+Render a new dialog only while it is open, with the `showDialog` ref and `escapeDialog` from [dialog.tsx](src/app/dialog.tsx). They cover nested dialogs, deep links and starting focus. A few older dialogs stay mounted and call `showModal()` themselves. Move focus inside on open. Escape dismisses the topmost dialog and closing returns focus to its trigger. Preserve the parent’s scroll position, selection and map zoom. Keep focused fields reachable when the keyboard opens.
 
 ## Shared UI
 
@@ -116,12 +142,29 @@ Move focus inside on open. Escape dismisses the topmost dialog and closing retur
 - Use [MoreMenu](src/app/more-menu.tsx) for secondary actions on a list entry. Keep the main action visible beside it.
 - Use [ImageField](src/app/adventures/image-field.tsx) for uploads. An empty slot is a dashed Add image button, never sample artwork.
 - To start a dialog on a particular field, add `data-first-focus` to it.
-- Use [IconButton](src/app/icon-button.tsx) for icon-only controls. It provides the only tooltip style, so do not add a `title` attribute to a control. Use Phosphor icons.
+- Use [IconButton](src/app/icon-button.tsx) for icon-only controls. It provides the only tooltip style, so do not add a `title` attribute to a control. Pattern hints on inputs and the map’s drag handles are the exceptions. Use Phosphor icons. Hand-drawn SVG is for maps, sprites and action glyphs.
+- Use [Timestamp](src/app/timestamp.tsx) for every date, with `time` where the hour matters.
+- Give each page a `title` in its metadata. Use [usePageTitle](src/app/page-title.ts) when the tab should name an open adventure or room.
+- Show a hero’s `name`, with `detail` on a smaller `.hero-detail` line.
 - Use [TabControl and TabPanel](src/app/tab-control.tsx) for separate panels, with a shared, unique group ID per tab set. Use [Segmented](src/app/segmented.tsx) to switch views of the same content.
 - Use [ZoomControl](src/app/zoom-control.tsx) on every map. Set limits that suit the map's size.
 - Use [AdventureImage and ArtworkSlot](src/app/adventure-image.tsx) for authorized artwork and placeholders. Give [MoveSummary](src/app/move-summary.tsx) only the visible fields needed by that audience.
 
+**Before adding a component or class,** search `src/app` for one that does the job and extend it if it is close. A new shared component goes in `src/app`, or in `src/app/adventures` if only the Workshop uses it, and gets a line in this list. Remove the version it replaces in the same change.
+
 ## Review before merging
+
+These searches should return only the exceptions named above. Run them from the repository root.
+
+```sh
+# Literal colors in uncommitted styles
+git diff HEAD -- '*.css' | grep -E '^\+.*#[0-9a-fA-F]{3,8}\b'
+# Font sizes outside the seven tokens
+grep -rnE 'font(-size)?:[^;]*[0-9.]+(px|rem|em)' src/app --include='*.css' | grep -v 'var(--text'
+# Browser dialogs and one-off dates
+grep -rnE 'window\.(confirm|alert)|toLocale(Date|Time)String' src/app --include='*.tsx'
+```
+
 
 - [ ] Compare the changed screen with its closest existing counterpart. Check token pairings, type roles, alignment and action hierarchy.
 - [ ] Check desktop, a narrow panel and 320 CSS pixels with enlarged text. Try long names, wrapped labels and errors. No page-level horizontal scrolling or clipped focus rings.

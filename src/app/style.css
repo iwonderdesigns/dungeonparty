@@ -1302,3 +1302,13 @@ main:has([data-room]) > .landscape { height: 64px; background-position: center 5
 /* Quick responses never flash this. */
 .sending { position: fixed; left: 50%; bottom: 20px; z-index: 20; translate: -50% 0; margin: 0; padding: 8px 16px; border: 1px solid var(--field-border); border-radius: var(--radius); background: var(--raised); color: var(--ink); font-size: var(--text-md); pointer-events: none; animation: sending 0s 0.4s both; }
 @keyframes sending { from { visibility: hidden; } to { visibility: visible; } }
+/* Tab can still reach a scrolling body. Draw its outline inside so it isn't clipped. */
+.modal-body:focus-visible { outline-offset: -3px; }
+.modal-heading :is(h1, h2):focus { outline: none; }
+/* Keep tab and step names whole on narrow screens. */
+.room-tabs button, .wizard-steps li { overflow-wrap: normal; }
+@media (max-width: 440px) {
+  .room-tabs { grid-auto-columns: minmax(min-content, 1fr); }
+  div.room-tabs button { padding-inline: 2px; font-size: var(--text-xs); letter-spacing: 0.02em; }
+  .wizard-steps { gap: 3px; }
+}

@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { authorizeParams, issuer } from "../../../mcp/oauth";
 import Consent from "./consent";
 import "../../adventures/workshop.css";
+export const metadata = { title: "Connect an agent" };
 export default async function Page({
   searchParams,
 }: {

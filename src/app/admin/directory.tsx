@@ -1,3 +1,5 @@
+import { useState, type ReactNode } from "react";
+import { Timestamp } from "../timestamp";
 import { TabControl, TabPanel } from "../tab-control";
 import {
   pageSizes,
@@ -8,21 +10,6 @@ import {
 } from "../../contracts/admin";
 import "./directory.css";
 
-const dates = new Intl.DateTimeFormat(undefined, {
-  month: "short",
-  day: "numeric",
-  year: "numeric",
-  hour: "numeric",
-  minute: "2-digit",
-});
-function timestamp(value: string | null) {
-  return value ? (
-    <time dateTime={value}>{dates.format(new Date(value))}</time>
-  ) : (
-    "Unknown"
-  );
-}
-
 export default function DirectoryTable({
   paging,
   adventures,
@@ -30,7 +17,9 @@ export default function DirectoryTable({
   navigate,
   remove,
   removeCampaign,
+  publishing,
 }: {
+  publishing?: ReactNode;
   paging: Paging;
   adventures?: AdventureRow[];
   campaigns?: CampaignRow[];
@@ -40,6 +29,8 @@ export default function DirectoryTable({
 }) {
   const { view, page, size, total } = paging;
   const running = view === "campaigns";
+  const [open, setOpen] = useState(false);
+  const listed = running ? "Rooms" : "Adventures";
   const pages = Math.max(1, Math.ceil(total / size));
   const first = (page - 1) * size;
   const columns = running
@@ -68,13 +59,19 @@ export default function DirectoryTable({
       <TabControl
         group="directory"
         label="Administration"
-        tabs={["Adventures", "Rooms"]}
-        tab={running ? "Rooms" : "Adventures"}
-        onSelect={(name) =>
-          navigate(name === "Rooms" ? "campaigns" : "adventures", 1, size)
+        tabs={
+          publishing
+            ? ["Adventures", "Rooms", "Publishing"]
+            : ["Adventures", "Rooms"]
         }
+        tab={open ? "Publishing" : listed}
+        onSelect={(name) => {
+          setOpen(name === "Publishing");
+          if (name !== "Publishing" && name !== listed)
+            navigate(name === "Rooms" ? "campaigns" : "adventures", 1, size);
+        }}
       />
-      <TabPanel group="directory" name={running ? "Rooms" : "Adventures"}>
+      <TabPanel group="directory" name={listed} hidden={open}>
         <div className="directory-heading">
           <h2 id="directory-title">
             {running ? "Rooms" : "GM adventures"}{" "}
@@ -134,8 +131,12 @@ export default function DirectoryTable({
                   </td>
                   <td>{a.scenes}</td>
                   <td>{a.revision}</td>
-                  <td>{timestamp(a.created_at)}</td>
-                  <td>{timestamp(a.updated)}</td>
+                  <td>
+                    <Timestamp value={a.created_at} time />
+                  </td>
+                  <td>
+                    <Timestamp value={a.updated} time />
+                  </td>
                   <td>
                     <button
                       className="danger"
@@ -164,8 +165,16 @@ export default function DirectoryTable({
                   </td>
                   <td>{c.players}</td>
                   <td>{c.version}</td>
-                  <td>{timestamp(c.created_at)}</td>
-                  <td>{c.last_action ? timestamp(c.last_action) : "—"}</td>
+                  <td>
+                    <Timestamp value={c.created_at} time />
+                  </td>
+                  <td>
+                    {c.last_action ? (
+                      <Timestamp value={c.last_action} time />
+                    ) : (
+                      "—"
+                    )}
+                  </td>
                   <td>
                     <button
                       className="danger"
@@ -224,6 +233,11 @@ export default function DirectoryTable({
           </button>
         </nav>
       </TabPanel>
+      {publishing && (
+        <TabPanel group="directory" name="Publishing" hidden={!open}>
+          {publishing}
+        </TabPanel>
+      )}
     </div>
   );
 }

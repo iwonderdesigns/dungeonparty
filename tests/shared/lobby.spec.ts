@@ -372,6 +372,7 @@ test("leaving a room asks about an unsaved return code", async ({
   await page.goto("/");
   await host(page);
   const leave = page.getByRole("button", { name: "Back to rooms" });
+  await expect(page).toHaveTitle(/.+ · Dungeon Party$/);
   const confirmation = page.getByRole("alertdialog");
   await leave.click();
   await expect(
@@ -386,6 +387,7 @@ test("leaving a room asks about an unsaved return code", async ({
   await leave.click();
   await expect(confirmation).toHaveCount(0);
   await expect(page.getByRole("tab", { name: "Resume" })).toBeVisible();
+  await expect(page).toHaveTitle("Dungeon Party");
 });
 
 test("the room chooser separates choosing, creating and solo rehearsal", async ({

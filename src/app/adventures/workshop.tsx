@@ -2,6 +2,8 @@
 import { CredentialFields } from "../field";
 import { AppHeader } from "../app-header";
 import { useConfirm } from "../dialog";
+import { usePageTitle } from "../page-title";
+import { Timestamp } from "../timestamp";
 import { MoreMenu } from "../more-menu";
 import { PendingButton, usePendingAction } from "../pending-button";
 import Connections from "./connections";
@@ -175,6 +177,11 @@ export default function Workshop({
     event.preventDefault();
     leave(() => router.push(href));
   }
+  usePageTitle(
+    !login && record && !("draft" in record)
+      ? (mode === "preview" ? "Rehearse" : "Host") + " · " + record.title
+      : undefined,
+  );
   const small = login || mode !== "edit";
   return (
     <main
@@ -388,7 +395,7 @@ export default function Workshop({
               <article key={c.id}>
                 <small className="eyebrow">
                   {c.count} {c.count === 1 ? "scene" : "scenes"} ·{" "}
-                  {new Date(c.updated).toLocaleDateString()}
+                  <Timestamp value={c.updated} />
                 </small>
                 <h2>{c.title || "Untitled"}</h2>
                 <div className="form-actions">

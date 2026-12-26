@@ -2,6 +2,7 @@ import { notFound, redirect } from "next/navigation";
 import { workshopOrigin } from "../../server/workshop-origin";
 import Workshop from "../adventures/workshop";
 
+export const metadata = { title: "Sign in" };
 export default async function Login({
   searchParams,
 }: {

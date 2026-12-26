@@ -162,6 +162,23 @@ function CustomObjectDialog({
   const photo = useImageUpload(artwork, (_: void, asset) => setImage(asset));
   const { ask, confirmation } = useConfirm();
   const symbol = value.trim();
+  function dismiss() {
+    if (
+      !photo.pending &&
+      name === (item?.name ?? "") &&
+      value === (item?.symbol ?? "") &&
+      image === item?.image
+    )
+      return close();
+    ask({
+      title: "Discard your changes?",
+      text: "What you entered for this object will be lost.",
+      confirm: "Discard changes",
+      cancel: "Keep editing",
+      danger: true,
+      onConfirm: close,
+    });
+  }
   const valid = customGlyph.safeParse(symbol).success;
   const ready = !photo.pending && name.trim() && (valid || (!symbol && image));
   return (
@@ -169,10 +186,12 @@ function CustomObjectDialog({
       ref={showDialog}
       className="entry-editor"
       aria-labelledby={title}
-      onKeyDown={escapeDialog(close)}
+      onKeyDown={escapeDialog(dismiss)}
       onCancel={(event) => {
         // A dismissed file picker also sends a cancel event.
-        if (event.target === event.currentTarget) close();
+        if (event.target !== event.currentTarget) return;
+        event.preventDefault();
+        dismiss();
       }}
     >
       {confirmation}
@@ -213,7 +232,7 @@ function CustomObjectDialog({
                   Delete
                 </button>
               )}
-              <button type="button" onClick={close}>
+              <button type="button" onClick={dismiss}>
                 Cancel
               </button>
               <button type="submit" className="primary" disabled={!ready}>

@@ -16,7 +16,14 @@ export function showDialog(dialog: HTMLDialogElement | null) {
   for (const parent of parents) parent.showModal();
   if (!dialog.open) dialog.showModal();
   // React focuses autoFocus fields before the dialog opens, so mark the field instead.
-  dialog.querySelector<HTMLElement>("[data-first-focus]")?.focus();
+  const first = dialog.querySelector<HTMLElement>("[data-first-focus]");
+  // Without a ready control the browser focuses the scrolling body, which clips
+  // its outline. Name the dialog instead.
+  const heading =
+    document.activeElement?.matches("dialog, .modal-body") &&
+    dialog.querySelector<HTMLElement>(".modal-heading :is(h1, h2)");
+  if (heading) heading.tabIndex = -1;
+  (first ?? (heading || undefined))?.focus();
   return () => dialog.close();
 }
 

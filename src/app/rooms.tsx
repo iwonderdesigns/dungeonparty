@@ -7,6 +7,7 @@ import { Field } from "./field";
 import { TabControl, TabPanel } from "./tab-control";
 import { IconButton } from "./icon-button";
 import { PauseIcon } from "@phosphor-icons/react/dist/csr/Pause";
+import { usePageTitle } from "./page-title";
 import { PendingButton } from "./pending-button";
 import { browserSupabase } from "../contracts/origin";
 import { FieldGuide } from "./field-guide";
@@ -147,6 +148,7 @@ export default function Rooms({
   const [status, setStatus] = useState("Connecting");
   const readCurrent = useEffectEvent(() => view);
   const roomId = view?.roomId;
+  usePageTitle(view?.title);
   const loadImage = useCallback(
     async (asset: string) =>
       fetch("/api/v1/rooms/" + roomId + "/images/" + asset, {

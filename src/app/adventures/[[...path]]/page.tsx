@@ -2,6 +2,21 @@ import { notFound, redirect } from "next/navigation";
 import { workshopOrigin } from "../../../server/workshop-origin";
 import { issuer } from "../../../mcp/oauth";
 import Workshop from "../workshop";
+const titles: Record<string, string> = {
+  new: "New adventure",
+  edit: "Edit adventure",
+  preview: "Rehearse",
+  host: "Host",
+};
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ path?: string[] }>;
+}) {
+  return {
+    title: titles[(await params).path?.at(-1) ?? ""] ?? "My adventures",
+  };
+}
 export default async function Page({
   params,
   searchParams,

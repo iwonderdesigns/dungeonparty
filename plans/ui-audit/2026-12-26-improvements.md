@@ -78,18 +78,18 @@ Working list for UI cleanup. Tick items as they land and note anything decided d
 
 ## Accessibility and polish
 
-- [ ] 44. **Long dialogs show stray white bars** when opened by a deep link, because the focus outline on the scrolling body is clipped. Focus the heading or first field.
+- [x] 44. **Long dialogs show stray white bars** when opened by a deep link, because the focus outline on the scrolling body is clipped. Focus the heading or first field.
 - [x] 45. **Icon buttons repeat themselves to screen readers.** "Undo" is both name and description. Skip a matching description.
-- [ ] 46. **Every page has the browser title "Dungeon Party".** Add specific titles.
+- [x] 46. **Every page has the browser title "Dungeon Party".** Add specific titles.
 - [x] 47. **Disabled buttons use a "wait" cursor** (`style.css:87`). Use `not-allowed`.
 - [x] 48. **Markdown buttons are 30px and map tools about 30–38px.** Enlarge them on touch screens.
-- [ ] 49. Smaller fixes:
+- [x] 49. Smaller fixes:
   - [x] "1 scenes"
-  - [ ] "Actions" and "Routes" headings break mid-word at 320px in the scene editor
-  - [ ] three date formats
-  - [ ] class cards touching the wizard steps
+  - [x] "Actions" and "Routes" headings break mid-word at 320px in the scene editor
+  - [x] three date formats
+  - [x] class cards touching the wizard steps
   - [x] full-width Publish selection button
-  - [ ] staff forms stacked on one long page
+  - [x] staff forms stacked on one long page
 
 ## Progress log
 
@@ -150,3 +150,12 @@ Working list for UI cleanup. Tick items as they land and note anything decided d
 - Check readiness reports on the adventure's own card. Edit is the main action, Duplicate and Archive are in a menu, and Connected agents follows the list. The title is no longer a link, so each card has one link.
 - The custom object form starts in Object name.
 - Register and Forgot password are text links under the sign-in button.
+
+**26 December 2026 · Accessibility and polish, items 44, 46 and 49**
+
+- A dialog that opens before its controls are ready focuses its heading, and a scrolling body draws its focus outline inside.
+- Pages have their own titles. An open adventure or room names the tab.
+- Dates use one component. Staff publishing forms moved to a Publishing tab, shown beside Adventures and Rooms for operators.
+- Tab, wizard step and entry headings stay whole at 320px. The class cards had already been spaced by the earlier field work.
+- The action icon picker uses the shared tooltip instead of `title`.
+- DESIGN.md and AGENTS.md now describe the finished system. All 49 items are done.

@@ -1429,6 +1429,7 @@ test("Workshop guards creation and flushes edits before leaving", async ({
     });
     const title = page.getByLabel("Title", { exact: true });
     await title.fill("Saved before leaving");
+    await expect(page).toHaveTitle("Saved before leaving · Dungeon Party");
     expect(creates).toBe(1);
     await page.getByRole("link", { name: "My adventures" }).click();
     await expect(page.getByText(/Save unavailable/)).toBeVisible();
@@ -1439,6 +1440,7 @@ test("Workshop guards creation and flushes edits before leaving", async ({
       page.getByRole("link", { name: /Saved before leaving/ }),
     ).toBeVisible();
     expect(saves).toBe(2);
+    await expect(page).toHaveTitle("My adventures · Dungeon Party");
     const listed = page.locator("article");
     await click(page, "Check readiness");
     await expect(listed.getByRole("status")).toContainText("Ready to host");

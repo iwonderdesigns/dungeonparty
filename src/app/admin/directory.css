@@ -108,7 +108,7 @@
   color: var(--gold);
 }
 .directory .lobby {
-  color: #b6caff;
+  color: var(--label);
 }
 .directory .quiet {
   color: var(--muted);
@@ -142,11 +142,23 @@
     width: 3.5em;
   }
 }
-.staff section > fieldset > form {
+.publishing-forms {
   display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: 32px;
+  margin: 24px 0;
+}
+.publishing-forms > form {
+  display: grid;
+  align-content: start;
   justify-items: start;
   gap: 12px;
-  max-width: 640px;
+  min-width: 0;
+}
+.publishing h2 {
+  margin: 0;
+  color: var(--gold);
+  font: bold var(--text-lg) Georgia;
 }
 .staff form > .form-field {
   width: 100%;

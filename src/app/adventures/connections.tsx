@@ -1,5 +1,6 @@
 "use client";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { Timestamp } from "../timestamp";
 import { useConfirm } from "../dialog";
 import { PendingButton, usePendingAction } from "../pending-button";
 import { useState } from "react";
@@ -83,7 +84,7 @@ export default function Connections({
         rows.map((row) => (
           <article key={row.id}>
             <strong>{row.client === "codex" ? "Codex" : "ChatGPT"}</strong> ·{" "}
-            {new Date(row.created).toLocaleString()} · {row.issuer}{" "}
+            <Timestamp value={row.created} time /> · {row.issuer}{" "}
             <Revoke
               client={
                 (row.client === "codex" ? "Codex" : "ChatGPT") +

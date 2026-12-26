@@ -1,4 +1,5 @@
 "use client";
+import { usePageTitle } from "../page-title";
 import { AppHeader } from "../app-header";
 import { useConfirm } from "../dialog";
 import { CredentialFields, Field, SelectField } from "../field";
@@ -128,10 +129,161 @@ export default function Studio() {
       setBusy(false);
     }
   }
+  usePageTitle(ready && !catalog ? "Staff sign in" : undefined);
   const { ask, confirmation } = useConfirm();
   const has = (role: string) => catalog?.roles.includes(role);
   const expected = (slug: string) =>
     catalog?.releases.find((r) => r.slug === slug && r.current)?.id ?? null;
+  const publishing = catalog?.roles.some((role) => role !== "operator") && (
+    <div className="publishing">
+      <div className="publishing-forms">
+        {has("author") && (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              const file = new FormData(e.currentTarget).get("file") as File;
+              void run(async () => {
+                if (file.size > 1048576)
+                  throw Error("Choose a JSON file up to 1 MiB.");
+                let document;
+                try {
+                  document = JSON.parse(await file.text());
+                } catch {
+                  throw Error("Check JSON syntax.");
+                }
+                const { simulation: s } = await post({
+                  type: "draft",
+                  kind: "campaign",
+                  requestId: crypto.randomUUID(),
+                  document,
+                });
+                return `Draft saved. Accept path ${s.accept.result} in ${s.accept.steps} moves. Skip path ${s.skip.result} in ${s.skip.steps} moves.`;
+              });
+            }}
+          >
+            <h2>Adventure draft</h2>
+            <Field
+              label="Adventure JSON"
+              type="file"
+              name="file"
+              accept=".json"
+              required
+            />
+            <button>Validate and run practice bots</button>
+          </form>
+        )}
+        {has("designer") && (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              const data = new FormData(e.currentTarget);
+              void run(async () => {
+                await post({
+                  type: "draft",
+                  kind: "preset",
+                  requestId: crypto.randomUUID(),
+                  document: {
+                    version: data.get("version"),
+                    minimumGuests: Number(data.get("minimum")),
+                  },
+                });
+                return "Preset saved.";
+              });
+            }}
+          >
+            <h2>Practice preset</h2>
+            <Field
+              label="Preset version"
+              name="version"
+              required
+              placeholder="practice-v2"
+            />
+            <Field
+              label="Minimum players"
+              name="minimum"
+              type="number"
+              min={1}
+              max={6}
+              defaultValue={1}
+              required
+            />
+            <button>Save preset</button>
+          </form>
+        )}
+        {has("publisher") && (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              const data = new FormData(e.currentTarget);
+              const draft = catalog.drafts.find(
+                (d) => d.id === data.get("campaign"),
+              )!;
+              void run(async () => {
+                await post({
+                  type: "publish",
+                  requestId: crypto.randomUUID(),
+                  campaign: draft.id,
+                  preset: data.get("preset"),
+                  expected: expected(draft.slug),
+                });
+                return "Published for new practice rooms.";
+              });
+            }}
+          >
+            <h2>Publish for new rooms</h2>
+            {["campaign", "preset"].map((kind) => (
+              <SelectField
+                key={kind}
+                label={"Choose " + (kind === "campaign" ? "adventure" : kind)}
+                name={kind}
+                required
+                defaultValue=""
+              >
+                <option value="">Select a draft</option>
+                {catalog.drafts
+                  .filter((d) => d.kind === kind)
+                  .map((d) => (
+                    <option key={d.id} value={d.id}>
+                      {d.title || d.minimum + " players"} · {d.version} ·{" "}
+                      {d.id.slice(0, 8)}
+                    </option>
+                  ))}
+              </SelectField>
+            ))}
+            <button className="primary">Publish selection</button>
+          </form>
+        )}
+      </div>
+      <footer>
+        <h2>Release history</h2>
+        {catalog.releases.map((r) => (
+          <div className="my-3" key={r.id}>
+            {r.slug} · {r.version} · {r.preset}{" "}
+            {r.current
+              ? " · Current"
+              : has("publisher") && (
+                  <button
+                    aria-label={`Restore ${r.slug} ${r.version} with ${r.preset}`}
+                    onClick={() =>
+                      run(async () => {
+                        await post({
+                          type: "restore",
+                          release: r.id,
+                          requestId: crypto.randomUUID(),
+                          expected: expected(r.slug),
+                        });
+                        return "Restored for new rooms.";
+                      })
+                    }
+                  >
+                    Restore
+                  </button>
+                )}
+          </div>
+        ))}
+      </footer>
+    </div>
+  );
   return (
     <main className={catalog ? "staff" : "mx-auto max-w-lg px-5 py-10"}>
       {confirmation}
@@ -195,6 +347,7 @@ export default function Studio() {
                   navigate={(view, page, size) =>
                     void run(async () => "", { view, page, size })
                   }
+                  publishing={publishing}
                   removeCampaign={({
                     roomId,
                     title,
@@ -242,159 +395,7 @@ export default function Studio() {
                   }}
                 />
               )}
-              {has("author") && (
-                <form
-                  className="mt-6"
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    const file = new FormData(e.currentTarget).get(
-                      "file",
-                    ) as File;
-                    void run(async () => {
-                      if (file.size > 1048576)
-                        throw Error("Choose a JSON file up to 1 MiB.");
-                      let document;
-                      try {
-                        document = JSON.parse(await file.text());
-                      } catch {
-                        throw Error("Check JSON syntax.");
-                      }
-                      const { simulation: s } = await post({
-                        type: "draft",
-                        kind: "campaign",
-                        requestId: crypto.randomUUID(),
-                        document,
-                      });
-                      return `Draft saved. Accept path ${s.accept.result} in ${s.accept.steps} moves. Skip path ${s.skip.result} in ${s.skip.steps} moves.`;
-                    });
-                  }}
-                >
-                  <small className="eyebrow">Adventure draft</small>
-                  <Field
-                    label="Adventure JSON"
-                    type="file"
-                    name="file"
-                    accept=".json"
-                    required
-                  />
-                  <button>Validate and run practice bots</button>
-                </form>
-              )}
-              {has("designer") && (
-                <form
-                  className="mt-6"
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    const data = new FormData(e.currentTarget);
-                    void run(async () => {
-                      await post({
-                        type: "draft",
-                        kind: "preset",
-                        requestId: crypto.randomUUID(),
-                        document: {
-                          version: data.get("version"),
-                          minimumGuests: Number(data.get("minimum")),
-                        },
-                      });
-                      return "Preset saved.";
-                    });
-                  }}
-                >
-                  <small className="eyebrow">Practice preset</small>
-                  <Field
-                    label="Preset version"
-                    name="version"
-                    required
-                    placeholder="practice-v2"
-                  />
-                  <Field
-                    label="Minimum players"
-                    name="minimum"
-                    type="number"
-                    min={1}
-                    max={6}
-                    defaultValue={1}
-                    required
-                  />
-                  <button>Save preset</button>
-                </form>
-              )}
-              {has("publisher") && (
-                <form
-                  className="mt-6"
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    const data = new FormData(e.currentTarget);
-                    const draft = catalog.drafts.find(
-                      (d) => d.id === data.get("campaign"),
-                    )!;
-                    void run(async () => {
-                      await post({
-                        type: "publish",
-                        requestId: crypto.randomUUID(),
-                        campaign: draft.id,
-                        preset: data.get("preset"),
-                        expected: expected(draft.slug),
-                      });
-                      return "Published for new practice rooms.";
-                    });
-                  }}
-                >
-                  <small className="eyebrow">Publish for new rooms</small>
-                  {["campaign", "preset"].map((kind) => (
-                    <SelectField
-                      key={kind}
-                      label={
-                        "Choose " + (kind === "campaign" ? "adventure" : kind)
-                      }
-                      name={kind}
-                      required
-                      defaultValue=""
-                    >
-                      <option value="">Select a draft</option>
-                      {catalog.drafts
-                        .filter((d) => d.kind === kind)
-                        .map((d) => (
-                          <option key={d.id} value={d.id}>
-                            {d.title || d.minimum + " players"} · {d.version} ·{" "}
-                            {d.id.slice(0, 8)}
-                          </option>
-                        ))}
-                    </SelectField>
-                  ))}
-                  <button className="primary">Publish selection</button>
-                </form>
-              )}
-              {catalog.roles.some((role) => role !== "operator") && (
-                <footer>
-                  <small className="eyebrow">Release history</small>
-                  {catalog.releases.map((r) => (
-                    <div className="my-3" key={r.id}>
-                      {r.slug} · {r.version} · {r.preset}{" "}
-                      {r.current
-                        ? " · Current"
-                        : has("publisher") && (
-                            <button
-                              aria-label={`Restore ${r.slug} ${r.version} with ${r.preset}`}
-                              onClick={() =>
-                                run(async () => {
-                                  await post({
-                                    type: "restore",
-                                    release: r.id,
-                                    requestId: crypto.randomUUID(),
-                                    expected: expected(r.slug),
-                                  });
-                                  return "Restored for new rooms.";
-                                })
-                              }
-                            >
-                              Restore
-                            </button>
-                          )}
-                    </div>
-                  ))}
-                </footer>
-              )}
+              {!catalog.paging && publishing}
             </>
           )}
         </fieldset>

@@ -18,6 +18,8 @@ import {
   type OpenReference,
 } from "./thing-usage";
 import { Field } from "../field";
+import { IconButton } from "../icon-button";
+import { usePageTitle } from "../page-title";
 import { PendingButton, usePendingAction } from "../pending-button";
 import { ModalLayout } from "../modal-layout";
 import { MapInteractions } from "./map-interactions";
@@ -803,6 +805,7 @@ export default function Editor({
     }
     return null;
   }
+  usePageTitle(d.title.trim() || "Untitled adventure");
   const previewScene = d.scenes.find((scene) => scene.id === previewId);
   const preview = (
     <aside>
@@ -2127,11 +2130,10 @@ function SceneEntry({
                   ? "Hand (default)"
                   : glyph[0].toUpperCase() + glyph.slice(1);
               return (
-                <button
-                  type="button"
+                <IconButton
                   key={glyph}
-                  aria-label={title}
-                  title={title}
+                  label={title}
+                  className="glyph-option"
                   aria-pressed={(current.glyph ?? "hand") === glyph}
                   onClick={() => {
                     if (glyph === (current.glyph ?? "hand")) return;
@@ -2140,7 +2142,7 @@ function SceneEntry({
                   }}
                 >
                   <ActionGlyph glyph={glyph} />
-                </button>
+                </IconButton>
               );
             })}
           </div>
