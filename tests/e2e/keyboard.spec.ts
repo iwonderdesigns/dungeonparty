@@ -25,13 +25,18 @@ test("keyboard-only rehearsal at narrow width with reduced motion", async ({
   ).toBeFocused();
   await fits();
   await key("Tab");
-  const first = page.getByRole("button", { name: story.heroes[0].name + " ·" });
+  const first = page.getByRole("button", {
+    name: "Add " + story.heroes[0].name,
+  });
   for (let i = 1; i <= 3; i++) {
     await expect(first).toBeFocused();
     await key("Enter");
     await expect(
-      page.getByText(new RegExp("^" + i + "\\. " + story.heroes[0].name)),
-    ).toBeVisible();
+      page
+        .getByRole("region", { name: "Players" })
+        .getByRole("listitem")
+        .filter({ hasText: "Hero " + i }),
+    ).toContainText(story.heroes[0].name);
   }
   await expect(
     page.getByRole("button", { name: "Propose · Ask" }),

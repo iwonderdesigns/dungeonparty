@@ -839,6 +839,7 @@ export function project(
     const full = ready(p, size);
     const info: NonNullable<View["party"]> = {
       lead: p.lead,
+      helper: p.helper ?? undefined,
       leadName: p.heroes[p.lead]?.profile?.name ?? "Hero " + (p.lead + 1),
       seat,
       ready: full,
@@ -858,11 +859,6 @@ export function project(
         if (!h) return null;
         return sheet(cards[h.kind], h, c && b ? b.zones[h.zone] : undefined);
       }),
-      heroes: p.heroes.map((h, i) =>
-        h
-          ? `${i + 1}. ${h.profile ? h.profile.name + " · " : ""}${cards[h.kind].name} · ${h.hp}/${cards[h.kind].hp} HP${h.potion ? " · Potion" : ""}${p.helper === i ? " · Helping" : ""}${c && b ? " · " + b.zones[h.zone] : ""}`
-          : "Waiting for hero",
-      ),
     };
     view.party = info;
     if (!full || c) {

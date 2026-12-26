@@ -7,6 +7,7 @@ import { AdventureImage } from "./adventure-image";
 import Image from "next/image";
 import { DmGuide } from "./dm-guide";
 import { RichText } from "./rich-text";
+import { PlayersPanel } from "./players-panel";
 import { TurnGuide } from "./turn-guide";
 import type { AtlasView, FogIntent } from "../contracts/fog";
 import type { LiveMap } from "./live-atlas";
@@ -83,6 +84,7 @@ export default function Table({
       }
       const data = await res.json();
       const next: View = data.view;
+      const { command } = body as { command?: Intent };
       if (!movement && !data.simulation) {
         if (next.pending)
           returnFocus.current =
@@ -93,6 +95,12 @@ export default function Table({
             : "[data-switch]";
         else if (next.sceneVisit !== view?.sceneVisit || next.terminal)
           returnFocus.current = "h1";
+        else if (
+          command?.type === "recruit" &&
+          next.party?.canAdd &&
+          (!next.party.ready || view?.party?.ready)
+        )
+          returnFocus.current = `[data-recruit="${command.kind}"]`;
         else if (next.party && !next.party.ready && next.role === "guest")
           returnFocus.current = "[data-recruit]";
         else if (next.role === "guest")
@@ -382,85 +390,23 @@ export function Scene({
             confirm={(proposalId) => act({ type: "confirm", proposalId })}
           />
         )}
+      </div>
+      {!view.terminal &&
+        (!dm || !party?.ready) &&
+        !(rehearsingGuest && pending) && (
+          <PlayersPanel view={view} act={act} sidebar={sidebar} />
+        )}
+      <div aria-live={shared ? undefined : "polite"}>
         {party &&
           !view.terminal &&
-          (!dm || !party.ready || party.combat || party.challenge) && (
+          (!dm || party.combat || party.challenge) && (
             <div
-              data-party
-              tabIndex={-1}
               className={
                 rehearsingGuest && pending
                   ? "mb-4 empty:hidden"
                   : "mb-6 border-y border-(--panel-edge) py-4 empty:hidden"
               }
             >
-              {!party.ready && (
-                <p>
-                  {party.seat === undefined
-                    ? "Choose three to six heroes. You control the party during rehearsal."
-                    : "Each player chooses a hero. Waiting for the party."}
-                </p>
-              )}
-              {!dm &&
-                !(rehearsingGuest && pending) &&
-                party.heroes.map((name, index) => {
-                  const ownHero = sidebar && party.seat === index;
-                  const canSupport =
-                    party.ready &&
-                    !pending &&
-                    !party.combat &&
-                    party.lead !== index &&
-                    (!shared || index === party.seat);
-                  if (ownHero && !canSupport) return null;
-                  return (
-                    <div
-                      className="flex gap-2 items-center flex-wrap my-2"
-                      key={index}
-                    >
-                      {!ownHero && (
-                        <span className="grow">
-                          {name}{" "}
-                          {party.lead === index && !party.combat
-                            ? " · Lead"
-                            : ""}
-                        </span>
-                      )}
-                      {canSupport && (
-                        <>
-                          <button
-                            aria-label={`Lead with hero ${index + 1}`}
-                            onClick={() => act({ type: "lead", index })}
-                          >
-                            Lead
-                          </button>
-                          <button
-                            aria-label={`Help using hero ${index + 1}`}
-                            onClick={() => act({ type: "help", index })}
-                          >
-                            Help
-                          </button>
-                        </>
-                      )}
-                    </div>
-                  );
-                })}
-              {party.canAdd && (
-                <div className="grid sm:grid-cols-2 gap-x-3">
-                  {party.choices.map((card, kind) => (
-                    <button
-                      className="text-left"
-                      data-recruit
-                      key={kind}
-                      onClick={() => act({ type: "recruit", kind })}
-                    >
-                      <strong className="block">
-                        {card.name} · {card.hp} HP · {card.ac} AC
-                      </strong>
-                      <span className="text-sm">{card.attack}</span>
-                    </button>
-                  ))}
-                </div>
-              )}
               {party.challenge &&
                 !(party.log && latest?.result.endsWith(party.challenge)) && (
                   <small className="mt-4">{party.challenge}</small>

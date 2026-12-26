@@ -64,7 +64,7 @@ Name buttons with a verb and its object: **Create room**, **Join room**, **Add i
 | --- | --- |
 | Start page | Tabs in the order Join, Host, Resume, opening on Join. Hosting picks an adventure, then **Create room**. Solo rehearsal replaces the chooser |
 | Lobby | Invitation and return code first, then progress and Start |
-| Play | Scene location as the page heading with the adventure title as an eyebrow. Turn guide, story and choices come before reference panels. Panels move to the right rail at 960px |
+| Play | Scene location as the page heading with the adventure title as an eyebrow. Turn guide, story, **Players** and choices come before reference panels. Players has its own panel, separate from the narration. Panels move to the right rail at 960px |
 | Paused | The GM gets **Resume game**. Players read that they are waiting |
 | My adventures | One card per adventure with **Edit**, **Check readiness** and a menu. Results appear on the card they belong to |
 | Editor | Adventure title and save status beside Check, Rehearse and Host privately. Undo is always reachable |
@@ -145,6 +145,7 @@ Render a new dialog only while it is open, with the `showDialog` ref and `escape
 - Use [IconButton](src/app/icon-button.tsx) for icon-only controls. It provides the only tooltip style, so do not add a `title` attribute to a control. Pattern hints on inputs, and pins and handles positioned on a map, are the exceptions. Use Phosphor icons. Hand-drawn SVG is for maps, sprites and action glyphs.
 - Use [Timestamp](src/app/timestamp.tsx) for every date, with `time` where the hour matters.
 - Give each page a `title` in its metadata. Use [usePageTitle](src/app/page-title.ts) when the tab should name an open adventure or room.
+- Use [PlayersPanel](src/app/players-panel.tsx) to add heroes and choose who leads or helps. Heroes in the party are `.hero-card` list items. Heroes to add are dashed `.hero-card` buttons named **Add Fighter** and so on.
 - Show a hero’s `name`, with `detail` on a smaller `.hero-detail` line.
 - Use [TabControl and TabPanel](src/app/tab-control.tsx) for separate panels, with a shared, unique group ID per tab set. Use [Segmented](src/app/segmented.tsx) to switch views of the same content.
 - Use [ZoomControl](src/app/zoom-control.tsx) on every map. Set limits that suit the map's size.

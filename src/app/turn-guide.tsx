@@ -9,7 +9,7 @@ function guidance(view: View) {
   if (party && !party.ready)
     return party.canAdd
       ? ["Choose your hero", "Choose hero", "[data-recruit]"]
-      : ["Waiting for the party", "See party", "[data-party]"];
+      : ["Waiting for the party", "See players", "[data-party]"];
   if (party?.combat) {
     const { turn, choices } = party.combat;
     return choices.length
@@ -42,7 +42,7 @@ function guidance(view: View) {
   if (!exits.length)
     return [
       "Discuss the next move with your party",
-      "See party",
+      "See players",
       "[data-party]",
     ];
   return ["Waiting for the GM to advance", "See exits", "[data-exit]"];

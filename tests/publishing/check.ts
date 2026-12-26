@@ -269,7 +269,7 @@ try {
   assert.equal((await play(subject(5), room, proposal)).replayed, true);
   const dm = await readRoom(subject(4), room);
   assert.equal(dm.scene?.pending?.proposalId, proposal.commandId);
-  assert.equal(dm.scene?.party?.heroes.length, 3);
+  assert.equal(dm.scene?.party?.sheets.length, 3);
   assert.deepEqual(dm.scene?.party?.sheets[0]?.stats, draft.stats);
   const secretPiece = dm.scene!.sceneMap!.pieces.find((p) => p.hidden)!;
   const reveal = {

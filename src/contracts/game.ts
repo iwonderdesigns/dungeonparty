@@ -163,9 +163,9 @@ export type View = {
   note?: string;
   party?: {
     choices: { name: string; hp: number; ac: number; attack: string }[];
-    heroes: string[];
     sheets: (HeroSheet | null)[];
     lead: number;
+    helper?: number;
     leadName?: string;
     seat?: number;
     ready: boolean;

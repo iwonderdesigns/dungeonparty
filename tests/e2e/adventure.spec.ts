@@ -22,10 +22,10 @@ test("a party takes the ford, solves the mill and rings the bell", async ({
   await expect(page.locator(".landscape")).toBeHidden();
   for (const card of story.heroes) {
     await expect(
-      page.getByRole("button", { name: card.name + " ·" }),
+      page.getByRole("button", { name: "Add " + card.name }),
     ).toBeVisible();
   }
-  for (const card of story.heroes.slice(0, 3)) await click(card.name + " ·");
+  for (const card of story.heroes.slice(0, 3)) await click("Add " + card.name);
   const propose = async (name: string) => {
     await click("Propose · " + name);
     await click("Switch to GM");
@@ -55,7 +55,7 @@ test("a party takes the ford, solves the mill and rings the bell", async ({
     .getByRole("button", { name: "Reset" })
     .click();
   await click("Switch to player");
-  await expect(page.getByRole("button", { name: "Fighter ·" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Add Fighter" })).toBeVisible();
 });
 
 test("guide follows the party and never exposes future locations", async ({
@@ -65,7 +65,7 @@ test("guide follows the party and never exposes future locations", async ({
   await page.goto("/");
   const click = (name: string) => page.getByRole("button", { name }).click();
   await click(story.title);
-  for (const hero of story.heroes.slice(0, 3)) await click(hero.name + " ·");
+  for (const hero of story.heroes.slice(0, 3)) await click("Add " + hero.name);
   const modal = page.getByRole("dialog");
   await click("Characters");
   await expect(modal).toHaveAccessibleName("Characters");
@@ -120,7 +120,7 @@ test("the DM can inspect clues while deciding the innkeeper proposal", async ({
   await page.goto("/");
   const click = (name: string) => page.getByRole("button", { name }).click();
   await click(story.title);
-  for (const hero of story.heroes.slice(0, 3)) await click(hero.name + " ·");
+  for (const hero of story.heroes.slice(0, 3)) await click("Add " + hero.name);
   await expect(page.getByText(/Two long tracks/)).toBeVisible();
   const point = story.scenes[0].dm.discoveries[0];
   const ask = story.scenes[0].actions[0];
@@ -173,7 +173,7 @@ test("the GM reveals a secret map glyph while the party keeps its proposal", asy
     page.getByRole("button", { name, exact: true }).click();
   await page.getByRole("button", { name: story.title }).click();
   for (const hero of story.heroes.slice(0, 3))
-    await page.getByRole("button", { name: hero.name + " ·" }).click();
+    await page.getByRole("button", { name: "Add " + hero.name }).click();
   await click("Expand scene map");
   const guide = page.getByRole("dialog");
   await expect(guide).toHaveAccessibleName("Scene map");
@@ -247,7 +247,7 @@ test("the GM can preview a move, zoom and temporarily pan the scene map", async 
   await page.goto("/");
   await page.getByRole("button", { name: story.title }).click();
   for (const hero of story.heroes.slice(0, 3))
-    await page.getByRole("button", { name: hero.name + " ·" }).click();
+    await page.getByRole("button", { name: "Add " + hero.name }).click();
   await page.getByRole("button", { name: "Switch to GM" }).click();
   await expect(
     page.getByRole("button", { name: "Switch to player" }),
