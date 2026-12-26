@@ -1,5 +1,7 @@
 "use client";
 import { CredentialFields } from "../field";
+import { AppHeader } from "../app-header";
+import { useConfirm } from "../dialog";
 import { PendingButton, usePendingAction } from "../pending-button";
 import Connections from "./connections";
 import { browserSupabase } from "../../contracts/origin";
@@ -151,6 +153,7 @@ export default function Workshop({
   const page = useRef<LeaveHandle>(null);
   const [notice, setNotice] = useState("");
   const { run, active, busy: pending } = usePendingAction();
+  const { ask, confirmation } = useConfirm();
   const busy = pending || opening;
   function perform(key: string, task: () => Promise<unknown>) {
     E("");
@@ -171,10 +174,14 @@ export default function Workshop({
     <main
       className={"work mx-auto p-5 " + (small ? "max-w-4xl" : "max-w-[1500px]")}
     >
-      <header>
-        <Link href="/" onNavigate={(event) => navigate("/", event)}>
-          ◆ Dungeon Party
-        </Link>{" "}
+      {confirmation}
+      <AppHeader
+        brand={
+          <Link href="/" onNavigate={(event) => navigate("/", event)}>
+            ◆ Dungeon Party
+          </Link>
+        }
+      >
         <Link
           href="/adventures"
           onNavigate={(event) => navigate("/adventures", event)}
@@ -196,7 +203,7 @@ export default function Workshop({
             Sign out
           </button>
         )}
-      </header>
+      </AppHeader>
       {notice && <p role="status">{notice}</p>}
       {error && <p role="alert">{error}</p>}
       {login ? (
@@ -254,7 +261,7 @@ export default function Workshop({
               <CredentialFields mode={login} />
               <div className="form-actions">
                 <PendingButton
-                  className="gold"
+                  className="primary"
                   pending={active === "login" ? "Working…" : undefined}
                   disabled={busy}
                 >
@@ -361,7 +368,7 @@ export default function Workshop({
             <small className="eyebrow">Private library</small>
             <h1>My adventures</h1>
             {agents && <Connections auth={auth} />}
-            <Link className="gold" href="/adventures/new">
+            <Link className="primary" href="/adventures/new">
               ＋ New adventure
             </Link>
             {!cards.length && (
@@ -422,14 +429,20 @@ export default function Workshop({
                       active === "archive" + c.id ? "Archiving…" : undefined
                     }
                     onClick={() =>
-                      confirm("Archive this adventure?") &&
-                      perform("archive" + c.id, async () => {
-                        await api({
-                          op: "archive",
-                          id: c.id,
-                          revision: c.revision,
-                        });
-                        C(cards.filter((x) => x !== c));
+                      ask({
+                        title: "Archive this adventure?",
+                        text: `“${c.title || "Untitled"}” will leave your library. Rooms already hosting it keep their copy.`,
+                        confirm: "Archive",
+                        danger: true,
+                        onConfirm: () =>
+                          perform("archive" + c.id, async () => {
+                            await api({
+                              op: "archive",
+                              id: c.id,
+                              revision: c.revision,
+                            });
+                            C(cards.filter((x) => x !== c));
+                          }),
                       })
                     }
                   >

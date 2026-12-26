@@ -286,7 +286,7 @@ export function Inventory({
           })}
         </ul>
       ) : (
-        <div className="text-sm text-[#cfcadd]">Empty</div>
+        <div className="text-sm text-(--muted)">Empty</div>
       )}
     </div>
   );

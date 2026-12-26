@@ -2,7 +2,7 @@
 /* Each render edits its own clone of the draft, then commit() stores it. The
    React Compiler rules reject that pattern. The compiler is not enabled. */
 /* eslint-disable react-hooks/immutability, react-hooks/refs */
-import { ConfirmDialog, escapeDialog, showDialog } from "../dialog";
+import { ConfirmDialog, escapeDialog, showDialog, useConfirm } from "../dialog";
 import { EntryCard, EntryDialog } from "./entry";
 import { HistoryButtons, type EditHistory } from "./history-buttons";
 import { GiftIcon } from "@phosphor-icons/react/dist/csr/Gift";
@@ -165,6 +165,7 @@ export default function Editor({
     else navigate({ ...view, detail: { sceneId, target } });
   }
   const [previewId, setPreviewId] = useState("");
+  const { ask, confirmation } = useConfirm();
   const rev = useRef(revision),
     undo = useRef<Draft[]>([]),
     redo = useRef<Draft[]>([]);
@@ -606,6 +607,7 @@ export default function Editor({
       <article key={n}>
         {routeFields(s.exits[n])}
         <button
+          className="danger"
           onClick={() => {
             s.exits.splice(n, 1);
             close();
@@ -877,6 +879,7 @@ export default function Editor({
   );
   return (
     <ImageSource value={background}>
+      {confirmation}
       {exit && (dirty || busy || photos.pending || photos.error) && (
         <div role="status">
           {error || photos.error
@@ -886,10 +889,16 @@ export default function Editor({
           {error && !busy && !photos.pending && (
             <button
               onClick={() => {
-                if (confirm("Discard unsaved changes and leave?")) {
-                  D(saved);
-                  E("");
-                }
+                ask({
+                  title: "Discard unsaved changes?",
+                  text: "Changes since the last save will be lost.",
+                  confirm: "Discard and leave",
+                  danger: true,
+                  onConfirm: () => {
+                    D(saved);
+                    E("");
+                  },
+                });
               }}
             >
               Discard changes and leave
@@ -924,7 +933,7 @@ export default function Editor({
             <PlayIcon aria-hidden="true" /> Rehearse
           </button>
           <button
-            className="gold"
+            className="primary"
             onClick={() => checking.run("host", () => check("host"), E)}
           >
             <UsersThreeIcon aria-hidden="true" /> Host privately
@@ -1069,27 +1078,33 @@ export default function Editor({
                 {!mapping && (
                   <>
                     <button
-                      className="remove-entry"
+                      className="danger"
                       disabled={scenes.length === 1}
                       onClick={() => {
-                        if (
-                          confirm("Delete this scene and all incoming routes?")
-                        ) {
-                          d.scenes.splice(i, 1);
-                          for (const region of d.regions ?? [])
-                            patch(region, {
-                              scenes: region.scenes.filter((id) => id !== s.id),
-                            });
-                          for (const x of d.scenes)
-                            patch(x, {
-                              exits: x.exits.filter((e) => e.to !== s.id),
-                            });
-                          if (d.entry === s.id)
-                            patch(d, { entry: d.scenes[0].id });
-                          commit();
-                          select(d.entry);
-                          closeScene();
-                        }
+                        ask({
+                          title: "Delete this scene?",
+                          text: `“${s.name.trim() || "Unnamed scene"}” and every route leading to it will be removed. You can undo this until you leave the editor.`,
+                          confirm: "Delete scene",
+                          danger: true,
+                          onConfirm: () => {
+                            d.scenes.splice(i, 1);
+                            for (const region of d.regions ?? [])
+                              patch(region, {
+                                scenes: region.scenes.filter(
+                                  (id) => id !== s.id,
+                                ),
+                              });
+                            for (const x of d.scenes)
+                              patch(x, {
+                                exits: x.exits.filter((e) => e.to !== s.id),
+                              });
+                            if (d.entry === s.id)
+                              patch(d, { entry: d.scenes[0].id });
+                            commit();
+                            select(d.entry);
+                            closeScene();
+                          },
+                        });
                       }}
                     >
                       Delete scene
@@ -1119,7 +1134,7 @@ export default function Editor({
                     </button>
                   </>
                 )}
-                <button className="gold" onClick={closeScene}>
+                <button className="primary" onClick={closeScene}>
                   Close
                 </button>
               </>
@@ -1877,7 +1892,7 @@ function ThingDialog({
               {remove && (
                 <button
                   type="button"
-                  className="remove-entry"
+                  className="danger"
                   disabled={uses.length > 0 || !!photo.pending}
                   onClick={remove}
                 >
@@ -1887,7 +1902,7 @@ function ThingDialog({
               <button type="button" onClick={dismiss}>
                 Cancel
               </button>
-              <button className="gold" type="submit" disabled={disabled}>
+              <button className="primary" type="submit" disabled={disabled}>
                 {submitLabel}
               </button>
             </>

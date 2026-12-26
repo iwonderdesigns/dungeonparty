@@ -1,5 +1,5 @@
 "use client";
-import { useId, useRef, type ReactNode } from "react";
+import { useId, useRef, useState, type ReactNode } from "react";
 import { ModalLayout } from "./modal-layout";
 
 export function showDialog(dialog: HTMLDialogElement | null) {
@@ -64,7 +64,11 @@ export function ConfirmDialog({
       role="alertdialog"
       aria-labelledby={id}
       aria-describedby={id + "-text"}
-      onKeyDown={escapeDialog(onCancel)}
+      onKeyDown={(event) => {
+        // Keep shortcuts on the page or map below from acting.
+        event.stopPropagation();
+        escapeDialog(onCancel)(event);
+      }}
       onCancel={(event) => {
         if (event.target !== event.currentTarget) return;
         event.preventDefault();
@@ -96,4 +100,29 @@ export function ConfirmDialog({
       </ModalLayout>
     </dialog>
   );
+}
+
+type Question = Omit<
+  Parameters<typeof ConfirmDialog>[0],
+  "onCancel" | "children"
+> & { text: ReactNode };
+
+// Render `confirmation` once, outside any fieldset the action disables.
+export function useConfirm() {
+  const [question, ask] = useState<Question>();
+  const done = () => ask(undefined);
+  const { text, onConfirm, ...props } = question ?? {};
+  const confirmation = question && (
+    <ConfirmDialog
+      {...(props as Question)}
+      onCancel={done}
+      onConfirm={() => {
+        done();
+        onConfirm?.();
+      }}
+    >
+      {text}
+    </ConfirmDialog>
+  );
+  return { ask, confirmation };
 }

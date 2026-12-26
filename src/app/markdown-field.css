@@ -8,7 +8,7 @@ dialog.markdown-field[open] {
   min-width: 0;
   border: none;
   background: transparent;
-  color: #e4dafb;
+  color: var(--label);
   overflow: visible;
 }
 body:has(.markdown-field:modal) {
@@ -21,23 +21,23 @@ dialog.markdown-field[open]:modal {
   height: 100dvh;
   max-height: none;
   max-width: none;
-  background: #151427;
+  background: var(--field);
   padding: clamp(12px, 3vw, 40px) max(12px, calc((100vw - 880px) / 2));
   overflow: auto;
 }
 dialog.markdown-field label {
   margin: 0 0 6px;
   display: block;
-  color: #e4dafb;
+  color: var(--label);
 }
 .md-tools {
   display: flex;
   flex-wrap: wrap;
   gap: 2px;
   padding: 4px;
-  background: #302943;
-  border-radius: 7px 7px 0 0;
-  border: 1px solid #71658c;
+  background: var(--raised);
+  border-radius: var(--radius) 7px 0 0;
+  border: 1px solid var(--field-border);
   border-bottom: none;
 }
 dialog.markdown-field .md-tools button {
@@ -48,19 +48,19 @@ dialog.markdown-field .md-tools button {
   width: 30px;
   height: 30px;
   background: transparent;
-  color: #e4dafb;
+  color: var(--label);
   border: 0;
   border-radius: 4px;
 }
 dialog.markdown-field .md-tools button:hover,
 dialog.markdown-field .md-tools button:focus-visible {
-  color: #151427;
-  background: #8ee3cc;
+  color: var(--field);
+  background: var(--mint);
 }
 dialog.markdown-field .md-tools button:last-child,
 dialog.markdown-field .md-tools button.md-expand {
   margin-left: auto;
-  color: #ffcf79;
+  color: var(--gold);
 }
 dialog.markdown-field:not(:modal) button.md-collapse,
 dialog.markdown-field:modal button.md-expand {
@@ -68,9 +68,9 @@ dialog.markdown-field:modal button.md-expand {
 }
 .md-source {
   position: relative;
-  background: #151427;
-  border: 1px solid #71658c;
-  border-radius: 0 0 7px 7px;
+  background: var(--field);
+  border: 1px solid var(--field-border);
+  border-radius: 0 0 var(--radius) var(--radius);
 }
 .md-source:focus-within {
   outline: 3px solid white; outline-offset:4px;
@@ -84,7 +84,7 @@ dialog.markdown-field[open] .md-source > :is(div, textarea) {
   border: none;
   outline: none;
   background: transparent;
-  color: #fff1d2;
+  color: var(--ink);
   font:
     16px/1.55 ui-monospace,
     monospace;
@@ -122,19 +122,19 @@ dialog.markdown-field[open]:modal .md-source > textarea {
 }
 .md-heading,
 .md-strong {
-  color: #ffcf79;
+  color: var(--gold);
 }
 .md-emphasis,
 .md-blockquote {
-  color: #d3acff;
+  color: var(--private);
 }
 .md-link,
 .md-listItem {
-  color: #8ee3cc;
+  color: var(--mint);
 }
 .md-inlineCode,
 .md-code {
-  color: #ffafac;
+  color: var(--danger);
 }
 @media (forced-colors: active) {
   .md-source > div {

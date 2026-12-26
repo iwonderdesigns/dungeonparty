@@ -75,13 +75,13 @@ export function EntryDialog({
           <>
             <button
               type="button"
-              className="remove-entry"
+              className="danger"
               disabled={disabled}
               onClick={remove}
             >
               Remove {kind}
             </button>
-            <button type="button" className="gold" onClick={close}>
+            <button type="button" className="primary" onClick={close}>
               Done
             </button>
           </>

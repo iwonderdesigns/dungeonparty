@@ -58,10 +58,10 @@ export function Invitation({ invite }: { invite: string }) {
           </svg>
         </IconButton>
       </div>
-      <div className="text-sm text-[#cfcadd]">
+      <div className="text-sm text-(--muted)">
         Valid for one hour or until the game starts.
       </div>
-      <div role="status" className="text-sm text-[#8ee3cc]">
+      <div role="status" className="text-sm text-(--mint)">
         {message}
       </div>
     </aside>
@@ -142,7 +142,7 @@ export function Lobby({
         if (i === seat) return null;
         const hero = party?.sheets[i];
         return (
-          <div key={i} className="border-b border-[#514c68] py-3">
+          <div key={i} className="border-b border-(--panel-edge) py-3">
             {hero && party ? (
               <details>
                 <summary className="cursor-pointer">

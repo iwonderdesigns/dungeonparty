@@ -2,14 +2,14 @@ import { workshopOrigin } from "../server/workshop-origin";
 import { embeddedEnabled } from "../server/embedded";
 import { catalog, enabled } from "../server/local";
 import { roomsEnabled, publishedCatalog } from "../server/rooms";
+import { AppHeader } from "./app-header";
 import Rooms from "./rooms";
 import Table from "./table";
 export default async function Home() {
   const workshop = await workshopOrigin();
   return (
     <main className="mx-auto max-w-3xl px-5 py-10">
-      <header className="flex items-center justify-between gap-3">
-        <strong>◆ Dungeon Party</strong>
+      <AppHeader brand={<strong>◆ Dungeon Party</strong>}>
         {workshop ? (
           <small className="eyebrow">
             <a href={workshop.origin + "/adventures"} className="underline">
@@ -31,7 +31,7 @@ export default async function Home() {
             </small>
           )
         )}
-      </header>
+      </AppHeader>
       <div className="landscape" aria-hidden="true" />
       {roomsEnabled() && <Rooms catalog={await publishedCatalog()} />}
       {embeddedEnabled() ? (

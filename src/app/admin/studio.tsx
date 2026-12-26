@@ -1,4 +1,6 @@
 "use client";
+import { AppHeader } from "../app-header";
+import { useConfirm } from "../dialog";
 import { CredentialFields } from "../field";
 import { browserSupabase } from "../../contracts/origin";
 import DirectoryTable from "./directory";
@@ -126,13 +128,15 @@ export default function Studio() {
       setBusy(false);
     }
   }
+  const { ask, confirmation } = useConfirm();
   const has = (role: string) => catalog?.roles.includes(role);
   const expected = (slug: string) =>
     catalog?.releases.find((r) => r.slug === slug && r.current)?.id ?? null;
   const input = "standard-input block w-full my-2";
   return (
     <main className={catalog ? "staff" : "mx-auto max-w-lg px-5 py-10"}>
-      <header>◆ Dungeon Party</header>
+      {confirmation}
+      <AppHeader />
       <section>
         <small className="eyebrow">Staff · Local practice</small>
         {!catalog && <h1>Staff sign in</h1>}
@@ -200,37 +204,41 @@ export default function Studio() {
                     observedSeq,
                     epoch,
                   }) => {
-                    if (
-                      !window.confirm(
-                        `Permanently delete “${title}” (room ${roomId.slice(0, 8)}, ${phase})?\n\nThe GM and ${players} ${players === 1 ? "player" : "players"} will lose access. All progress, history, invitations and return codes for this room will be erased. The adventure and other rooms will stay intact.\n\nThis cannot be undone.`,
-                      )
-                    )
-                      return;
-                    void run(async () => {
-                      await post({
-                        type: "deleteCampaign",
-                        roomId,
-                        phase,
-                        observedSeq,
-                        epoch,
-                      });
-                      return "Campaign deleted.";
+                    ask({
+                      title: "Delete this campaign?",
+                      text: `“${title}” (room ${roomId.slice(0, 8)}, ${phase})?\n\nThe GM and ${players} ${players === 1 ? "player" : "players"} will lose access. All progress, history, invitations and return codes for this room will be erased. The adventure and other rooms will stay intact.\n\nThis cannot be undone.`,
+                      confirm: "Delete campaign",
+                      danger: true,
+                      onConfirm: () => {
+                        void run(async () => {
+                          await post({
+                            type: "deleteCampaign",
+                            roomId,
+                            phase,
+                            observedSeq,
+                            epoch,
+                          });
+                          return "Campaign deleted.";
+                        });
+                      },
                     });
                   }}
                   remove={(a) => {
-                    if (
-                      !window.confirm(
-                        `Permanently delete “${a.title || "Untitled adventure"}” by ${a.creator}? This removes the saved draft and unused hosting passes. Existing rooms keep their copies. This cannot be undone.`,
-                      )
-                    )
-                      return;
-                    void run(async () => {
-                      await post({
-                        type: "deleteAdventure",
-                        id: a.id,
-                        revision: a.revision,
-                      });
-                      return "Adventure deleted.";
+                    ask({
+                      title: "Delete this adventure?",
+                      text: `“${a.title || "Untitled adventure"}” by ${a.creator}? This removes the saved draft and unused hosting passes. Existing rooms keep their copies. This cannot be undone.`,
+                      confirm: "Delete adventure",
+                      danger: true,
+                      onConfirm: () => {
+                        void run(async () => {
+                          await post({
+                            type: "deleteAdventure",
+                            id: a.id,
+                            revision: a.revision,
+                          });
+                          return "Adventure deleted.";
+                        });
+                      },
                     });
                   }}
                 />

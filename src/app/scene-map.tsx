@@ -1,4 +1,5 @@
 "use client";
+import { useConfirm } from "./dialog";
 import {
   ObjectLibrary,
   RecentObjects,
@@ -667,6 +668,7 @@ export function SceneMap({
       Math.floor(((e.clientY - r.top) * map.height) / r.height),
     ];
   }
+  const { ask, confirmation } = useConfirm();
   function resize(width: number, height: number) {
     if (
       !Number.isInteger(width) ||
@@ -675,11 +677,17 @@ export function SceneMap({
       Math.max(width, height) > 60
     )
       return setError("Use whole dimensions between 5 and 60.");
-    if (
-      (width < map.width || height < map.height) &&
-      !confirm("Crop terrain outside the new grid?")
-    )
-      return;
+    if (width < map.width || height < map.height)
+      ask({
+        title: "Crop this map?",
+        text: `Terrain outside the new ${width} × ${height} grid will be removed.`,
+        confirm: "Crop map",
+        danger: true,
+        onConfirm: () => applySize(width, height),
+      });
+    else applySize(width, height);
+  }
+  function applySize(width: number, height: number) {
     update((m) => {
       m.width = width;
       m.height = height;
@@ -836,6 +844,7 @@ export function SceneMap({
         }
       }}
     >
+      {confirmation}
       {hint && hinted && selecting && !panMode && !ghost && (
         <PieceHint
           piece={hintPiece(hinted)}
@@ -1542,7 +1551,7 @@ export function SceneMap({
                 {move ? "Cancel move" : "Move group"}
               </button>
               <button onClick={() => choose("Select")}>Clear selection</button>
-              <button className="delete-selection" onClick={deleteSelection}>
+              <button className="danger" onClick={deleteSelection}>
                 Delete {selectedIds.length} items
               </button>
             </div>

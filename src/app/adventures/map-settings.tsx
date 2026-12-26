@@ -115,7 +115,7 @@ export function MapSettings({
               <button>Cancel</button>
               <button
                 type="button"
-                className="gold"
+                className="primary"
                 onClick={() => {
                   dialog.current?.close();
                   apply(Number(template));

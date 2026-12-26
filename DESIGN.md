@@ -6,23 +6,26 @@ Use this guide for new screens and when cleaning up existing UI across play, the
 
 ## Color tokens
 
-Use the CSS variables in [shared styles](src/app/style.css) where available. Match the remaining values in [Workshop styles](src/app/adventures/workshop.css) and preserve these pairings. Avoid adding a near-match for a new screen.
+Use the CSS variables defined at the top of [shared styles](src/app/style.css) and preserve these pairings. Do not write a new hex value in a screen's styles. If nothing fits, add a named token here first.
 
-| Role | Value | Where to use it |
+| Role | Token | Where to use it |
 | --- | --- | --- |
-| Canvas | `#141323` | Page background |
-| Panel / border / shadow | `#242239` / `#46415e` / `#090917` | Main section, 1px edge, hard shadow 4–6px below |
-| Card / border | `#19182c` / `#665779` | Workshop entries, image cards and their edges. Use the border for dialog dividers too |
-| Field / border | `#151427` / `#71658c` | Inputs, selects and textareas |
-| Text / secondary / label | `#fff1d2` / `#cfcadd` / `#e4dafb` | Story and values, descriptions, form labels |
-| Heading gold | `#ffcf79` | Brand and section headings on dark surfaces |
-| Workshop primary / ink | `#ffcf79` / `#211931` | Gold authoring actions and current controls |
-| Play choice / ink / shadow | `#ffce7d` / `#251833` / `#ad6350` | Full-width gameplay choice with a 4px lower edge |
-| Mint | `#8ee3cc` | Eyebrows, underlined links, roll hints and outcome accents |
-| Button border / hover / hover ink | `#9389ac` / `#93ebd4` / `#151328` | Standard outlined buttons |
-| Private accent / inset | `#dd9aff` / `#302642` | Private item notes with a visible audience label |
-| Error | `#ff9984` | Invalid field edge and explanatory text |
-| Focus | `#ffffff` | 3px outline with 4px offset on dark surfaces |
+| Page | `--canvas` | Page background |
+| Panel | `--panel`, `--panel-edge`, `--shadow` | Main section and dialogs, 1px edge, hard shadow 4–6px below |
+| Card | `--card`, `--card-edge` | Workshop entries, image cards, quiet insets and dialog dividers |
+| Raised | `--raised` | Hovered cards, table heads and toolbars |
+| Field | `--field`, `--field-border` | Inputs, selects and textareas |
+| Text | `--ink`, `--muted`, `--label` | Story and values, descriptions, form labels |
+| Main action and headings | `--gold`, `--primary-ink`, `--choice-shadow` | Brand, section headings and gold buttons. Gameplay choices add the lower edge |
+| Supporting accent | `--mint` | Eyebrows, underlined links, roll hints and outcomes |
+| Buttons | `--button-border`, `--hover`, `--hover-ink` | Outlined buttons |
+| Private | `--private`, `--private-inset` | GM-only notes with a visible audience label |
+| Error | `--error` | Invalid field edge and explanatory text |
+| Destructive | `--danger`, `--danger-edge` | Delete, remove, archive and revoke |
+| Behind dialogs | `--backdrop` | Every modal |
+| Focus | white | 3px outline with 4px offset on dark surfaces |
+
+**Corners.** Controls use `--radius` (7px). Dialogs, cards and map frames use `--radius-panel` (12px). Page panels, tabs and callouts with a colored edge stay square.
 
 **Map exception.** Inside `.map-stage`, retain the dark green canvas (`#131a1b`), translucent dock (`#171b1cf5`) and pressed tool pairing (`#63f6b1` with `#102822`). Keep these colors local to the map. Surrounding forms and dialogs use the violet palette.
 
@@ -35,7 +38,7 @@ Use the CSS variables in [shared styles](src/app/style.css) where available. Mat
 | system-ui, sans-serif | Instructions, controls, values, card summaries, status and errors | Body 17px/1.55, fields 17px/1.5, compact copy 14–15px. Use weight 600–700 for actions and item names |
 | Monospace | Short category labels, codes and Markdown source | Eyebrows 13px bold uppercase with 0.11em tracking. Preserve case and normal spacing in codes and source |
 
-Choose by purpose. A scene title and its narration use Georgia. The same scene’s **Edit Scene** button, form label, editable text and save status use system UI. Reserve uppercase for short markers. Helper text stays in sentence case even when rendered with `small`.
+Choose by purpose. A scene title and its narration use Georgia. The same scene’s **Edit scene** button, form label, editable text and save status use system UI. Reserve uppercase for short markers. Helper text stays in sentence case even when rendered with `small`.
 
 ## Layout and forms
 
@@ -66,7 +69,7 @@ Artwork       Symbol      Name
 
 ## Actions and feedback
 
-Use a clear verb for the next step. Give the main commit action gold and secondary actions an outline. Equivalent gameplay choices share the same emphasis. Separate destructive actions from the primary action and name what will be removed.
+Use a clear verb for the next step. Give the main commit action gold (`className="primary"`), secondary actions the default outline and destructive actions red (`className="danger"`). Reserve `.choice` for gameplay. Equivalent choices share the same emphasis. Separate destructive actions from the primary action and name what will be removed.
 
 Use [IconButton](src/app/icon-button.tsx) for compact map tools with accessible names and keyboard hints. Keep essential instructions visible without hover. Expose selection with the appropriate native or ARIA state and a visible indicator beyond color.
 
@@ -74,7 +77,7 @@ Show pending work near its trigger and prevent duplicate submissions. Explain un
 
 ## Dialogs with fixed actions
 
-Use a named native `<dialog>` opened with `showModal()`. Put [ModalLayout](src/app/modal-layout.tsx) directly inside the dialog or its form. The shared CSS relies on that structure. See the [hero wizard](src/app/hero-wizard.tsx) for a form and [DetailDialog](src/app/detail-dialog.tsx) for a read-only view.
+Use a named native `<dialog>` opened with `showModal()`. Put [ModalLayout](src/app/modal-layout.tsx) directly inside the dialog or its form. The shared CSS relies on that structure for the background, border, corners, padding and backdrop, so a new dialog sets only its width. See the [hero wizard](src/app/hero-wizard.tsx) for a form and [DetailDialog](src/app/detail-dialog.tsx) for a read-only view.
 
 | Region | Behavior |
 | --- | --- |
@@ -92,7 +95,8 @@ Move focus inside on open. Escape dismisses the topmost dialog and closing retur
 
 - Use [Field and CredentialFields](src/app/field.tsx) for labeled inputs and account forms. Keep each sign-in flow responsible for its own session. Use `.eyebrow` for short uppercase markers.
 - Use [PendingButton and usePendingAction](src/app/pending-button.tsx) for async actions. Pass a function so the guard runs before work starts.
-- Use [ConfirmDialog](src/app/dialog.tsx) before discarding work that Undo cannot restore. It starts focus on the safe choice. When Undo can restore a removal, act at once and announce it.
+- Use [AppHeader](src/app/app-header.tsx) at the top of every page.
+- Use [useConfirm or ConfirmDialog](src/app/dialog.tsx), never the browser's `confirm()`, before discarding work that Undo cannot restore. It starts focus on the safe choice. When Undo can restore a removal, act at once and announce it.
 - Compose [EntryCard and EntryDialog](src/app/adventures/entry.tsx) for Workshop actions, routes and object interactions. Supply the removal rules from the editor.
 - Use [IconButton](src/app/icon-button.tsx) for room and map tools. Use [TabControl and TabPanel](src/app/tab-control.tsx) with a shared, unique group ID per tab set.
 - Use [AdventureImage and ArtworkSlot](src/app/adventure-image.tsx) for authorized artwork and placeholders. Give [MoveSummary](src/app/move-summary.tsx) only the visible fields needed by that audience.

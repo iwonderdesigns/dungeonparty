@@ -366,7 +366,7 @@ export function Scene({
               className={
                 rehearsingGuest && pending
                   ? "mb-4 empty:hidden"
-                  : "mb-6 border-y border-[#524e69] py-4 empty:hidden"
+                  : "mb-6 border-y border-(--panel-edge) py-4 empty:hidden"
               }
             >
               {!party.ready && (

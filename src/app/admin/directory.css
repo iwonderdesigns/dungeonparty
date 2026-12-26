@@ -26,7 +26,6 @@
   font-size: 15px;
 }
 .staff button:disabled {
-  cursor: default;
   opacity: 0.45;
   pointer-events: none;
 }
@@ -36,18 +35,19 @@
   font-variant-numeric: tabular-nums;
 }
 .directory nav:first-child {
-  border-bottom: 1px solid #554f72;
+  border-bottom: 1px solid var(--panel-edge);
   gap: 4px;
 }
 .directory button[aria-pressed] {
   border: 0;
+  border-radius: 0;
   border-bottom: 3px solid transparent;
   padding: 12px;
 }
 .directory button[aria-pressed="true"] {
-  color: #ffcf79;
+  color: var(--gold);
   border-color: currentColor;
-  background: #322e46;
+  background: var(--raised);
 }
 .directory-heading {
   justify-content: space-between;
@@ -58,7 +58,7 @@
 }
 .directory h2 span {
   font: 600 15px monospace;
-  color: #8ee3cc;
+  color: var(--mint);
   vertical-align: middle;
   margin-left: 6px;
 }
@@ -77,12 +77,12 @@
 .directory-scroll {
   overflow: auto;
   max-height: 65vh;
-  border: 1px solid #514c6c;
+  border: 1px solid var(--panel-edge);
 }
 .directory table {
   width: 100%;
   text-align: left;
-  background: #1c1b30;
+  background: var(--card);
 }
 .directory th,
 .directory td {
@@ -92,23 +92,23 @@
 .directory thead th {
   position: sticky;
   top: 0;
-  background: #393651;
-  color: #dcd7ec;
+  background: var(--raised);
+  color: var(--muted);
   font-size: 13px;
   white-space: nowrap;
 }
 .directory tbody tr + tr {
-  border-top: 1px solid #393651;
+  border-top: 1px solid var(--raised);
 }
 .directory tbody tr:hover {
-  background: #2b2943;
+  background: var(--raised);
 }
 .directory tbody th {
   min-width: 12rem;
   width: 23%;
 }
 .directory td {
-  color: #ddd9ec;
+  color: var(--muted);
   white-space: nowrap;
 }
 .directory .creator {
@@ -117,25 +117,19 @@
   white-space: normal;
 }
 .directory .active {
-  color: #8ee3cc;
+  color: var(--mint);
 }
 .directory .paused {
-  color: #ffcf79;
+  color: var(--gold);
 }
 .directory .lobby {
   color: #b6caff;
 }
 .directory .quiet {
-  color: #bab4cb;
+  color: var(--muted);
 }
-.directory .remove {
-  color: #ffb1b1;
-  border-color: #965765;
+.directory .danger {
   padding: 5px 12px;
-}
-.directory .remove:hover {
-  background: #642d40;
-  color: white;
 }
 .directory nav:last-child {
   justify-content: flex-end;

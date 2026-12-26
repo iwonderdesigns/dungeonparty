@@ -141,7 +141,7 @@ export default function DirectoryTable({
                 <td>{timestamp(a.updated)}</td>
                 <td>
                   <button
-                    className="remove"
+                    className="danger"
                     aria-label={`Delete ${a.title || "untitled adventure"} by ${a.creator}`}
                     onClick={() => remove(a)}
                   >
@@ -171,7 +171,7 @@ export default function DirectoryTable({
                 <td>{c.last_action ? timestamp(c.last_action) : "—"}</td>
                 <td>
                   <button
-                    className="remove"
+                    className="danger"
                     aria-label={`Delete campaign ${c.title}, room ${c.roomId.slice(0, 8)}`}
                     onClick={() => removeCampaign(c)}
                   >

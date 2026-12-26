@@ -53,21 +53,21 @@ Working list for UI cleanup. Tick items as they land and note anything decided d
 
 | Done | # | What | Now | Recommendation |
 | --- | --- | --- | --- | --- |
-| [ ] | 28 | Colors | 129 hex values in CSS, 103 not in `DESIGN.md`, three near-identical golds | Named tokens, merge near-matches |
-| [ ] | 29 | Corners | Square inputs beside 7px selects, square and 14px dialogs | One radius for controls, one for containers |
+| [x] | 28 | Colors | 129 hex values in CSS, 103 not in `DESIGN.md`, three near-identical golds | Named tokens, merge near-matches |
+| [x] | 29 | Corners | Square inputs beside 7px selects, square and 14px dialogs | One radius for controls, one for containers |
 | [ ] | 30 | Type | 21 font sizes, 37 font shorthands | Scale of 6–7 sizes |
-| [ ] | 31 | Dialogs | Eight styled shells, four backdrop shades | One `Dialog` with size options |
+| [x] | 31 | Dialogs | Eight styled shells, four backdrop shades | One `Dialog` with size options |
 | [ ] | 32 | Dismissal | ×, Close, Done, gold and outlined | × for read-only, Done for autosave, Cancel/Save for forms |
-| [ ] | 33 | Confirmations | Eight browser popups, one custom dialog | One `ConfirmDialog` |
-| [ ] | 34 | Main button | `.gold`, `.primary`, `.choice` and a wizard-only rule | One `Button` with variants, `.choice` for gameplay |
-| [ ] | 35 | Delete button | Four reds, plus unstyled Remove route and Delete region | One danger variant |
+| [x] | 33 | Confirmations | Eight browser popups, one custom dialog | One `ConfirmDialog` |
+| [x] | 34 | Main button | `.gold`, `.primary`, `.choice` and a wizard-only rule | One `Button` with variants, `.choice` for gameplay |
+| [x] | 35 | Delete button | Four reds, plus unstyled Remove route and Delete region | One danger variant |
 | [ ] | 36 | Control height | 28–48px, often mixed in a row | 44px for forms, one compact toolbar size |
 | [ ] | 37 | Tabs and toggles | `TabControl`, staff's own tabs, gold Player/GM buttons | Reuse `TabControl`, add a segmented control |
 | [ ] | 38 | Tooltips | Two custom styles plus browser `title` | One tooltip |
 | [ ] | 39 | Fields | `Field` in some places, raw inputs elsewhere | Extend `Field` to selects and numbers |
 | [ ] | 40 | Icons | Phosphor plus hand-drawn copies | Phosphor for interface icons |
 | [ ] | 41 | Zoom | Three sets of controls with different limits | One zoom control |
-| [ ] | 42 | Page header | Four versions, brand links only in the Workshop, none on consent | One `AppHeader` |
+| [x] | 42 | Page header | Four versions, brand links only in the Workshop, none on consent | One `AppHeader` |
 
 - [ ] 43. **Wording drifts.** Proposed terms, not yet approved by the owner:
   - GM, not DM or Game master
@@ -81,7 +81,7 @@ Working list for UI cleanup. Tick items as they land and note anything decided d
 - [ ] 44. **Long dialogs show stray white bars** when opened by a deep link, because the focus outline on the scrolling body is clipped. Focus the heading or first field.
 - [ ] 45. **Icon buttons repeat themselves to screen readers.** "Undo" is both name and description. Skip a matching description.
 - [ ] 46. **Every page has the browser title "Dungeon Party".** Add specific titles.
-- [ ] 47. **Disabled buttons use a "wait" cursor** (`style.css:87`). Use `not-allowed`.
+- [x] 47. **Disabled buttons use a "wait" cursor** (`style.css:87`). Use `not-allowed`.
 - [ ] 48. **Markdown buttons are 30px and map tools about 30–38px.** Enlarge them on touch screens.
 - [ ] 49. Smaller fixes:
   - [ ] "1 scenes"
@@ -109,3 +109,14 @@ Working list for UI cleanup. Tick items as they land and note anything decided d
 - On phones the GM reaches Pause through that jump button. Consider keeping Pause at the top when item 13 is done.
 - The GM and players share one two-pane scene map layout.
 - Check, Rehearse and Host privately have text labels, and Host uses a group icon instead of a padlock. The adventure title sits beside the save status, and the scene dialog names its scene.
+
+**26 December 2026 · Foundation part 1, items 28, 29, 31, 33–35, 42 and 47**
+
+- Colors are named tokens in `style.css`, and near-matches were merged. The hex values left in the styles belong to the scene map, the parchment Story Map, image overlays and one staff status.
+- Controls have 7px corners, dialogs and cards 12px. Page panels, tabs and callouts with a colored edge stay square on purpose.
+- Dialogs share one shell through `ModalLayout`, and each sets only its width. Full-screen Story Map and the Markdown editor keep their own layouts.
+- Every browser `confirm()` now uses `ConfirmDialog` through `useConfirm`. The map template replacement keeps its own dialog on the shared shell.
+- Buttons use `.primary`, `.danger` or `.choice`. These are classes on native buttons, not a React component.
+- `AppHeader` is on every page. The brand is plain text on the home page, where players may be in a room.
+- Dismissing the image file picker no longer closes the custom object form.
+- Remaining in this group: 30, 32, 36–41.

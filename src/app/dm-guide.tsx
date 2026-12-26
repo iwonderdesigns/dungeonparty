@@ -28,7 +28,7 @@ function Moves({
             <RichText>{move.hint}</RichText>
           </MoveSummary>
           {pending === move.id ? (
-            <div className="text-[#8ee3cc]">Proposed · Review above</div>
+            <div className="text-(--mint)">Proposed · Review above</div>
           ) : (
             <>
               {move.success !== move.hint && (

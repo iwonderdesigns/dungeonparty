@@ -284,7 +284,7 @@ export function useFogEditor(
             <p>Add at least three corners that enclose an area.</p>
           )}
           <button
-            className="gold"
+            className="primary"
             disabled={vertices.length < 3 || !area}
             onClick={finish}
           >
@@ -375,6 +375,7 @@ export function useFogEditor(
               )}
               <button onClick={() => begin("replace")}>Redraw</button>
               <button
+                className="danger"
                 onClick={() => {
                   save(regions.filter((_, i) => i !== index));
                   pick(Math.max(0, index - 1));

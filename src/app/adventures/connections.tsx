@@ -1,5 +1,6 @@
 "use client";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { useConfirm } from "../dialog";
 import { PendingButton, usePendingAction } from "../pending-button";
 import { useState } from "react";
 function Revoke({
@@ -12,16 +13,28 @@ function Revoke({
   onError: () => void;
 }) {
   const { run, busy } = usePendingAction();
+  const { ask, confirmation } = useConfirm();
   return (
-    <PendingButton
-      pending={busy ? "Revoking…" : undefined}
-      onClick={() => {
-        if (confirm("Revoke access for " + client + "?"))
-          run("revoke", onRevoke, onError);
-      }}
-    >
-      Revoke
-    </PendingButton>
+    <>
+      {confirmation}
+      <PendingButton
+        className="danger"
+        pending={busy ? "Revoking…" : undefined}
+        onClick={() => {
+          ask({
+            title: "Revoke access?",
+            text:
+              client +
+              " will no longer be able to read or edit your adventures.",
+            confirm: "Revoke access",
+            danger: true,
+            onConfirm: () => run("revoke", onRevoke, onError),
+          });
+        }}
+      >
+        Revoke
+      </PendingButton>
+    </>
   );
 }
 export default function Connections({

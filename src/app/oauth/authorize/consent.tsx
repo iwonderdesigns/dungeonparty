@@ -1,4 +1,5 @@
 "use client";
+import { AppHeader } from "../../app-header";
 import { CredentialFields } from "../../field";
 import { useState } from "react";
 import { createClient } from "@supabase/supabase-js";
@@ -11,8 +12,9 @@ export default function Consent({ query }: { query: string }) {
     p.get("client_id") === "codex" ? "Codex on this computer" : "ChatGPT";
   return (
     <main className="work mx-auto max-w-xl p-5">
+      <AppHeader />
       <section>
-        <small className="eyebrow">Dungeon Party · Adventure Workshop</small>
+        <small className="eyebrow">Adventure Workshop</small>
         <h1>Connect {client}?</h1>
         <p>
           Allow {client} to read and edit all your active adventures, including
@@ -70,7 +72,7 @@ export default function Consent({ query }: { query: string }) {
         >
           <CredentialFields />
           {error && <p role="alert">{error}</p>}
-          <button className="gold" disabled={busy}>
+          <button className="primary" disabled={busy}>
             Sign in and allow
           </button>
           <button

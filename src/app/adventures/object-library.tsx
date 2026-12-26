@@ -4,7 +4,7 @@ import { QuestionIcon } from "@phosphor-icons/react/dist/csr/Question";
 import { PencilSimpleIcon } from "@phosphor-icons/react/dist/csr/PencilSimple";
 import { ModalLayout } from "../modal-layout";
 import { IconButton } from "../icon-button";
-import { showDialog, escapeDialog } from "../dialog";
+import { showDialog, escapeDialog, useConfirm } from "../dialog";
 import { ImageControls, useImageUpload } from "./image-field";
 import type { BackgroundRequest } from "./use-story-background";
 import { SpriteArt } from "../map-art";
@@ -160,6 +160,7 @@ function CustomObjectDialog({
   const [value, setValue] = useState(item?.symbol ?? "");
   const [image, setImage] = useState(item?.image);
   const photo = useImageUpload(artwork, (_: void, asset) => setImage(asset));
+  const { ask, confirmation } = useConfirm();
   const symbol = value.trim();
   const valid = customGlyph.safeParse(symbol).success;
   const ready = !photo.pending && name.trim() && (valid || (!symbol && image));
@@ -169,8 +170,12 @@ function CustomObjectDialog({
       className="entry-editor"
       aria-labelledby={title}
       onKeyDown={escapeDialog(close)}
-      onCancel={close}
+      onCancel={(event) => {
+        // A dismissed file picker also sends a cancel event.
+        if (event.target === event.currentTarget) close();
+      }}
     >
+      {confirmation}
       <form
         onSubmit={(event) => {
           event.preventDefault();
@@ -193,17 +198,16 @@ function CustomObjectDialog({
             <>
               {item && (
                 <button
-                  className="remove-entry"
+                  className="danger"
                   type="button"
                   onClick={() => {
-                    if (
-                      confirm(
-                        "Delete “" +
-                          item.name +
-                          "” from this adventure’s library? Placed copies will stay on their maps.",
-                      )
-                    )
-                      remove(item);
+                    ask({
+                      title: "Delete this object?",
+                      text: `“${item.name}” will leave this adventure’s library. Placed copies will stay on their maps.`,
+                      confirm: "Delete object",
+                      danger: true,
+                      onConfirm: () => remove(item),
+                    });
                   }}
                 >
                   Delete
@@ -212,7 +216,7 @@ function CustomObjectDialog({
               <button type="button" onClick={close}>
                 Cancel
               </button>
-              <button type="submit" className="gold" disabled={!ready}>
+              <button type="submit" className="primary" disabled={!ready}>
                 {item ? "Save changes" : "Create and place"}
               </button>
             </>
@@ -332,7 +336,7 @@ export function ObjectLibrary({
           </div>
         }
         actions={
-          <button type="button" className="gold" onClick={close}>
+          <button type="button" className="primary" onClick={close}>
             Close
           </button>
         }

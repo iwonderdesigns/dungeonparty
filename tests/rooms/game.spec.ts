@@ -450,11 +450,17 @@ test("workshop publishes once, restores and revokes staff access", async ({
       const deleteRoom = campaign.getByRole("button", {
         name: /Delete campaign/,
       });
-      editor.once("dialog", (dialog) => dialog.dismiss());
       await deleteRoom.click();
+      await editor
+        .getByRole("alertdialog")
+        .getByRole("button", { name: "Cancel" })
+        .click();
       await expect(campaign).toBeVisible();
-      editor.once("dialog", (dialog) => dialog.accept());
       await deleteRoom.click();
+      await editor
+        .getByRole("alertdialog")
+        .getByRole("button", { name: "Delete campaign" })
+        .click();
       await expect(status).toHaveText("Campaign deleted.");
       await expect(campaign).toHaveCount(0);
       await expect(disposable.getByText(/Access unavailable/)).toBeVisible({
@@ -466,11 +472,17 @@ test("workshop publishes once, restores and revokes staff access", async ({
     await click(editor, "Adventures");
     await expect(entry).toBeVisible();
     const remove = entry.getByRole("button", { name: /Delete/ });
-    editor.once("dialog", (dialog) => dialog.dismiss());
     await remove.click();
+    await editor
+      .getByRole("alertdialog")
+      .getByRole("button", { name: "Cancel" })
+      .click();
     await expect(entry).toBeVisible();
-    editor.once("dialog", (dialog) => dialog.accept());
     await remove.click();
+    await editor
+      .getByRole("alertdialog")
+      .getByRole("button", { name: "Delete adventure" })
+      .click();
     await expect(status).toHaveText("Adventure deleted.");
     await expect(entry).toHaveCount(0);
     await owner`update dungeon.staff_roles set active=false where user_id=${user.id}`;
@@ -1903,10 +1915,10 @@ test("Workshop guards creation and flushes edits before leaving", async ({
     await expect(grid.locator("text").filter({ hasText: "☀" })).toHaveCount(1);
     await browse.click();
     await library.getByRole("button", { name: "Edit Sun" }).click();
-    page.once("dialog", (dialog) => dialog.accept());
     await editObject
       .getByRole("button", { name: "Delete", exact: true })
       .click();
+    await click(page, "Delete object");
     await expect(custom).toBeFocused();
     await expect(
       library.getByRole("button", { name: "Sun", exact: true }),
