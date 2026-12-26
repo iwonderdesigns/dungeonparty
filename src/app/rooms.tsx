@@ -678,7 +678,7 @@ export default function Rooms({
                         Pause game
                       </button>
                     )}
-                    <Scene view={view.scene} act={act} sidebar={sidebar} />
+                    <Scene view={view.scene} act={act} sidebar />
                   </>
                 ) : (
                   <Lobby view={view} act={act} error={error} active={active} />

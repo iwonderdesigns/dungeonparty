@@ -584,7 +584,6 @@ test("workshop publishes once, restores and revokes staff access", async ({
     for (const label of [
       "Zoom in",
       "Zoom out",
-      "Fit map",
       "Replace background",
       "Reset background",
     ]) {
@@ -592,6 +591,9 @@ test("workshop publishes once, restores and revokes staff access", async ({
       await expect(button).toHaveText("");
       await expect(button.locator("svg")).toBeVisible();
     }
+    await expect(tools.getByRole("button", { name: "Fit map" })).toHaveText(
+      "80%",
+    );
     expect((await atlas.boundingBox())!.width).toBeCloseTo(1200);
     expect((await pins.first().boundingBox())!.width).toBeCloseTo(112);
     await editor.getByRole("button", { name: /Place scene/ }).click();
@@ -764,7 +766,7 @@ test("workshop publishes once, restores and revokes staff access", async ({
     ).toBeVisible();
     await expect(firstDoor).toHaveAttribute("x", String(firstX));
     await expect(secondDoor).toHaveAttribute("x", String(secondX));
-    await click(editor, "Delete 2 items");
+    await click(editor, "Delete 2 objects");
     await expect(objects).toHaveCount(originalCount);
     await expect(countLabel).toBeHidden();
     await click(editor, "Undo map edit");
