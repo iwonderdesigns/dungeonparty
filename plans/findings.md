@@ -3,6 +3,8 @@ Keep entries tied to a step. Label each as proposal, walkthrough, playtest obser
 
 | Step | Evidence | Finding | Next check |
 |---|---|---|---|
+| Custom object selector | Automated walkthrough | Attaching art to a placed object left an existing library unchanged. The new MCP save operation copies only its reusable name, glyph and image and skips identical designs. | Check reuse across scenes after reopening the editor. |
+| MCP scene maps | Automated walkthrough | In-memory layouts based on the Copperbell Inn, market stall and mill loft narration each had six open starts, one walking area and no overlapping or unreachable visible objects. The numbered schematics show placement but need the object key to judge the scene. | Compare player impressions of recurring landmarks and test accessibility after reveals. |
 | Fog region corners | Automated walkthrough | In Chromium at 80% zoom, tapping Shift during a drag toggled the 45° constraint without pointer movement. Undo edit restored the previous position. Unit tests covered all eight directions and a diagonal at the boundary. | Try tracing irregular outlines on custom maps. |
 | Grid movement | Automated walkthrough | A straight transition crossed occupied squares. Tests cover detours around large objects and other heroes, concealed scenery, and rejecting a sealed destination until a door opens. | Check long walks and crowded starting squares with players. |
 | Nearby objects | Automated walkthrough | Chromium checked that distant selection prompts the player to move closer and moving beside the object reveals the description. The GM still used the object picker to reveal hidden scenery. | Check reachability of objects in crowded rooms. |

@@ -9,6 +9,7 @@ export function artwork(d: Draft) {
     if (value) used.add(value);
   }
   add(d.storyBackground);
+  for (const object of d.customObjects ?? []) add(object.image);
   for (const t of d.things) add(t.image);
   for (const s of d.scenes) {
     add(s.image);

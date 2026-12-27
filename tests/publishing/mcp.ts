@@ -155,12 +155,32 @@ export async function checkAgents(owner: string, other: string) {
       }),
     );
     const local = (await client.listTools()).tools;
-    assert.equal(local.length, 24);
+    assert.equal(local.length, catalog(true).length);
+    for (const name of [
+      "get_map_context",
+      "analyze_scene_map",
+      "preview_scene_map",
+    ])
+      assert.equal(
+        local.find((t) => t.name === name)?.annotations?.readOnlyHint,
+        true,
+      );
     assert.ok(
       local.find((t) => t.name === "upload_artwork")?.inputSchema.properties
         ?.path,
     );
-    assert.equal((await client.listPrompts()).prompts.length, 3);
+    const prompts = (await client.listPrompts()).prompts;
+    for (const name of [
+      "generate_scene_map",
+      "generate_adventure_maps",
+      "enhance_scene_map",
+    ]) {
+      assert.ok(prompts.some((p) => p.name === name));
+      assert.match(
+        JSON.stringify(await client.getPrompt({ name })),
+        /preview_scene_map/,
+      );
+    }
     await remote.connect(
       new StreamableHTTPClientTransport(new URL(tunnel + "/api/mcp"), {
         fetch: async (url, init) => {
@@ -250,6 +270,66 @@ export async function checkAgents(owner: string, other: string) {
       ).valid,
       true,
     );
+    const args = { adventure, scene: entry };
+    const contextResult = await client.callTool({
+      name: "get_map_context",
+      arguments: args,
+    });
+    const details = contextResult.structuredContent as {
+      title: string;
+      neighbors: unknown[];
+    };
+    assert.equal(details.title, "Ice ferry");
+    assert.equal(details.neighbors.length, 2);
+    const proposed = {
+      name: "preview_scene_map",
+      arguments: {
+        ...args,
+        revision: 2,
+        changes: [
+          { op: "configure_scene_map", scene: entry, resetTo: "Blank" },
+          {
+            op: "paint_map",
+            scene: entry,
+            strokes: [{ tile: "Wall", x: 7, y: 12 }],
+          },
+          {
+            op: "upsert_map_piece",
+            scene: entry,
+            piece: "gLamp",
+            changes: { sprite: "Lamp", x: 4, y: 4 },
+          },
+        ],
+      },
+    };
+    const rendered = await remote.callTool(proposed);
+    assert.ok(
+      Array.isArray(rendered.content) && rendered.content[1]?.type === "image",
+      JSON.stringify(rendered.structuredContent),
+    );
+    type Report = { revision: number; analysis: { blockedStarts: string[] } };
+    assert.deepEqual(
+      (rendered.structuredContent as Report).analysis.blockedStarts,
+      ["H1"],
+    );
+    for (const invalid of [{ revision: 1 }, { scene: "shore" }, { changes }]) {
+      assert.equal(
+        (
+          await client.callTool({
+            ...proposed,
+            arguments: { ...proposed.arguments, ...invalid },
+          })
+        ).isError,
+        true,
+      );
+    }
+    const saved = await client.callTool({
+      name: "analyze_scene_map",
+      arguments: args,
+    });
+    const report = saved.structuredContent as Report;
+    assert.equal(report.revision, 2);
+    assert.deepEqual(report.analysis.blockedStarts, []);
     const story = await remote.callTool({
       name: "get_map",
       arguments: { adventure },
@@ -316,6 +396,31 @@ export async function checkAgents(owner: string, other: string) {
       );
       assert.equal((await once(child, "exit"))[0], 0);
     }
+    // The exact proposed operations can be committed through the normal revision guard.
+    const clean = {
+      ...proposed.arguments,
+      revision: (attach.structuredContent as { revision: number }).revision,
+      changes: proposed.arguments.changes.filter((c) => c.op !== "paint_map"),
+    };
+    const candidate = await client.callTool({
+      name: "preview_scene_map",
+      arguments: clean,
+    });
+    assert.equal(candidate.isError, false);
+    const commit = await remote.callTool({
+      name: "apply_changes",
+      arguments: {
+        adventure,
+        revision: clean.revision,
+        changes: clean.changes,
+      },
+    });
+    assert.equal(commit.isError, false);
+    const actual = await remote.callTool({ name: "get_map", arguments: args });
+    assert.deepEqual(
+      (actual.structuredContent as { map: unknown }).map,
+      (candidate.structuredContent as { map: unknown }).map,
+    );
     const connections = async (body: object) =>
       (
         await auth(

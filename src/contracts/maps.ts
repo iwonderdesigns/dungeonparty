@@ -447,19 +447,55 @@ export function heroPath(
   hero: Square & { id: string },
   destination: Square,
 ): Square[] | null {
-  const { width, height, pieces, build } = map;
+  const { width, height } = map;
   const inside = (x: number, y: number) =>
     x >= 0 && y >= 0 && x < width && y < height;
   if (!inside(hero.x, hero.y) || !inside(destination.x, destination.y))
     return null;
+  const start = hero.y * width + hero.x;
+  const end = destination.y * width + destination.x;
+  const previous = movementGrid(map, hero.id);
+  walkGrid(previous, width, start, end);
+  if (previous[end] < 0) return null;
+  const path: Square[] = [];
+  for (let at = end; ; at = previous[at]) {
+    path.push({ x: at % width, y: Math.floor(at / width) });
+    if (at === start) return path.reverse();
+  }
+}
+
+// -2 marks blocked cells and -1 marks unvisited open cells.
+function movementGrid(
+  { width, height, pieces, build }: MapView,
+  skip?: string,
+) {
   const previous = new Int32Array(width * height).fill(-1);
   for (const p of pieces) {
-    if (p.hidden || p.id === hero.id) continue;
+    if (p.hidden || p.id === skip) continue;
     for (let y = p.y; y < p.y + p.h; y++)
       previous.fill(-2, y * width + p.x, y * width + p.x + p.w);
   }
-  const start = hero.y * width + hero.x;
-  const end = destination.y * width + destination.x;
+  for (let y = 0; y < height; y++)
+    for (let x = 0; x < width; x++) {
+      const structure = structures[Number(build[y][x])];
+      if (
+        structure === "Wall" ||
+        structure === "Window" ||
+        structure === "Fence"
+      )
+        previous[y * width + x] = -2;
+    }
+  return previous;
+}
+
+// Record predecessors in place. Without a destination, visit the entire component.
+function walkGrid(
+  previous: Int32Array,
+  width: number,
+  start: number,
+  end?: number,
+) {
+  const height = previous.length / width;
   const queue = [start];
   previous[start] = start;
   const directions = [
@@ -470,30 +506,38 @@ export function heroPath(
   ];
   for (let i = 0; i < queue.length; i++) {
     const cell = queue[i];
-    if (cell === end) {
-      const path: Square[] = [];
-      for (let at = end; ; at = previous[at]) {
-        path.push({ x: at % width, y: Math.floor(at / width) });
-        if (at === start) return path.reverse();
-      }
-    }
+    if (cell === end) break;
     for (const [dx, dy] of directions) {
       const x = (cell % width) + dx,
         y = Math.floor(cell / width) + dy;
       const next = y * width + x;
-      if (!inside(x, y) || previous[next] !== -1) continue;
-      const structure = structures[Number(build[y][x])];
-      if (
-        structure === "Wall" ||
-        structure === "Window" ||
-        structure === "Fence"
-      )
+      if (x < 0 || x >= width || y < 0 || y >= height || previous[next] !== -1)
         continue;
       previous[next] = cell;
       queue.push(next);
     }
   }
-  return null;
+  return queue;
+}
+
+// Authoring uses the same obstacles and four-way walk as player movement.
+export function walkingAreas(map: MapView) {
+  const grid = movementGrid(map);
+  const sizes: number[] = [];
+  for (let i = 0; i < grid.length; i++) {
+    if (grid[i] !== -1) continue;
+    const cells = walkGrid(grid, map.width, i);
+    for (const cell of cells) grid[cell] = sizes.length;
+    sizes.push(cells.length);
+  }
+  return {
+    sizes,
+    areaAt(x: number, y: number) {
+      if (x < 0 || y < 0 || x >= map.width || y >= map.height) return undefined;
+      const area = grid[y * map.width + x];
+      return area < 0 ? undefined : area;
+    },
+  };
 }
 
 // Hidden pieces must never affect a player's movement or reveal their location.

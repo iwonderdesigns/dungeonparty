@@ -1,5 +1,9 @@
 # Implementation handoff · start here
 
+## Scene map authoring with MCP
+
+The [scene map workflow](../../README.md#design-scene-maps-with-mcp) adds three prompts and three owner-scoped reads. The agent proposes edits. Preview applies the same map operations to a copy and returns a schematic and diagnostics. Saving uses the existing revision-checked batch. No migration or additional service is required. Run `bun run test` for context and movement checks and `bun run test:publishing` for stdio and HTTP integration against disposable data.
+
 ## Fog region corners
 
 The Workshop uses the same map-space projection for Shift-click and Shift-drag. Run the Workshop guards check for zoomed drag, modifier toggling and undo, or `bun run test` for angle and boundary cases.
@@ -42,7 +46,7 @@ Run `bun run test` and `bun run test:publishing`. For the consent, editor and re
 
 ## Custom scene objects
 
-[Custom scene objects](../../README.md#custom-scene-objects) use the existing piece data with `sprite: "Custom"` and a required `symbol` containing one Unicode grapheme. The Workshop and MCP use the same validation. The optional draft field `customObjects` holds reusable names, glyphs and image references for the adventure. The Workshop seeds missing libraries from distinct custom pieces across scenes. An explicit empty list stays empty. Only placed copies enter published maps. Optional piece images use the same private uploads and revision pins as scene artwork. Room access follows the visible piece projection. No migration is needed.
+[Custom scene objects](../../README.md#custom-scene-objects) use the existing piece data with `sprite: "Custom"` and a required `symbol` containing one Unicode grapheme. The Workshop and MCP use the same validation. The optional draft field `customObjects` holds reusable names, glyphs and image references for the adventure. MCP authors can use `save_custom_object` after `attach_artwork` to add a placed design to the selector. The Workshop seeds missing libraries from distinct custom pieces across scenes. An explicit empty list stays empty. Only placed copies enter published maps. Optional piece images use the same private uploads and revision pins as scene artwork. Room access follows the visible piece projection. No migration is needed.
 
 ## Scene map item links
 

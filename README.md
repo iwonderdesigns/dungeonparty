@@ -145,6 +145,8 @@ On the **Objects** tab, select **Browse objects**, choose the **Custom** tile wi
 
 Choose **Create and place**, then click each square where you want a copy. Press **Escape** to stop. The saved object appears right after **Custom** in **All objects** for every scene in this adventure. Select its tile to place more copies.
 
+With MCP, call `save_custom_object` with the scene and piece IDs after attaching the artwork. The selector reuses entries with the same name, glyph and image. Saving a tile leaves placed copies unchanged.
+
 Use the pencil on a saved tile to edit or delete it. Changes apply to future placements. Existing copies stay on their maps. In **Item details**, use **Map image** to add, replace or remove the image on any one object. Removing it restores the glyph or built-in artwork. The linked inventory item keeps its own picture.
 
 #### Inspection and collection
@@ -210,12 +212,23 @@ Preserve the Host header and expose only the game port through the trusted tunne
 
 Try asking the agent to “Create a short lighthouse mystery with two endings. Add a hidden object, a clue and a route that still works if the players fail their check. Preview the map, validate the adventure and give me the editor link.”
 
-- Start with `get_authoring_guide`, `get_capabilities` and `list_adventures`. The prompts are `create_adventure`, `expand_adventure` and `review_adventure`.
+- Start with `get_authoring_guide`, `get_capabilities` and `list_adventures`. The general prompts are `create_adventure`, `expand_adventure` and `review_adventure`.
 - Give `create_adventure` a fresh UUID v4 requestId. It becomes the adventure ID. Repeating it reopens the original draft. Use `get_adventure` and `get_scene` to inspect existing work.
 - Pass the latest revision on edits. `apply_changes` accepts up to 150 ordered operations. Each uses its tool name as `op` and omits the outer adventure and revision. Assign stable keys to new scenes, pieces and things so other changes in that batch can reference them. Indexes are zero-based and reflect earlier changes in the same batch. Use `dryRun: true` to inspect edits without saving. On conflict, reread before merging.
 - `get_map` returns a schematic PNG and structured map data. Supply a scene for the grid or omit it for story pins, routes and fog. On grids, H1–H6 are hero starts and numbers identify the pieces array. Use `resetTo` only to replace a whole grid.
 - Use `list_artwork` or `upload_artwork`, then `attach_artwork`. Codex accepts a file path inside the designated directory. ChatGPT uses [file attachments](https://developers.openai.com/plugins/reference) with temporary download links. Files must be still PNG, JPEG or WebP up to 4 MiB and 32 megapixels. Uploads are separate from draft changes. Previewing an attachment does not undo an earlier upload.
 - Run `validate_adventure` and review its diagnostics. Reachability assumes rewards can be combined and ignores item consumption. Rehearse in the Workshop to check individual branches. Agents cannot host, publish, archive, administer or control rooms.
+
+### Design scene maps with MCP
+
+Try “Preview maps for the untouched scenes in my adventure. Match the mood and recurring landmarks. Leave existing maps and gameplay alone. Show me the proposed layouts before saving.”
+
+Use `generate_scene_map` for one scene, `generate_adventure_maps` for missing and default grids, or `enhance_scene_map` to improve an existing grid. Clients without prompt support can read `mapGuide` from `get_authoring_guide`. The connected agent designs the layout. The server supplies the scene data, renders the grid and checks movement.
+
+1. Call `get_map_context` with `adventure` and `scene`. It returns private author context, the target scene, neighboring narration and routes, nearby map palettes, related items and facts, and each scene's map status. A default grid matches the untouched blank layout exactly. An intentionally blank grid can look identical. Keep secrets out of player descriptions.
+2. Send `preview_scene_map` the same IDs, the returned `revision` and up to 150 ordered `changes`. Each change repeats the scene ID and uses `configure_scene_map`, `paint_map` or `upsert_map_piece`. Inspect the schematic PNG, structured grid, adventure review and spatial analysis. This tool never saves.
+3. Check for blocked, shared or isolated starts, separated walking areas, overlapping objects and objects with no reachable nearby square. `analyze_scene_map` runs the same checks on a saved grid. The checks assume other heroes can move aside and use any valid start. Hidden objects are ignored. Water and door tiles allow movement. Visible door objects block it.
+4. To save, use `apply_changes` with the same adventure, revision and changes. Omit the outer scene field. Reread after each save or conflict. The prompts guide preservation of customized maps. Existing write tools still allow replacement. Rehearse to check reveals and conditional actions.
 
 ## Staff publishing workshop
 

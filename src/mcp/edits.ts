@@ -2,6 +2,7 @@ import { z } from "zod";
 import {
   blankAction,
   blankScene,
+  withObjectLibrary,
   draft,
   type Draft,
 } from "../contracts/adventure";
@@ -37,6 +38,35 @@ const action = actionDraft
   .omit({ beforeImage: true, successImage: true, failureImage: true })
   .partial();
 const thing = { key: id, name: text.optional() };
+export const mapEdits = [
+  z.strictObject({
+    op: z.literal("configure_scene_map"),
+    ...scene,
+    resetTo: z.enum(layouts).optional(),
+    width: sceneMap.shape.width.optional(),
+    height: sceneMap.shape.height.optional(),
+    starts: sceneMap.shape.starts.optional(),
+  }),
+  z.strictObject({
+    op: z.literal("paint_map"),
+    ...scene,
+    strokes: z.array(stroke).min(1).max(256),
+  }),
+  z.strictObject({
+    op: z.literal("upsert_map_piece"),
+    ...scene,
+    piece: glyph.shape.id,
+    changes: z
+      .strictObject(glyph.shape)
+      .omit({ id: true, image: true })
+      .partial()
+      .extend({
+        link: glyph.shape.link.nullable(),
+        inspect: glyph.shape.inspect.nullable(),
+        collect: glyph.shape.collect.nullable(),
+      }),
+  }),
+] as const;
 export const edits = [
   z.strictObject({
     op: z.literal("update_adventure"),
@@ -85,32 +115,11 @@ export const edits = [
     index: at,
     region: regions.element,
   }),
+  ...mapEdits,
   z.strictObject({
-    op: z.literal("configure_scene_map"),
-    ...scene,
-    resetTo: z.enum(layouts).optional(),
-    width: sceneMap.shape.width.optional(),
-    height: sceneMap.shape.height.optional(),
-    starts: sceneMap.shape.starts.optional(),
-  }),
-  z.strictObject({
-    op: z.literal("paint_map"),
-    ...scene,
-    strokes: z.array(stroke).min(1).max(256),
-  }),
-  z.strictObject({
-    op: z.literal("upsert_map_piece"),
+    op: z.literal("save_custom_object"),
     ...scene,
     piece: glyph.shape.id,
-    changes: z
-      .strictObject(glyph.shape)
-      .omit({ id: true, image: true })
-      .partial()
-      .extend({
-        link: glyph.shape.link.nullable(),
-        inspect: glyph.shape.inspect.nullable(),
-        collect: glyph.shape.collect.nullable(),
-      }),
   }),
   z.strictObject({
     op: z.literal("remove_element"),
@@ -172,6 +181,24 @@ function withoutOp<T extends { op: string }>(input: T) {
 function step(d: Draft, e: Edit) {
   const scene = (key?: string) => findScene(d, key);
   switch (e.op) {
+    case "save_custom_object": {
+      const piece = need(
+        scene(e.scene).sceneMap?.pieces.find((p) => p.id === e.piece),
+        "map object",
+      );
+      if (piece.sprite !== "Custom" || !piece.symbol)
+        throw new Problem("Choose a custom map object");
+      const { symbol, image } = piece;
+      const name = piece.name.trim() || "Custom object";
+      const library = (d.customObjects ??= withObjectLibrary(d).customObjects!);
+      if (
+        !library.some(
+          (o) => o.name === name && o.symbol === symbol && o.image === image,
+        )
+      )
+        library.push({ id: crypto.randomUUID(), name, symbol, image });
+      return e.piece;
+    }
     case "update_adventure": {
       const { op, ...fields } = e;
       Object.assign(d, fields);
