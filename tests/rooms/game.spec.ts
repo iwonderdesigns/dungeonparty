@@ -1661,25 +1661,17 @@ test("Workshop guards creation and flushes edits before leaving", async ({
     await click(page, "Exit full screen");
     await click(page, "Edit scene");
     const scene = page.getByRole("dialog", { name: /^Edit scene ·/ });
+    await expect(
+      scene.getByRole("heading", { name: /^Edit scene ·/ }),
+    ).toBeFocused();
     for (const width of [320, 1280]) {
       await page.setViewportSize({ width, height: 720 });
-      const spot = await place(scene);
+      const title = scene.getByRole("heading", { name: /^Edit scene ·/ });
+      const spots = [await place(scene), await title.boundingBox()];
       await scene.getByRole("tab", { name: "Scene map" }).click();
-      expect(await place(scene)).toEqual(spot);
+      expect([await place(scene), await title.boundingBox()]).toEqual(spots);
       await scene.getByRole("tab", { name: "Scene details" }).click();
     }
-    // The title sits on the scene image, or in the top bar beside the map.
-    await expect(
-      scene
-        .locator(".scene-hero")
-        .getByRole("heading", { name: /^Edit scene/ }),
-    ).toBeVisible();
-    await expect(scene.locator(".scene-tools h2")).toHaveCount(0);
-    expect(
-      await scene
-        .locator(".scene-tools")
-        .evaluate((bar) => bar.firstElementChild!.role),
-    ).toBe("tablist");
     await scene.getByRole("button", { name: /Add action/ }).click();
     const edit = page.getByRole("dialog", { name: "Edit action" });
     await expect(edit).toBeVisible();
@@ -1738,11 +1730,46 @@ test("Workshop guards creation and flushes edits before leaving", async ({
     const landscape = layers.getByRole("tab", { name: "Landscape" });
     const structures = layers.getByRole("tab", { name: "Structures" });
     const tools = scene.getByRole("group", { name: "Map tools", exact: true });
-    await expect(tools.getByRole("button")).toHaveCount(7);
-    await expect(tools.getByRole("button").nth(0)).toHaveAccessibleName(
+    await expect(tools.getByRole("button")).toHaveCount(13);
+    const turn = tools.getByRole("group", { name: "Rotate object" });
+    await expect(
+      turn.getByRole("button", { name: "Rotate right" }),
+    ).toHaveAttribute("aria-disabled", "true");
+    await expect(
+      tools.getByRole("group", { name: "Zoom" }).getByRole("button"),
+    ).toHaveCount(3);
+    await expect(tools.getByRole("button").nth(1)).toHaveAccessibleName(
       "Select",
     );
-    await expect(tools.getByRole("button").nth(1)).toHaveAccessibleName("Pan");
+    await expect(tools.getByRole("button").nth(2)).toHaveAccessibleName("Pan");
+    const grip = tools.getByRole("button", { name: "Move toolbar" });
+    const home = (await tools.boundingBox())!;
+    const held = (await grip.boundingBox())!;
+    await page.mouse.move(held.x + 20, held.y + 10);
+    await page.mouse.down();
+    await page.mouse.move(held.x + 320, held.y - 10, { steps: 4 });
+    await page.mouse.up();
+    const moved = (await tools.boundingBox())!;
+    expect(moved.x).toBeCloseTo(home.x + 300, 0);
+    expect(moved.y).toBeCloseTo(home.y - 20, 0);
+    await page.reload();
+    await expect(tools).toBeVisible();
+    await expect
+      .poll(async () => (await tools.boundingBox())!.x)
+      .toBeCloseTo(moved.x, 0);
+    await grip.press("ArrowRight");
+    expect((await tools.boundingBox())!.x).toBeCloseTo(moved.x + 16, 0);
+    // The edges of the map and its top row of controls stop it.
+    await grip.hover();
+    await page.mouse.down();
+    await page.mouse.move(2, 2);
+    await page.mouse.up();
+    const stage = (await scene.locator(".map-stage").boundingBox())!;
+    expect((await tools.boundingBox())!.x).toBeCloseTo(stage.x + 10, 0);
+    expect((await tools.boundingBox())!.y).toBeCloseTo(stage.y + 58, 0);
+    await grip.click({ trial: true });
+    await grip.press("Home");
+    expect(await tools.boundingBox()).toEqual(home);
     const paint = tools
       .getByRole("group", { name: "Painting tools" })
       .getByRole("button");

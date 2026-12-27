@@ -847,9 +847,20 @@ main:has(.room-sidebar, .reference-tools) {
 .work .map-stage .object-tiles .browse-objects:hover{background:#47615b}
 .work .map-stage .object-tiles .browse-objects svg{width:20px;height:20px}
 .map-stage .history,.map-stage .scene-picker{top:10px}
-.map-stage .history,.map-stage .magnify{right:10px}
-.map-stage .magnify,.map-stage .tile-palette{bottom:10px}
-.map-stage .brushes{left:10px;top:50%;transform:translateY(-50%);flex-direction:column}
+.map-stage .history{right:10px}
+.map-stage .tile-palette{bottom:10px}
+.map-stage .brushes{--inset:10px;--clear-top:58px;left:var(--inset);top:50%;transform:translateY(-50%);flex-direction:column;align-items:stretch;max-height:max(44px,calc(100% - 128px));overflow:hidden auto;scrollbar-width:thin}
+.map-stage .brushes[data-moved]{z-index:3;left:calc(var(--inset) + var(--spot-x) * (100% - 2 * var(--inset)));top:calc(var(--clear-top) + var(--spot-y) * (100% - var(--clear-top) - var(--inset)));transform:translate(calc(var(--spot-x) * -100%),calc(var(--spot-y) * -100%))}
+.map-stage .brushes .toolbar-grip.toolbar-grip{position:sticky;top:-4px;z-index:1;flex:none;width:100%;height:22px;min-height:0;padding:0;background:#171b1cf5;cursor:grab;touch-action:none}
+.map-stage .brushes .toolbar-grip.toolbar-grip:active{cursor:grabbing}
+.map-stage .toolbar-grip svg{pointer-events:none}
+.map-stage .brushes .toolbar-grip:focus-visible{outline-offset:-3px}
+.map-stage .tool-group{display:grid;grid-template-columns:auto auto;flex:none;gap:2px}
+.map-stage:not([data-player]) .tool-group + .tool-group{margin-top:2px;padding-top:4px;border-top:1px solid #354441}
+.map-stage:not([data-player]) .tool-group button:only-of-type{grid-column:1 / -1;width:100%}
+/* The current angle or zoom sits below its pair of buttons. */
+.map-stage .tool-value{grid-column:1 / -1;text-align:center;color:var(--map-active)}
+.map-stage:not([data-player]) .brushes button:has(.zoom-level){grid-area:2 / 1 / auto / -1;width:100%;height:30px}
 .map-stage .brushes button,.work .map-stage .brushes button{height:38px;width:38px}
 .map-stage .brushes svg{width:25px;height:25px}
 .work .map-stage .swatches button{width:var(--tile-size);aspect-ratio:1;background-size:cover;background-position:center;background-repeat:no-repeat;image-rendering:pixelated;border:2px solid transparent;background-color:#a3cf55}
@@ -858,21 +869,17 @@ main:has(.room-sidebar, .reference-tools) {
 .map-stage .scene-picker summary{display:flex;align-items:center;gap:10px;padding:5px 8px;cursor:pointer;list-style:none}
 .scene-picker summary span{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
 .scene-picker summary svg:first-child{color:#ace858}
-.map-stage .scene-picker[open]{max-width:min(360px,94%);max-height:90%;overflow:auto;padding:10px}
+.map-stage .scene-picker[open]{z-index:4;max-width:min(360px,94%);max-height:90%;overflow:auto;padding:10px}
 @container(max-width:680px){
-.map-stage .tile-palette{max-width:calc(100% - 136px);left:6px;transform:none;bottom:6px}
+.map-stage .tile-palette{max-width:calc(100% - 12px);bottom:6px}
 .map-stage .swatches:not([hidden]){gap:3px}
 .map-stage .tile-palette .room-tabs{font-size:12px}
-.map-stage .history,.map-stage .magnify{right:5px}
+.map-stage .history{right:5px}
 .map-stage .dock{font-size:12px}
 .map-stage .scene-picker:not([open]) summary span,.scene-picker:not([open]) summary svg:last-child{display:none}
-.map-stage .brushes{left:5px;max-height:calc(100% - 102px);overflow:auto;scrollbar-width:thin}
+.map-stage .brushes{--inset:5px;max-height:calc(100% - 102px)}
 .map-stage .brushes button,.work .map-stage .brushes button{height:32px;width:32px}
 
-}
-@container(max-width:400px){
-.map-stage .tile-palette{max-width:calc(100% - 12px);left:50%;transform:translateX(-50%)}
-.map-workspace .map-stage .magnify{bottom:90px}
 }
 @container(max-width:270px){
 .map-stage .object-tiles:not([hidden]){gap:2px;padding-inline:0}
@@ -886,8 +893,6 @@ main:has(.room-sidebar, .reference-tools) {
 .map-stage .tool-caption{left:10px;bottom:10px;padding:9px 12px;pointer-events:none;font-size:12px;color:var(--map-active)}
 @container(max-width:720px){.map-stage .tool-caption{display:none}}
 .atlas svg[data-selecting=true]:not(:focus-visible) .grid-cursor{display:none}
-.atlas .map-rotation{top:58px;left:50%;transform:translateX(-50%);color:var(--map-active)}
-.atlas .map-rotation b{min-width:40px;text-align:center}
 .work .map-stage .swatches button svg{width:100%;height:100%;cursor:pointer;image-rendering:pixelated;pointer-events:none}
 .work .map-stage .swatches button{padding:2px;flex:none}
 @container(max-width:850px){.map-stage .tool-caption{display:none}}
@@ -1026,7 +1031,7 @@ main:has(.room-sidebar, .reference-tools) {
   grid-template-rows: auto minmax(0, 1fr);
   align-items: center;
 }
-.map-stage[data-player] :is(.brushes, .history, .magnify) {
+.map-stage[data-player] :is(.brushes, .history) {
   position: static;
   transform: none;
   flex-direction: row;
@@ -1034,7 +1039,8 @@ main:has(.room-sidebar, .reference-tools) {
   box-shadow: none;
 }
 .map-stage[data-player] .brushes { grid-area: 1 / 1; }
-.map-stage[data-player] .magnify { grid-area: 1 / 2; justify-self: center; }
+.map-stage[data-player] .tool-group { display: flex; }
+.map-stage[data-player] .brushes button:has(.zoom-level) { width: auto; }
 .map-stage[data-player] .history { grid-area: 1 / 3; }
 .map-stage[data-player] .atlas-scroll { grid-area: 2 / 1 / auto / -1; }
 @container (max-width: 285px) {

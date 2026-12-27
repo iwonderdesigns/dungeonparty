@@ -31,6 +31,7 @@ import { PencilSimpleIcon } from "@phosphor-icons/react/dist/csr/PencilSimple";
 import { EraserIcon } from "@phosphor-icons/react/dist/csr/Eraser";
 import { PaintBucketIcon } from "@phosphor-icons/react/dist/csr/PaintBucket";
 import { HandPalmIcon } from "@phosphor-icons/react/dist/csr/HandPalm";
+import { MapToolbar } from "./map-toolbar";
 import { HistoryButtons, type EditHistory } from "./adventures/history-buttons";
 import { MapSettings } from "./adventures/map-settings";
 import { ArrowsOutIcon } from "@phosphor-icons/react/dist/csr/ArrowsOut";
@@ -761,26 +762,32 @@ export function SceneMap({
     if (editable) change(next);
     else act?.({ type: "rotateMapPiece", piece: p.id, direction });
   }
-  const rotations =
-    canRotate && p ? (
-      <>
-        <IconButton
-          label="Rotate left"
-          info="Rotate left (Shift+R)"
-          onClick={() => rotate(-1)}
-        >
-          <ArrowCounterClockwiseIcon />
-        </IconButton>
-        <b>{p.rotation * 90}°</b>
-        <IconButton
-          label="Rotate right"
-          info="Rotate right (R)"
-          onClick={() => rotate(1)}
-        >
-          <ArrowClockwiseIcon />
-        </IconButton>
-      </>
-    ) : null;
+  // Keep the arrows in place when nothing can turn, so the toolbar never shifts.
+  const rotations = !player && (editable || act) && (
+    <div className="tool-group" role="group" aria-label="Rotate object">
+      <IconButton
+        label="Rotate left"
+        info={
+          canRotate ? "Rotate left (Shift+R)" : "Select an object to rotate"
+        }
+        aria-disabled={!canRotate}
+        onClick={() => rotate(-1)}
+      >
+        <ArrowCounterClockwiseIcon />
+      </IconButton>
+      <IconButton
+        label="Rotate right"
+        info={canRotate ? "Rotate right (R)" : "Select an object to rotate"}
+        aria-disabled={!canRotate}
+        onClick={() => rotate(1)}
+      >
+        <ArrowClockwiseIcon />
+      </IconButton>
+      <b className="tool-value">
+        {canRotate && p ? p.rotation * 90 + "°" : "–"}
+      </b>
+    </div>
+  );
   const erasing = editable && tool === "Erase";
   const original = ghost && byId.get(ghost.id);
   const preview =
@@ -896,9 +903,6 @@ export function SceneMap({
                     : "Outside map"}
             </div>
           )}
-          {overlay && !previewPiece && rotations && (
-            <div className="dock map-rotation">{rotations}</div>
-          )}
           {overlay && (
             <>
               <div className="dock history">
@@ -916,25 +920,15 @@ export function SceneMap({
                   {full ? <ArrowsInIcon /> : <ArrowsOutIcon />}
                 </IconButton>
               </div>
-              <div className="dock magnify">
-                <ZoomControl
-                  zoom={zoom}
-                  min={0.5}
-                  max={12}
-                  onZoom={setZoom}
-                  onFit={() => {
-                    setZoom(1);
-                    scroll.current?.scrollTo(0, 0);
-                  }}
-                />
-              </div>
-              <div className="dock brushes" role="group" aria-label="Map tools">
-                {toolButton("Select", CursorIcon)}
-                {toolButton("Pan", HandPalmIcon)}
+              <MapToolbar movable={!player}>
+                <div className="tool-group">
+                  {toolButton("Select", CursorIcon)}
+                  {toolButton("Pan", HandPalmIcon)}
+                </div>
                 {editable && (
                   <>
                     <div
-                      className="paint-tools"
+                      className="tool-group"
                       role="group"
                       aria-label="Painting tools"
                     >
@@ -947,14 +941,29 @@ export function SceneMap({
                         "Draw a rectangle",
                       )}
                     </div>
-                    {toolButton(
-                      "Party",
-                      UsersIcon,
-                      "Set party starting positions",
-                    )}
+                    <div className="tool-group">
+                      {toolButton(
+                        "Party",
+                        UsersIcon,
+                        "Set party starting positions",
+                      )}
+                    </div>
                   </>
                 )}
-              </div>
+                {rotations}
+                <div className="tool-group" role="group" aria-label="Zoom">
+                  <ZoomControl
+                    zoom={zoom}
+                    min={0.5}
+                    max={12}
+                    onZoom={setZoom}
+                    onFit={() => {
+                      setZoom(1);
+                      scroll.current?.scrollTo(0, 0);
+                    }}
+                  />
+                </div>
+              </MapToolbar>
               {editable && (
                 <div className="dock tool-caption">
                   {panMode

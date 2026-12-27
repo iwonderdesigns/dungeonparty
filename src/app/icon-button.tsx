@@ -27,6 +27,7 @@ export function IconButton({
   info,
   className,
   onKeyDown,
+  onPointerDown,
   type = "button",
   onClick,
   children,
@@ -78,6 +79,8 @@ export function IconButton({
         onBlur={hide}
         onPointerDown={(e) => {
           held.current = false;
+          onPointerDown?.(e);
+          if (e.defaultPrevented) return hide();
           if (e.pointerType !== "touch") return;
           const button = e.currentTarget;
           timer.current = window.setTimeout(() => {
