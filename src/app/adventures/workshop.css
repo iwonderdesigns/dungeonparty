@@ -844,6 +844,7 @@
   .work .modal-actions .scene-order { width: 40px; font-size: var(--text-body); padding: 4px; }
   .scene-order span { display: none; }
   .scene-editor .scene-tools .room-tabs { order: 1; width: 100%; }
+  .scene-editor .scene-tools h2 { order: 2; }
   .scene-editor .scene-tools .save-status { margin-block: 0; }
 }
 .thing-dialog .image-field:first-child { margin-top: 0; }
@@ -1090,9 +1091,14 @@
   padding: 0 12px;
   white-space: nowrap;
 }
-.work .edit-history button { height: 44px; width: 44px; }
+.work .edit-history button { height: var(--control); width: var(--control); }
+/* In full screen, match the map toolbar around the buttons. */
+.work .story-tools .edit-history button { height: var(--control-compact); width: var(--control-compact); padding: 0; }
+.work .map-stage .edit-history { gap: 2px; }
+.work .map-stage .edit-history button { height: auto; width: auto; }
+.work .map-stage .edit-history svg { width: 21px; height: 21px; }
 .work .scene-editor .scene-tools h2 {
-  flex: 0 1 auto;
+  flex: 1 1 0;
   min-width: 0;
   max-width: 34ch;
   margin: 0;

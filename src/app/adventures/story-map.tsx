@@ -1,3 +1,4 @@
+import { createPortal } from "react-dom";
 import { HistoryButtons, type EditHistory } from "./history-buttons";
 import { ImageControls } from "./image-field";
 import { ModalLayout } from "../modal-layout";
@@ -42,6 +43,7 @@ export default function StoryMap({
   changeRegions,
   draft,
   history,
+  historySlot,
   selected,
   select,
   reached,
@@ -54,6 +56,7 @@ export default function StoryMap({
   changeRegions: (regions: Region[]) => void;
   draft: Draft;
   history: EditHistory;
+  historySlot: HTMLElement | null;
   selected: string;
   select: (id: string) => void;
   reached: Set<string>;
@@ -233,6 +236,24 @@ export default function StoryMap({
             ? "Missing route"
             : "Scene";
   }
+  // While outlining a region, Undo steps through its corners instead.
+  const historyButtons = (
+    <HistoryButtons
+      history={
+        fog.history ?? {
+          ...history,
+          undo() {
+            setExitIndex(undefined);
+            history.undo();
+          },
+          redo() {
+            setExitIndex(undefined);
+            history.redo();
+          },
+        }
+      }
+    />
+  );
   const backgroundLabel = uploading
     ? "Uploading…"
     : draft.storyBackground
@@ -250,25 +271,8 @@ export default function StoryMap({
         expand(false);
       }}
     >
+      {!expanded && historySlot && createPortal(historyButtons, historySlot)}
       <div role="group" aria-label="Story map tools" className="story-tools">
-        {!fog.drawing && !fog.preview && (
-          <>
-            <HistoryButtons
-              history={{
-                ...history,
-                undo() {
-                  setExitIndex(undefined);
-                  history.undo();
-                },
-                redo() {
-                  setExitIndex(undefined);
-                  history.redo();
-                },
-              }}
-            />
-            <span className="tool-divider" aria-hidden="true" />
-          </>
-        )}
         {!fog.active && (
           <>
             <IconButton
@@ -382,6 +386,8 @@ export default function StoryMap({
           </IconButton>
         )}
         <span className="story-view-tools">
+          {/* Full screen covers the adventure bar. */}
+          {expanded && historyButtons}
           <IconButton
             label="Story Map help"
             aria-haspopup="dialog"

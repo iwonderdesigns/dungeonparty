@@ -174,6 +174,7 @@ export default function Editor({
     redo = useRef<Draft[]>([]);
   // Refs don't render, so keep their sizes in state for the buttons.
   const [depth, setDepth] = useState({ undo: 0, redo: 0 });
+  const [historySlot, setHistorySlot] = useState<HTMLDivElement | null>(null);
   const photos = useImageUpload(background, (target: PhotoTarget, asset) => {
     if (target.kind === "piece") {
       const piece = d.scenes
@@ -929,11 +930,10 @@ export default function Editor({
         <span className="save-status" role="status">
           {saveStatus}
         </span>
-        {activeTab !== "Story Map" && (
-          <div role="group" aria-label="Edit history" className="edit-history">
-            <HistoryButtons history={edits} />
-          </div>
-        )}
+        {/* The Story Map fills this slot, since outlines have their own history. */}
+        <div ref={setHistorySlot}>
+          {activeTab !== "Story Map" && <HistoryButtons history={edits} />}
+        </div>
         <fieldset
           className="adventure-actions"
           disabled={
@@ -1005,6 +1005,7 @@ export default function Editor({
                 commit();
               }}
               history={edits}
+              historySlot={historySlot}
               selected={scene?.id ?? selected ?? d.entry}
               select={select}
               draft={d}
@@ -1074,15 +1075,7 @@ export default function Editor({
                 <span className="save-status" role="status">
                   {saveStatus}
                 </span>
-                {!mapping && (
-                  <div
-                    role="group"
-                    aria-label="Edit history"
-                    className="edit-history"
-                  >
-                    <HistoryButtons history={edits} />
-                  </div>
-                )}
+                <HistoryButtons history={edits} />
               </div>
             }
             actions={
@@ -1178,8 +1171,7 @@ export default function Editor({
                         },
                       }}
                       title={s.name}
-                      undo={edits.undo}
-                      redo={edits.redo}
+                      history={edits}
                       key={s.id}
                       linkedDescription={(item) =>
                         d.things.find(

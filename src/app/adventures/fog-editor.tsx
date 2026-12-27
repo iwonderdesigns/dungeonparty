@@ -1,6 +1,7 @@
 import { Field, SelectField } from "../field";
 import { RouteGlyph } from "../action-glyph";
 import { useState } from "react";
+import type { EditHistory } from "./history-buttons";
 import type { Draft } from "../../contracts/adventure";
 import type { Point, Region } from "../../contracts/fog";
 import { arrive, atlasView, layoutFor } from "../../engine/fog";
@@ -65,6 +66,7 @@ export function useFogEditor(
   const [choice, pick] = useState(0);
   const index = Math.max(0, Math.min(choice, regions.length - 1));
   const [history, setHistory] = useState<Point[][]>([]);
+  const [undone, setUndone] = useState<Point[][]>([]);
   const [corner, selectCorner] = useState<number>();
   const [moving, setMoving] = useState<Point[]>();
   const [drawing, start] = useState<"new" | "replace">();
@@ -77,6 +79,7 @@ export function useFogEditor(
     setHistory(
       mode === "new" ? [[]] : mode === "replace" ? [region.polygon] : [],
     );
+    setUndone([]);
     selectCorner(undefined);
     setMoving(undefined);
     start(mode);
@@ -84,8 +87,30 @@ export function useFogEditor(
   function edit(next: Point[]) {
     if (!drawing) start("replace");
     setHistory([...(history.length ? history.slice(-63) : [points]), next]);
+    setUndone([]);
     setMoving(undefined);
   }
+  // Previewing changes nothing, so its history is empty.
+  const outline: EditHistory | undefined =
+    drawing || preview
+      ? {
+          canUndo: history.length > 1,
+          canRedo: undone.length > 0,
+          undo() {
+            if (history.length < 2) return;
+            setUndone([...undone, points]);
+            setHistory(history.slice(0, -1));
+            selectCorner(undefined);
+          },
+          redo() {
+            const next = undone.at(-1);
+            if (!next) return;
+            setHistory([...history, next]);
+            setUndone(undone.slice(0, -1));
+            selectCorner(undefined);
+          },
+        }
+      : undefined;
   function remove(i: number) {
     selectCorner(undefined);
     edit(points.filter((_, n) => i !== n));
@@ -269,15 +294,6 @@ export function useFogEditor(
               Delete corner
             </button>
             <button
-              disabled={history.length < 2}
-              onClick={() => {
-                setHistory(history.slice(0, -1));
-                selectCorner(undefined);
-              }}
-            >
-              Undo edit
-            </button>
-            <button
               disabled={!vertices.length}
               onClick={() => {
                 edit([]);
@@ -402,6 +418,7 @@ export function useFogEditor(
     layer,
     handles,
     panel,
+    history: outline,
     drawing,
     preview,
     index,

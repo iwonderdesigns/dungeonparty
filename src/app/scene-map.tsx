@@ -31,8 +31,7 @@ import { PencilSimpleIcon } from "@phosphor-icons/react/dist/csr/PencilSimple";
 import { EraserIcon } from "@phosphor-icons/react/dist/csr/Eraser";
 import { PaintBucketIcon } from "@phosphor-icons/react/dist/csr/PaintBucket";
 import { HandPalmIcon } from "@phosphor-icons/react/dist/csr/HandPalm";
-import { ArrowUUpLeftIcon } from "@phosphor-icons/react/dist/csr/ArrowUUpLeft";
-import { ArrowUUpRightIcon } from "@phosphor-icons/react/dist/csr/ArrowUUpRight";
+import { HistoryButtons, type EditHistory } from "./adventures/history-buttons";
 import { MapSettings } from "./adventures/map-settings";
 import { ArrowsOutIcon } from "@phosphor-icons/react/dist/csr/ArrowsOut";
 import { ArrowsInIcon } from "@phosphor-icons/react/dist/csr/ArrowsIn";
@@ -343,8 +342,7 @@ export function SceneMap({
   player = false,
   onExpand,
   title,
-  undo,
-  redo,
+  history,
 }: {
   feedback?: ReactNode;
   feedbackKey?: string;
@@ -355,8 +353,7 @@ export function SceneMap({
   linkedDescription?: (item: string) => string | undefined;
   editLink?: (piece: Glyph, set: (link: Glyph["link"]) => void) => ReactNode;
   title?: string;
-  undo?: () => void;
-  redo?: () => void;
+  history?: EditHistory;
   map: MapView;
   board?: Board;
   save?: (m: Board) => void;
@@ -905,16 +902,8 @@ export function SceneMap({
           {overlay && (
             <>
               <div className="dock history">
-                {editable && (
-                  <>
-                    <IconButton label="Undo map edit" onClick={undo}>
-                      <ArrowUUpLeftIcon />
-                    </IconButton>
-                    <IconButton label="Redo map edit" onClick={redo}>
-                      <ArrowUUpRightIcon />
-                    </IconButton>
-                  </>
-                )}
+                {/* The expanded map covers the scene bar. */}
+                {full && history && <HistoryButtons history={history} />}
                 <IconButton
                   label={
                     onExpand ? "Open full map" : full ? "Collapse" : "Expand"

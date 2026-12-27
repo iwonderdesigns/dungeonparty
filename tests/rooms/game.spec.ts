@@ -2,7 +2,13 @@ import postgres from "postgres";
 import { existsSync } from "node:fs";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
-import { test, expect, type Page, type Request } from "@playwright/test";
+import {
+  test,
+  expect,
+  type Locator,
+  type Page,
+  type Request,
+} from "@playwright/test";
 import { propose } from "../moves";
 import { blankAction } from "../../src/contracts/adventure";
 import { glyphAt } from "../../src/contracts/maps";
@@ -670,6 +676,11 @@ test("workshop publishes once, restores and revokes staff access", async ({
     const sceneGrid = editor.getByRole("application", { name: /Scene grid/ });
     const objects = sceneGrid.locator("[data-piece]");
     const originalCount = await objects.count();
+    // The adventure bar behind this dialog has its own Undo.
+    const undoMap = sceneEditor.getByRole("button", {
+      name: "Undo",
+      exact: true,
+    });
     await editor.getByRole("tab", { name: "Objects", exact: true }).click();
     await click(editor, "Browse objects");
     await click(editor, "Custom");
@@ -685,7 +696,7 @@ test("workshop publishes once, restores and revokes staff access", async ({
     await sceneGrid.press("Enter");
     await sceneGrid.press("Escape");
     await expect(sceneGrid.locator('image[href^="blob:"]')).toHaveCount(1);
-    await click(editor, "Undo map edit");
+    await undoMap.click();
     await expect(objects).toHaveCount(originalCount);
     await editor.getByRole("tab", { name: "Objects", exact: true }).click();
     await click(editor, "Browse objects");
@@ -723,9 +734,9 @@ test("workshop publishes once, restores and revokes staff access", async ({
     await expect(linkedItem.locator("option:checked")).toHaveText(
       "Silver lens",
     );
-    await click(editor, "Undo map edit");
+    await undoMap.click();
     await expect(linkedItem.locator("option:checked")).toHaveText("Spare lens");
-    await click(editor, "Undo map edit");
+    await undoMap.click();
     await expect(linkedItem).toHaveValue("");
     await secondDoor.click({ modifiers: ["Shift"] });
     const countLabel = editor.getByText("2 objects selected", { exact: true });
@@ -750,7 +761,7 @@ test("workshop publishes once, restores and revokes staff access", async ({
     await expect(secondDoor).toHaveAttribute("x", String(secondX + 16));
     await expect(firstDoor).toHaveAttribute("y", String(firstY - 16));
     await expect(secondDoor).toHaveAttribute("y", String(firstY - 16));
-    await click(editor, "Undo map edit");
+    await undoMap.click();
     await expect(firstDoor).toHaveAttribute("x", String(firstX));
     await expect(secondDoor).toHaveAttribute("x", String(secondX));
     await sceneGrid.press("Escape");
@@ -771,17 +782,17 @@ test("workshop publishes once, restores and revokes staff access", async ({
     await click(editor, "Delete 2 objects");
     await expect(objects).toHaveCount(originalCount);
     await expect(countLabel).toBeHidden();
-    await click(editor, "Undo map edit");
+    await undoMap.click();
     await expect(objects).toHaveCount(originalCount + 2);
     await firstDoor.click();
     await secondDoor.click({ modifiers: ["Shift"] });
     await sceneGrid.press("Backspace");
     await expect(objects).toHaveCount(originalCount);
-    await click(editor, "Undo map edit");
+    await undoMap.click();
     await expect(objects).toHaveCount(originalCount + 2);
-    await click(editor, "Undo map edit");
+    await undoMap.click();
     await expect(objects).toHaveCount(originalCount + 1);
-    await click(editor, "Undo map edit");
+    await undoMap.click();
     await expect(objects).toHaveCount(originalCount);
     await sceneEditor
       .getByRole("button", { name: "Done", exact: true })
@@ -1095,7 +1106,7 @@ test("workshop publishes once, restores and revokes staff access", async ({
     await expect(corners.nth(2)).toHaveCSS("top", `${initialCorner.y + 10}px`);
     await click(editor, "Delete corner");
     await expect(corners).toHaveCount(3);
-    await click(editor, "Undo edit");
+    await click(editor, "Undo");
     await click(editor, "Finish region");
     await click(editor, "Redraw");
     await expect(corners.nth(2)).toHaveCSS("left", `${initialCorner.x + 50}px`);
@@ -1621,12 +1632,42 @@ test("Workshop guards creation and flushes edits before leaving", async ({
     await page.keyboard.up("Shift");
     await expect(corner).toHaveCSS("left", "160px");
     await expect(corner).toHaveCSS("top", "160px");
-    await click(page, "Undo edit");
+    await click(page, "Undo");
+    await expect(corner).toHaveCSS("top", "60px");
+    await click(page, "Redo");
+    await expect(corner).toHaveCSS("top", "160px");
+    await click(page, "Undo");
     await expect(corner).toHaveCSS("top", "60px");
     await click(page, "Cancel");
     await click(page, "Done");
+    // Undo stays put across the adventure tabs and, in the scene, both tabs.
+    const place = (area: Page | Locator) =>
+      area.getByRole("button", { name: "Undo", exact: true }).boundingBox();
+    for (const width of [1280, 320]) {
+      await page.setViewportSize({ width, height: 720 });
+      await page.evaluate(() => scrollTo(0, 0));
+      const spot = await place(page);
+      for (const name of ["Overview", "Items & Facts", "Story Map"]) {
+        await page.getByRole("tab", { name }).click();
+        await page.evaluate(() => scrollTo(0, 0));
+        expect(await place(page)).toEqual(spot);
+      }
+    }
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await click(page, "Full screen");
+    await expect(
+      page.locator(".story-editor").getByRole("button", { name: "Undo" }),
+    ).toBeVisible();
+    await click(page, "Exit full screen");
     await click(page, "Edit scene");
     const scene = page.getByRole("dialog", { name: /^Edit scene ·/ });
+    for (const width of [320, 1280]) {
+      await page.setViewportSize({ width, height: 720 });
+      const spot = await place(scene);
+      await scene.getByRole("tab", { name: "Scene map" }).click();
+      expect(await place(scene)).toEqual(spot);
+      await scene.getByRole("tab", { name: "Scene details" }).click();
+    }
     // The title sits on the scene image, or in the top bar beside the map.
     await expect(
       scene

@@ -68,7 +68,7 @@ Name buttons with a verb and its object: **Create room**, **Join room**, **Add i
 | Play | Scene location as the page heading with the adventure title as an eyebrow. For players, the story comes first, then the turn panel, **Explore the scene**, **Players** and the reference panels. The turn panel holds the goal, one next step and its controls. On narrow screens a **Next step** link above the story jumps to it. Players has its own panel, separate from the narration. Panels move to the right rail at 960px |
 | Paused | The GM gets **Resume game**. Players read that they are waiting |
 | My adventures | One card per adventure with **Edit**, **Check readiness** and a menu. Results appear on the card they belong to |
-| Editor | Adventure title and save status beside Check, Rehearse and Host privately. Undo is always reachable. The scene dialog starts its top bar with the **Scene details** and **Scene map** tabs. Its title overlays the lower left of the scene image, and moves to the bar on **Scene map** |
+| Editor | Adventure title and save status beside Check, Rehearse and Host privately. Undo and Redo stay at the right of this bar on every tab, and at the right end of the scene dialog’s top bar on both of its tabs. The scene dialog starts its top bar with the **Scene details** and **Scene map** tabs. Its title overlays the lower left of the scene image, and moves to the bar on **Scene map** |
 | Staff tools | Tabs for Adventures, Rooms and Publishing |
 
 Give each page one `h1`. The editor’s Story Map tab is the one exception and relies on the adventure title above the tabs. Below 960px the GM’s **Pause game** sits above the scene. Inside a room the banner is 64px, and it disappears when the scene has artwork.
@@ -161,6 +161,7 @@ Render a new dialog only while it is open, with the `showDialog` ref and `escape
 - Use [AppHeader](src/app/app-header.tsx) at the top of every page.
 - Use [useConfirm or ConfirmDialog](src/app/dialog.tsx), never the browser's `confirm()`, before discarding work that Undo cannot restore. It starts focus on the safe choice. When Undo can restore a removal, act at once and announce it.
 - Compose [EntryCard and EntryDialog](src/app/adventures/entry.tsx) for Workshop actions, routes and object interactions. Supply the removal rules from the editor. Reuse `EntryActions` when the same entry is edited outside a dialog. Order fields by effect on play: choice, requirement, check and outcome first, then icon and images.
+- Use [HistoryButtons](src/app/adventures/history-buttons.tsx) for Undo and Redo, always as a pair in the top bar. Do not add another pair to a map toolbar or side panel. When a map fills the screen and covers the bar, the pair moves to the map’s top right corner. If a tool keeps its own history, such as a region outline, pass that history to the same buttons. Dim them when there is nothing to undo, and never hide them.
 - Use [MoreMenu](src/app/more-menu.tsx) for secondary actions on a list entry. Keep the main action visible beside it.
 - Use [ImageField](src/app/adventures/image-field.tsx) for uploads. An empty slot is a dashed Add image button, never sample artwork.
 - To start a dialog on a particular field, add `data-first-focus` to it.
