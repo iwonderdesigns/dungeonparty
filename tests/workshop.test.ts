@@ -1,3 +1,4 @@
+import { readinessIssues } from "../src/server/readiness";
 import { it, expect } from "vitest";
 import { createDraft, draft } from "../src/contracts/adventure";
 import { compile } from "../src/server/compile";
@@ -194,4 +195,30 @@ it("rehearses unfinished routes without inventing an ending or losing GM notes",
   expect(() => compile(d, crypto.randomUUID(), 1, "rehearsal")).toThrow(
     /existing destination/,
   );
+});
+
+it("reports independent corrections with their exact editor targets", () => {
+  const d = createDraft(true);
+  const scene = d.scenes[0];
+  d.title = "";
+  d.things[0].name = "";
+  scene.read = "";
+  scene.actions[0].ability = "wis";
+  scene.actions[0].dc = 1.5;
+  scene.exits[1].to = "";
+  const object = scene.sceneMap!.pieces[0];
+  object.link = { item: "absent", mode: "inspect" };
+  const before = structuredClone(d);
+  const targets = readinessIssues(d, "Rejected").map((issue) => issue.target);
+  expect(targets).toEqual(
+    expect.arrayContaining([
+      { kind: "overview" },
+      { kind: "thing", id: d.things[0].id, item: true },
+      { kind: "scene", id: scene.id },
+      { kind: "action", id: scene.id, index: 0 },
+      { kind: "route", id: scene.id, index: 1 },
+      { kind: "object", id: scene.id, piece: object.id },
+    ]),
+  );
+  expect(d).toEqual(before);
 });

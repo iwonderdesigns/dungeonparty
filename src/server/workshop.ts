@@ -5,6 +5,7 @@ import { draft, type Draft } from "../contracts/adventure";
 import { atlasView } from "../engine/fog";
 import { command, rehearsalRegion } from "../contracts/game";
 import { db, Denied } from "./rooms";
+import { readinessIssues } from "./readiness";
 import { compile } from "./compile";
 import { Rehearsal } from "./local";
 import { simulate } from "./publishing/practice";
@@ -109,14 +110,12 @@ export async function workshop(
     );
   } catch (e) {
     const issue = e instanceof z.ZodError ? e.issues[0] : null;
-    return reply(
-      {
-        message: issue
-          ? issue.path.join(".") + " · " + issue.message
-          : (e as Error).message,
-      },
-      422,
-    );
+    const message = issue
+      ? issue.path.join(".") + " · " + issue.message
+      : (e as Error).message;
+    const issues =
+      saved && op === "check" ? readinessIssues(saved, message) : undefined;
+    return reply({ message, issues }, 422);
   }
   if (op === "check" || op === "preview") return reply({ valid: true });
   async function prepareMap(doc: Draft) {

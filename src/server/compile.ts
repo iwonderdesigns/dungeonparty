@@ -8,6 +8,31 @@ import {
   type Draft,
 } from "../contracts/adventure";
 import { parseCampaign, parseRehearsal } from "../engine/content";
+export function collectionProblem(action: Interaction, item: string) {
+  if (action.effect === item || (action.ability && action.loss === item))
+    return "Collection already awards the linked item";
+  if (
+    action.when === item ||
+    action.onSuccess?.spend === item ||
+    (action.ability && action.onFailure?.spend === item)
+  )
+    return "Collection cannot require the item being collected";
+}
+
+export function actionSkill(a: Interaction) {
+  const skill =
+    a.skill.trim().toLowerCase() === "sleight of hand"
+      ? "Sleight"
+      : a.skill.trim().replace(/\s+/g, "");
+  if (
+    /^[a-z][a-z0-9_-]{0,63}$/i.test(skill) &&
+    Number.isInteger(a.dc) &&
+    a.dc >= 1 &&
+    a.dc <= 30
+  )
+    return skill;
+}
+
 export function compile(
   d: Draft,
   key: string,
@@ -104,20 +129,8 @@ export function compile(
         if (s.ending)
           throw Error(s.id + " · Remove map actions from the ending");
         if (kind === "collect" && piece.link) {
-          const item = piece.link.item;
-          if (
-            action.effect === item ||
-            (action.ability && action.loss === item)
-          )
-            throw Error(s.id + " · Collection already awards the linked item");
-          if (
-            action.when === item ||
-            action.onSuccess?.spend === item ||
-            (action.ability && action.onFailure?.spend === item)
-          )
-            throw Error(
-              s.id + " · Collection cannot require the item being collected",
-            );
+          const problem = collectionProblem(action, piece.link.item);
+          if (problem) throw Error(s.id + " · " + problem);
         }
         entries.push({ action, piece: piece.id, kind });
       }
@@ -140,18 +153,8 @@ export function compile(
     }
     const actions = entries.map(({ action: a, piece, kind }, j) => {
       const key = "result_" + i + "_" + j;
-      const skill =
-        a.skill.trim().toLowerCase() === "sleight of hand"
-          ? "Sleight"
-          : a.skill.trim().replace(/\s+/g, "");
-      if (
-        (!rehearsal && !a.label.trim()) ||
-        (a.ability &&
-          (!/^[a-z][a-z0-9_-]{0,63}$/i.test(skill) ||
-            !Number.isInteger(a.dc) ||
-            a.dc < 1 ||
-            a.dc > 30))
-      )
+      const skill = actionSkill(a);
+      if ((!rehearsal && !a.label.trim()) || (a.ability && !skill))
         throw Error(s.id + " · Check action name, skill and difficulty (1–30)");
       const rewards = [a.effect, a.ability ? a.loss : ""].filter(
         (k) => k && items.includes(requireThing(k)),

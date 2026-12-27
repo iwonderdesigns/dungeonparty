@@ -67,8 +67,8 @@ Name buttons with a verb and its object: **Create room**, **Join room**, **Add i
 | Lobby | Invitation and return code first, then progress and Start |
 | Play | Scene location as the page heading with the adventure title as an eyebrow. For players, the story comes first, then the turn panel, **Explore the scene**, **Players** and the reference panels. The turn panel holds the goal, one next step and its controls. On narrow screens a **Next step** link above the story jumps to it. Players has its own panel, separate from the narration. Panels move to the right rail at 960px |
 | Paused | The GM gets **Resume game**. Players read that they are waiting |
-| My adventures | One card per adventure with **Edit**, **Check readiness** and a menu. Results appear on the card they belong to |
-| Editor | Adventure title and save status beside Check, Rehearse and Host privately. Undo and Redo stay at the right of this bar on every tab, and at the right of the scene dialog’s title row. That row holds the title, save status, Undo and Redo, with the **Scene details** and **Scene map** tabs below it. It stays the same on both tabs |
+| My adventures | One card per adventure with **Edit**, **Check readiness** and a menu. Check readiness opens the same results dialog as the editor |
+| Editor | Adventure title and save status beside Check readiness, Rehearse and Host privately. Show readiness results only in the shared dialog. List the location, correction and a button for each issue. Wait for the author to choose a destination. Closing the dialog leaves the current view unchanged. Undo and Redo stay at the right of this bar on every tab, and at the right of the scene dialog’s title row. That row holds the title, save status, Undo and Redo, with the **Scene details** and **Scene map** tabs below it. It stays the same on both tabs |
 | Staff tools | Tabs for Adventures, Rooms and Publishing |
 
 Give each page one `h1`. The editor’s Story Map tab is the one exception and relies on the adventure title above the tabs. Below 960px the GM’s **Pause game** sits above the scene. Inside a room the banner is 64px, and it disappears when the scene has artwork.

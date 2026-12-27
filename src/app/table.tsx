@@ -179,7 +179,8 @@ export default function Table({
             {transport && (
               <p>
                 Draft rehearsal skips routes without a destination. Unfinished
-                scenes may have no way forward. Use Check before hosting.
+                scenes may have no way forward. Use Check readiness before
+                hosting.
               </p>
             )}
             {catalog.map((c) => (

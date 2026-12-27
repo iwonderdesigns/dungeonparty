@@ -12,6 +12,7 @@ import {
 import { propose } from "../moves";
 import { blankAction } from "../../src/contracts/adventure";
 import { glyphAt } from "../../src/contracts/maps";
+import { readinessIssues } from "../../src/server/readiness";
 import { compile } from "../../src/server/compile";
 import { arrive, atlasView, layoutFor } from "../../src/engine/fog";
 import { project, initial, resolve } from "../../src/engine/game";
@@ -1298,6 +1299,7 @@ test("Workshop guards creation and flushes edits before leaving", async ({
       saves = 0;
     let draft: import("../../src/contracts/adventure").Draft;
     let failure = 503;
+    let checkFailure = 0;
     await page.route("**/auth/v1/**", (route) =>
       route.fulfill({
         json: {
@@ -1312,6 +1314,17 @@ test("Workshop guards creation and flushes edits before leaving", async ({
       const request = route.request().postDataJSON();
       switch (request.op) {
         case "check":
+          if (checkFailure)
+            return route.fulfill({
+              status: checkFailure,
+              json: {
+                message: "Try again.",
+                issues:
+                  checkFailure === 422
+                    ? readinessIssues(draft, "Invalid adventure")
+                    : undefined,
+              },
+            });
           return route.fulfill({ json: { valid: true } });
         case "create":
           creates++;
@@ -1475,9 +1488,16 @@ test("Workshop guards creation and flushes edits before leaving", async ({
     ).toBeVisible();
     expect(saves).toBe(2);
     await expect(page).toHaveTitle("My adventures · Dungeon Party");
-    const listed = page.locator("article");
+    const ready = page.getByRole("dialog", {
+      name: "Ready to host",
+      exact: true,
+    });
     await click(page, "Check readiness");
-    await expect(listed.getByRole("status")).toContainText("Ready to host");
+    await expect(ready).toContainText("Rehearse each route");
+    await page.keyboard.press("Escape");
+    await expect(
+      page.getByRole("button", { name: "Check readiness" }),
+    ).toBeFocused();
     const more = page.getByRole("button", { name: /More actions for/ });
     await expect(page.getByRole("button", { name: "Archive" })).toBeHidden();
     await more.click();
@@ -1488,10 +1508,54 @@ test("Workshop guards creation and flushes edits before leaving", async ({
     await more.click();
     await more.click();
     await expect(page.getByRole("button", { name: "Duplicate" })).toBeHidden();
-    await page.getByRole("link", { name: /Saved before leaving/ }).click();
+    const report = page.getByRole("dialog", { name: "Not ready to host" });
+    checkFailure = 422;
+    await click(page, "Check readiness");
+    await expect(report.getByRole("listitem")).toHaveCount(2);
+    await report.getByRole("button", { name: "Edit scene" }).first().click();
+    const sceneEditor = page.getByRole("dialog", { name: /Edit scene/ });
+    await expect(sceneEditor).toBeVisible();
+    await page.keyboard.press("Escape");
+    await page.getByRole("tab", { name: "Overview" }).click();
     await expect(title).toHaveValue("Saved before leaving");
+    checkFailure = 0;
+    await click(page, "Check readiness");
+    await expect(ready).toBeVisible();
+    await ready.getByRole("button", { name: "Close" }).click();
+    await expect(
+      page.getByRole("button", { name: "Check readiness" }),
+    ).toBeFocused();
+    checkFailure = 503;
+    await click(page, "Check readiness");
+    await expect(
+      page.getByRole("dialog", { name: "Could not check readiness" }),
+    ).toContainText("Try again.");
+    await page.keyboard.press("Escape");
+    const viewport = page.viewportSize()!;
+    await page.setViewportSize({ width: 320, height: 720 });
+    checkFailure = 422;
+    const beforeCheck = page.url();
+    await click(page, "Check readiness");
+    await expect(report).toContainText("Add narration");
+    await expect(report).toContainText("Add a route");
+    await expect(page).toHaveURL(beforeCheck);
+    expect(
+      await report.evaluate((el) => el.scrollWidth <= el.clientWidth),
+    ).toBe(true);
+    await page.keyboard.press("Escape");
+    await expect(page.getByText(/Add narration in Read aloud/)).toHaveCount(0);
+    await expect(page).toHaveURL(beforeCheck);
+    await page.setViewportSize(viewport);
+    await click(page, "Check readiness");
+    await report.getByRole("button", { name: "Edit scene" }).last().click();
+    await expect(sceneEditor).toBeVisible();
+    await expect(page.getByText(/Add narration in Read aloud/)).toHaveCount(0);
+    await page.keyboard.press("Escape");
+    await page.getByRole("tab", { name: "Overview" }).click();
+    checkFailure = 0;
     failure = 409;
     await title.fill("Stale edit");
+    await expect(page.getByText(/Not ready to host/)).toHaveCount(0);
     await expect(page.getByText(/newer version/i).first()).toBeVisible();
     await expect(page.getByRole("button", { name: "Retry" })).toHaveCount(0);
     failure = 0;

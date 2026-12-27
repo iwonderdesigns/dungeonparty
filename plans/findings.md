@@ -3,6 +3,7 @@ Keep entries tied to a step. Label each as proposal, walkthrough, playtest obser
 
 | Step | Evidence | Finding | Next check |
 |---|---|---|---|
+| Workshop · walkthrough | The editor ran hosting validation but reported rehearsal readiness. | Use a shared Check readiness dialog with a button for each issue. Only change the view when an author chooses a fix. | Verify authors understand that conditional routes still need rehearsal. |
 | Custom object selector | Automated walkthrough | Attaching art to a placed object left an existing library unchanged. The new MCP save operation copies only its reusable name, glyph and image and skips identical designs. | Check reuse across scenes after reopening the editor. |
 | MCP scene maps | Automated walkthrough | In-memory layouts based on the Copperbell Inn, market stall and mill loft narration each had six open starts, one walking area and no overlapping or unreachable visible objects. The numbered schematics show placement but need the object key to judge the scene. | Compare player impressions of recurring landmarks and test accessibility after reveals. |
 | Fog region corners | Automated walkthrough | In Chromium at 80% zoom, tapping Shift during a drag toggled the 45° constraint without pointer movement. Undo edit restored the previous position. Unit tests covered all eight directions and a diagonal at the boundary. | Try tracing irregular outlines on custom maps. |

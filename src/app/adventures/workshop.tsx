@@ -1,4 +1,6 @@
 "use client";
+import { editorURL } from "./editor-location";
+import { checkProblem, Readiness, type Report } from "./readiness";
 import { CredentialFields } from "../field";
 import { AppHeader } from "../app-header";
 import { useConfirm } from "../dialog";
@@ -108,7 +110,7 @@ export default function Workshop({
                 ? "Verify your email and sign in again."
                 : "Adventure unavailable. Try again."),
         ),
-        { status: res.status },
+        { status: res.status, issues: data?.issues },
       );
     return data;
   };
@@ -157,7 +159,8 @@ export default function Workshop({
   const [notice, setNotice] = useState("");
   const [readiness, setReadiness] = useState<{
     id: string;
-    problem?: string;
+    report: Report;
+    trigger: HTMLButtonElement;
   }>();
   const { run, active, busy: pending } = usePendingAction();
   const { ask, confirmation } = useConfirm();
@@ -379,6 +382,23 @@ export default function Workshop({
         )
       ) : (
         <>
+          {readiness && !pending && (
+            <Readiness
+              report={readiness.report}
+              trigger={readiness.trigger}
+              close={() => setReadiness(undefined)}
+              open={(view) => {
+                const url = editorURL(
+                  new URL(
+                    "/adventures/" + readiness.id + "/edit",
+                    location.origin,
+                  ),
+                  view,
+                );
+                router.push(url.pathname + url.search);
+              }}
+            />
+          )}
           <div className="landscape" />
           <section>
             <small className="eyebrow">Private library</small>
@@ -411,9 +431,9 @@ export default function Workshop({
                     pending={
                       active === "check" + c.id ? "Checking…" : undefined
                     }
-                    onClick={() =>
+                    onClick={({ currentTarget }) =>
                       perform("check" + c.id, async () => {
-                        let problem: string | undefined;
+                        let report: Report = {};
                         try {
                           await api({
                             op: "check",
@@ -421,10 +441,13 @@ export default function Workshop({
                             revision: c.revision,
                           });
                         } catch (e) {
-                          problem =
-                            e instanceof Error ? e.message : "Try again.";
+                          report = checkProblem(e);
                         }
-                        setReadiness({ id: c.id, problem });
+                        setReadiness({
+                          id: c.id,
+                          report,
+                          trigger: currentTarget,
+                        });
                       })
                     }
                   >
@@ -482,16 +505,6 @@ export default function Workshop({
                     <span role="status">Archiving…</span>
                   )}
                 </div>
-                {readiness?.id === c.id && (
-                  <p
-                    className="readiness"
-                    role={readiness.problem ? "alert" : "status"}
-                  >
-                    {readiness.problem
-                      ? "Not ready · " + readiness.problem
-                      : "✓ Ready to host"}
-                  </p>
-                )}
               </article>
             ))}
             {agents && <Connections auth={auth} />}

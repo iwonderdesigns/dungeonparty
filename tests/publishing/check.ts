@@ -367,7 +367,16 @@ try {
       subject(2),
     );
     assert.equal(blocked.status, 422);
-    assert.match((await blocked.json()).message, /fog region/);
+    const rejection = await blocked.json();
+    assert.match(rejection.message, /fog region/);
+    if (op === "check") {
+      assert.deepEqual(
+        rejection.issues.map(
+          (issue: { target: { kind: string } }) => issue.target.kind,
+        ),
+        ["map", "scene", "route", "route"],
+      );
+    }
   }
   assert.equal(
     (await workshop(subject(1), { op: "preview", ...pendingDraft })).status,

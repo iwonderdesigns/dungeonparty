@@ -2,6 +2,7 @@
 /* Each render edits its own clone of the draft, then commit() stores it. The
    React Compiler rules reject that pattern. The compiler is not enabled. */
 /* eslint-disable react-hooks/immutability, react-hooks/refs */
+import { checkProblem, Readiness, type Report } from "./readiness";
 import { ConfirmDialog, escapeDialog, showDialog, useConfirm } from "../dialog";
 import { EntryActions, EntryCard, EntryDialog } from "./entry";
 import { HistoryButtons, type EditHistory } from "./history-buttons";
@@ -202,6 +203,11 @@ export default function Editor({
   const [exit, setExit] = useState<{ action: () => void }>();
   const copying = usePendingAction();
   const checking = usePendingAction();
+  const [result, setResult] = useState<{
+    draft: Draft;
+    report: Report;
+    trigger: HTMLButtonElement;
+  }>();
   useImperativeHandle(
     ref,
     () => ({
@@ -663,7 +669,8 @@ export default function Editor({
     select(next.id);
     closeScene();
   }
-  async function check(to?: string) {
+  async function check(trigger: HTMLButtonElement, to?: "preview" | "host") {
+    setResult(undefined);
     try {
       await api({
         op: to === "preview" ? "preview" : "check",
@@ -672,27 +679,13 @@ export default function Editor({
       });
       if (to)
         setExit({ action: () => router.push("/adventures/" + id + "/" + to) });
-      else M("Ready to rehearse. Test each route before hosting.");
+      else setResult({ draft: doc, trigger, report: {} });
     } catch (e) {
-      const m = (e as Error).message;
-      if (outdated(e)) {
-        setConflict(true);
-        E(m);
-        return;
-      }
-      const target =
-        d.scenes.find((x) => m.includes(x.id)) ??
-        d.scenes[Number(m.match(/scenes\.(\d+)/)?.[1])];
-      if (target) openScene(target.id);
-      else
-        chooseTab(
-          m.includes("fog region")
-            ? "Story Map"
-            : m.includes("fact")
-              ? "Items & Facts"
-              : "Overview",
-        );
-      M(target ? m.replace(target.id, target.name) : m);
+      setResult({
+        draft: doc,
+        trigger,
+        report: checkProblem(e, to === "preview"),
+      });
     }
   }
   const reached = new Set([d.entry]);
@@ -935,22 +928,41 @@ export default function Editor({
             dirty || busy || !!error || !!photos.pending || checking.busy
           }
         >
-          <button onClick={() => checking.run("check", () => check(), E)}>
-            <SealCheckIcon aria-hidden="true" /> Check
+          <button
+            onClick={({ currentTarget }) =>
+              checking.run("check", () => check(currentTarget), E)
+            }
+          >
+            <SealCheckIcon aria-hidden="true" /> Check readiness
           </button>
           <button
-            onClick={() => checking.run("preview", () => check("preview"), E)}
+            onClick={({ currentTarget }) =>
+              checking.run("preview", () => check(currentTarget, "preview"), E)
+            }
           >
             <PlayIcon aria-hidden="true" /> Rehearse
           </button>
           <button
             className="primary"
-            onClick={() => checking.run("host", () => check("host"), E)}
+            onClick={({ currentTarget }) =>
+              checking.run("host", () => check(currentTarget, "host"), E)
+            }
           >
             <UsersThreeIcon aria-hidden="true" /> Host privately
           </button>
         </fieldset>
       </div>
+      {result?.draft === doc && !checking.busy && (
+        <Readiness
+          report={result.report}
+          trigger={result.trigger}
+          close={() => setResult(undefined)}
+          open={(view) => {
+            if (view.scene) select(view.scene.id);
+            navigate(view);
+          }}
+        />
+      )}
       {!s && feedback}
       <TabControl
         group={adventureGroup}

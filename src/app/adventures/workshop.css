@@ -4,6 +4,7 @@
   align-items: center;
   gap: 10px;
 }
+.work .adventure-actions { flex-wrap: wrap; }
 .work .tools .save-status {
   margin-right: auto;
 }
@@ -675,8 +676,13 @@
 .more-menu { position: fixed; inset: auto; margin: 0; min-width: 160px; padding: 6px; border: 1px solid var(--field-border); border-radius: var(--radius-panel); background: var(--raised); box-shadow: 0 8px 24px #09091799; }
 .work .more-menu button { display: block; width: 100%; min-height: var(--control); margin: 0; border-color: transparent; background: none; text-align: left; }
 .work .more-menu button:is(:hover, :focus-visible) { background: var(--panel); color: var(--ink); }
-.readiness { margin: 10px 0 0; color: var(--mint); font-size: var(--text-md); }
-.readiness[role=alert] { color: var(--error); }
+.readiness { width: min(620px, 94vw); font: var(--text-body)/1.5 system-ui; }
+.readiness .modal-heading { padding-block: 8px; }
+.readiness p { color: var(--muted); margin: 0; }
+.readiness ol { margin: 12px 0 0; padding: 0; list-style: none; }
+.readiness li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 14px 0; border-top: 1px solid var(--card-edge); }
+.readiness li > div { flex: 1 1 300px; min-width: 0; }
+.readiness li button { margin: 0; }
 
 .work .scene-art { max-height: 34dvh; object-fit: contain; }
 

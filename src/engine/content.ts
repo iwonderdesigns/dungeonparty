@@ -175,7 +175,6 @@ function validateCampaign(
       throw Error(path + ": reference a declared fact or item");
   }
   if (!scenes.has(pkg.entry)) throw Error("entry: select an existing scene");
-  const finish = new Set<string>();
   for (const s of pkg.scenes) {
     const path = "scenes." + s.id;
     if (s.sceneMap?.pieces.some((p) => !p.name.trim()))
@@ -219,7 +218,6 @@ function validateCampaign(
     if (s.terminal) {
       if (s.actions.length || s.exits.length)
         throw Error(path + ": clear terminal actions and exits");
-      finish.add(s.id);
     }
     for (const [index, point] of (s.dm.discoveries ?? []).entries()) {
       const key = path + ".dm.discoveries." + index;
@@ -317,18 +315,28 @@ function validateCampaign(
   }
   // An in-progress rehearsal may have dead ends. Still validate every reference above.
   if (!requireCompleteRoutes) return pkg;
-  const reached = new Set([pkg.entry]);
-  for (const key of reached)
-    for (const e of scenes.get(key)!.exits) reached.add(e.to);
-  for (const key of finish)
-    for (const s of pkg.scenes)
-      if (s.exits.some((e) => e.to === key)) finish.add(s.id);
+  const { reached, finish } = routeCoverage(pkg.entry, pkg.scenes);
   for (const s of pkg.scenes)
     if (!reached.has(s.id) || !finish.has(s.id))
       throw Error(
         "scenes." + s.id + ": connect entry through this scene to a terminal",
       );
   return pkg;
+}
+
+export function routeCoverage(
+  entry: string,
+  list: { id: string; terminal?: boolean; exits: { to: string }[] }[],
+) {
+  const scenes = new Map(list.map((s) => [s.id, s]));
+  const finish = new Set(list.filter((s) => s.terminal).map((s) => s.id));
+  const reached = new Set([entry]);
+  for (const key of reached)
+    for (const e of scenes.get(key)?.exits ?? []) reached.add(e.to);
+  for (const key of finish)
+    for (const s of list)
+      if (s.exits.some((e) => e.to === key)) finish.add(s.id);
+  return { reached, finish };
 }
 
 export function allowed(
