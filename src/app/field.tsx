@@ -38,7 +38,7 @@ export function Field({
     <Labeled id={id} label={label} help={help} error={error}>
       <input
         {...props}
-        aria-invalid={error ? true : undefined}
+        aria-invalid={error ? true : props["aria-invalid"]}
         aria-describedby={error || help ? id : props["aria-describedby"]}
       />
     </Labeled>

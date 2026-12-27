@@ -9,7 +9,13 @@ import { practiceRules } from "./publishing/practice";
 import { createHmac } from "node:crypto";
 import { drizzle } from "drizzle-orm/postgres-js";
 import { z } from "zod";
-import { id, type Role } from "../contracts/game";
+import {
+  id,
+  inspectionResult,
+  rollEvent,
+  rollRequest,
+  type Role,
+} from "../contracts/game";
 import { sql } from "drizzle-orm";
 import postgres from "postgres";
 import type { Admission, Move, RoomView, RoomVersion } from "../contracts/room";
@@ -218,6 +224,8 @@ const snapshotV1 = z.strictObject({
   history: z
     .array(
       z.strictObject({
+        rolls: z.array(rollEvent).optional(),
+        inspection: inspectionResult.optional(),
         place: z.string(),
         actor: z.string(),
         action: z.string(),
@@ -235,6 +243,7 @@ const snapshotV1 = z.strictObject({
   pack: z.array(id),
   facts: z.record(id, z.boolean()),
   pending: z.strictObject({ action: id, proposalId: z.uuid() }).nullable(),
+  rollRequest: rollRequest.nullable().default(null),
 });
 
 async function member(tx: Tx, roomId: string, subject: string, write: boolean) {
@@ -414,7 +423,16 @@ export async function play(subject: string, roomId: string, c: Move) {
     }
     const expired = await expire(tx, roomId);
     if (expired && (role !== "dm" || c.type !== "resume")) return null;
-    if (seq !== c.observedSeq) {
+    if (seq !== c.observedSeq && c.type === "propose") {
+      // Others can offer help or walk while the lead decides. The engine checks
+      // the move again below. Any other change needs a fresh look.
+      const missed = BigInt(seq) - BigInt(c.observedSeq);
+      const [harmless] = await tx.execute(
+        sql`select count(*)::text as n from dungeon.actions where room_id=${roomId} and seq>${c.observedSeq}
+          and seat_id<>${seat} and kind in ('help','moveMapPiece')`,
+      );
+      if (missed < 0n || BigInt(harmless.n as string) !== missed) return null;
+    } else if (seq !== c.observedSeq) {
       // Other seats can finish concurrently. Never replay a stale draft after this seat changed.
       if (
         phase !== "lobby" ||
@@ -510,11 +528,18 @@ export async function play(subject: string, roomId: string, c: Move) {
         throw new Denied(409);
     } else {
       if (phase !== "active" || !("sceneVisit" in c)) throw new Denied(409);
-      const result = resolve(pkg, state, role, c, {
-        seat: slot,
-        size: guests,
-        roll: (sides) => randomInt(1, sides + 1),
-      });
+      // Journal entries and dice belong to the turn that ran.
+      const result = resolve(
+        pkg,
+        state,
+        role,
+        { ...c, observedSeq: seq },
+        {
+          seat: slot,
+          size: guests,
+          roll: (sides) => randomInt(1, sides + 1),
+        },
+      );
       if (!result) throw new Denied(409);
       next = result;
     }

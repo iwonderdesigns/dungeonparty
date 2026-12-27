@@ -63,11 +63,12 @@ Name buttons with a verb and its object: **Create room**, **Join room**, **Add i
 | Screen | Structure to keep |
 | --- | --- |
 | Start page | Tabs in the order Join, Host, Resume, opening on Join. Hosting picks an adventure, then **Create room**. Solo rehearsal replaces the chooser |
+| GM and player views | The GM has **Player view** and **GM view** tabs, in rehearsals and rooms. GM view holds only private notes, proposals, roll requests, exits, enemy turns and the progress needed to run them. Discoveries and possible player responses are expandable rows with the name and check in view. Responses start collapsed unless there is only one. Player view has the story, artwork and last result. A rehearsal tab changes role, so clicking it moves focus to the next decision, while arrow keys keep focus on the tabs. A gold dot marks the GM view tab while a proposal waits and Player view is open. In a room, the GM starts on GM view and Player view is read-only. A **Current Goal** link reopens the tab that holds its target |
 | Lobby | Invitation and return code first, then progress and Start |
-| Play | Scene location as the page heading with the adventure title as an eyebrow. Turn guide, story, **Players** and choices come before reference panels. Players has its own panel, separate from the narration. Panels move to the right rail at 960px |
+| Play | Scene location as the page heading with the adventure title as an eyebrow. For players, the story comes first, then the turn panel, **Explore the scene**, **Players** and the reference panels. The turn panel holds the goal, one next step and its controls. On narrow screens a **Next step** link above the story jumps to it. Players has its own panel, separate from the narration. Panels move to the right rail at 960px |
 | Paused | The GM gets **Resume game**. Players read that they are waiting |
 | My adventures | One card per adventure with **Edit**, **Check readiness** and a menu. Results appear on the card they belong to |
-| Editor | Adventure title and save status beside Check, Rehearse and Host privately. Undo is always reachable |
+| Editor | Adventure title and save status beside Check, Rehearse and Host privately. Undo is always reachable. The scene dialog starts its top bar with the **Scene details** and **Scene map** tabs. Its title overlays the lower left of the scene image, and moves to the bar on **Scene map** |
 | Staff tools | Tabs for Adventures, Rooms and Publishing |
 
 Give each page one `h1`. The editor’s Story Map tab is the one exception and relies on the adventure title above the tabs. Below 960px the GM’s **Pause game** sits above the scene. Inside a room the banner is 64px, and it disappears when the scene has artwork.
@@ -109,6 +110,26 @@ Use [IconButton](src/app/icon-button.tsx) for compact map tools with accessible 
 
 Show pending work near its trigger and prevent duplicate submissions. In a room, name the request on its own button and rely on the delayed “Working…” note for the rest. Explain unavailable actions. Fit an error to what the person just tried and give the next step. Room and return code refusals list likely causes without confirming whether a room exists. Announce confirmed outcomes without stealing focus on live updates. Keep private information explicitly labeled and limited to its authorized audience. Respect reduced motion.
 
+### Fog of War editing
+
+Keep the Shift shortcut visible alongside the corner editing instructions. Shift constrains the edge from the preceding corner to horizontal, vertical or diagonal while placing or dragging. Preview modifier changes immediately and commit the drag as one undoable edit.
+
+### Exploring a scene
+
+Show the playable [scene map](src/app/scene-map.tsx) below the story when a player can explore. Put movement instructions above the board. Animate heroes and their numbered markers together along open grid squares. Skip the animation for reduced motion. Show unreachable destinations as invalid while dragging and explain why the move failed on release. Players explore via **Nearby**. Show details and actions within one square, including diagonals. For distant objects, show a prompt to move closer. Keep the object picker in GM and editor views only. Keep the inspector beside the map when space allows and below it on narrow screens. Keep pan, zoom and expand controls clear of playable squares. Reserve dimensions, shortcut hints, tool visibility, grid and coordinate settings for the GM and editor. When the map is inline, **My Location** offers **Expand scene map** in place of a duplicate thumbnail.
+
+### Inspection notifications
+
+Use [DiscoveryNotice](src/app/discovery-notice.tsx) for confirmed map inspections. Announce **New discovery** or **Inspection failed** with the public object name. Keep the notice nonmodal and leave focus in place. Allow eight seconds of visible time, pausing for hover, keyboard focus, other dialogs and background tabs. A notice can appear inside the open map. If several results arrive together, show the latest and count all unread inspections.
+
+**View discoveries** opens the newest-first **Discoveries** tab in **Action trail**. Also keep a **Discoveries** shortcut beside **Action trail** after the first inspection. Use text and color to distinguish outcomes. Preserve partial clues from failures, reveal only earned artwork and label newly available scene actions **Unlocked**. Give each confirmed follow-up its own entry headed by the action, with **Follow-up** or **Follow-up failed** and the original object beneath it.
+
+### Dice rolls
+
+[RollDialogs](src/app/roll-dialog.tsx) shows a new public roll once per connected screen. This gameplay dialog uses a centered **Close** button in the fixed footer so players can dismiss it independently with a tap or Escape. Keep the roller and action above the pixel-art dice. Reveal the outcome, numbers and public narration below them. Render the dice from the recorded faces using the shared palette. Set the outcome in Georgia and the numbers in system UI. Use `--mint` for a success or hit and `--error` for a setback or miss, always with the word. Blur the page only while the dice are moving, so the result behind the dialog stays hidden. Hide the decorative canvas from assistive technology and announce the text result. Reduced motion shows the final faces immediately. Closing returns focus to the next control, the last result or the next exits.
+
+The GM’s **Ask for a roll** opens a form for the hero, stat, DC, dice and reason. Requested dice add up, unlike a check with advantage. Everyone sees the request in a `.roll-request` callout. Only the chosen player gets the gold **Roll** button, and only the GM can cancel. Keep the draft when the form closes or the request is refused.
+
 ## Dialogs with fixed actions
 
 Use a named native `<dialog>` opened with `showModal()`. Put [ModalLayout](src/app/modal-layout.tsx) directly inside the dialog or its form. The shared CSS relies on that structure for the background, border, corners, padding and backdrop, so a new dialog sets only its width. See the [hero wizard](src/app/hero-wizard.tsx) for a form and [DetailDialog](src/app/detail-dialog.tsx) for a read-only view.
@@ -121,11 +142,12 @@ Use a named native `<dialog>` opened with `showModal()`. Put [ModalLayout](src/a
 
 Pass footer controls through `actions`. Use the shared flex layout with `min-height: 0` and body overflow. Bound the dialog to the available viewport, following the entry editor’s 94vw and 90dvh limits. Avoid viewport-fixed buttons or overlays that cover the last field.
 
-A read-only detail uses [CloseButton](src/app/dialog.tsx), an × in the heading, and omits the footer. An autosaving editor should communicate save status and offer **Done**. Reserve **Save** and **Cancel** for changes that can actually be committed or discarded.
+A read-only detail uses [CloseButton](src/app/dialog.tsx), an × in the heading, and omits the footer. The [dice roll](#dice-rolls) is the one exception. An autosaving editor should communicate save status and offer **Done**. Reserve **Save** and **Cancel** for changes that can actually be committed or discarded.
 
 | Dialog | How it closes | Escape |
 | --- | --- | --- |
 | Read-only | × in the heading | Closes |
+| Dice roll | **Close** in the footer | Closes on that screen only |
 | Autosaving editor | **Done** | Closes. An untouched new entry is dropped |
 | Form | **Cancel** or a named save button | Closes, or asks first when there are changes |
 | Confirmation | Safe choice first, then the named action | Takes the safe choice |
@@ -147,7 +169,10 @@ Render a new dialog only while it is open, with the `showDialog` ref and `escape
 - Give each page a `title` in its metadata. Use [usePageTitle](src/app/page-title.ts) when the tab should name an open adventure or room.
 - Use [PlayersPanel](src/app/players-panel.tsx) to add heroes and choose who leads or helps. Heroes in the party are `.hero-card` list items. Heroes to add are dashed `.hero-card` buttons named **Add Fighter** and so on. Lead, Help and Remove are icon buttons with tooltips. The line above the cards shows the Lead and Help icons with their meaning, so touch users need no hover. In a rehearsal, **Remove** needs no confirmation because the same hero can be added again. Players in a room change their hero in the lobby.
 - Show a hero’s `name`, with `detail` on a smaller `.hero-detail` line.
-- Use [TabControl and TabPanel](src/app/tab-control.tsx) for separate panels, with a shared, unique group ID per tab set. Use [Segmented](src/app/segmented.tsx) to switch views of the same content.
+- Use [TabControl and TabPanel](src/app/tab-control.tsx) for separate panels, with a shared, unique group ID per tab set. Pass `marker` to flag a tab that needs attention, with a reason for screen readers. Use [Segmented](src/app/segmented.tsx) to switch views of the same content.
+- Use [RollDialogs](src/app/roll-dialog.tsx) wherever a view can receive public rolls. Pass its history and sequence number.
+- Use [TurnPanel](src/app/turn-panel.tsx) for a player’s next step: a roll, battle choice, proposal, move, exploring or waiting. Show one step at a time. A gold edge and a title starting **Your turn** or **Next** mean the person must act. Mint means they are waiting. Moves are expandable rows with **Propose this move** inside, and one row opens at a time. In a room it also holds **Help** and **Take the lead**. The GM’s next step is [TurnGuide](src/app/turn-guide.tsx) in the rail.
+- Use [RollRequest](src/app/roll-request.tsx) for the GM’s roll form and the player’s prompt.
 - Use [ZoomControl](src/app/zoom-control.tsx) on every map. Set limits that suit the map's size.
 - Use [AdventureImage and ArtworkSlot](src/app/adventure-image.tsx) for authorized artwork and placeholders. Give [MoveSummary](src/app/move-summary.tsx) only the visible fields needed by that audience.
 

@@ -1,5 +1,6 @@
 import {
   overlapsHero,
+  heroPath,
   fits,
   oriented,
   turnPiece,
@@ -9,7 +10,16 @@ import {
   type MapView,
 } from "../contracts/maps";
 import { allowed, type Campaign } from "./content";
-import type { Command, Role, View, JournalEntry } from "../contracts/game";
+import {
+  abilityNames,
+  diceNotation,
+  type Command,
+  type Role,
+  type View,
+  type RollEvent,
+  type JournalEntry,
+  type rollRequest,
+} from "../contracts/game";
 import {
   rollCheck,
   options,
@@ -50,6 +60,7 @@ export function initial(pkg: Campaign, visit = 1) {
       : undefined,
     facts: { ...pkg.facts },
     pending: null as null | { action: string; proposalId: string },
+    rollRequest: null as null | typeof rollRequest._output,
   };
 }
 type State = ReturnType<typeof initial>;
@@ -61,6 +72,18 @@ function place(pkg: Campaign, id: string) {
   const scene = pkg.scenes.find((s) => s.id === id)!;
   return scene.location?.name ?? id.replace(/[-_]/g, " ");
 }
+// Match only choices already revealed to the party in this location.
+function sourceObject(
+  history: JournalEntry[],
+  location: string,
+  label: string,
+) {
+  return history.findLast(
+    (entry) =>
+      entry.place === location && entry.inspection?.unlocked.includes(label),
+  )?.inspection?.object;
+}
+
 function actorName(pkg: Campaign, state: State, index: number) {
   const hero = state.party?.heroes[index];
   return hero && pkg.heroes
@@ -68,6 +91,17 @@ function actorName(pkg: Campaign, state: State, index: number) {
         " · " +
         pkg.heroes[hero.kind].name
     : "Guest";
+}
+
+function modifier(
+  pkg: Campaign,
+  state: State,
+  { hero, ability }: NonNullable<State["rollRequest"]>,
+) {
+  const h = state.party?.heroes[hero];
+  return h && pkg.heroes && ability
+    ? (h.stats ?? pkg.heroes[h.kind].stats)[ability]
+    : 0;
 }
 
 type Scene = Campaign["scenes"][number];
@@ -142,7 +176,8 @@ export function resolve(
       return null;
     if (!m || scene.terminal || c.sceneVisit !== state.visit) return null;
     const changes = { ...state.maps[state.scene] };
-    const visible = mapView(pkg, state, m, "dm", context).pieces;
+    const board = mapView(pkg, state, m, "dm", context);
+    const visible = board.pieces;
     // Keep displaced heroes in place when the obstacle moves away.
     for (const p of visible) {
       if (!p.id.startsWith("hero")) continue;
@@ -201,6 +236,12 @@ export function resolve(
     }
     if (c.type === "moveMapPiece" || c.type === "rotateMapPiece") {
       const current = visible.find((p) => p.id === c.piece)!;
+      if (
+        c.type === "moveMapPiece" &&
+        current.id.startsWith("hero") &&
+        !heroPath(board, current, c)
+      )
+        return null;
       const change = changes[c.piece];
       if (
         overlapsHero(visible, {
@@ -213,12 +254,20 @@ export function resolve(
     }
     return { ...state, maps: { ...state.maps, [state.scene]: changes } };
   }
-  const outcome = apply(pkg, state, role, c, context);
+  const rolls: RollEvent[] = [];
+  const outcome = apply(pkg, state, role, c, context, rolls);
   if (!outcome) return null;
   const { next, successImage } = outcome;
-  if (c.type === "reset" || c.type === "propose") return next;
+  if (
+    c.type === "reset" ||
+    c.type === "propose" ||
+    c.type === "requestRoll" ||
+    c.type === "cancelRoll"
+  )
+    return next;
   const scene = current(pkg, state);
   const p = next.party;
+  let inspection: JournalEntry["inspection"];
   let actor = role === "dm" ? "GM" : "Player",
     action = "",
     result = "";
@@ -249,6 +298,17 @@ export function resolve(
           ? "Ready to propose the next move."
           : "Advantage on the next check.";
       break;
+    case "roll": {
+      const request = state.rollRequest!;
+      actor = actorName(pkg, state, request.hero);
+      action =
+        request.reason ??
+        (request.ability
+          ? abilityNames[request.ability] + " check"
+          : "Roll for the GM");
+      result = p!.log;
+      break;
+    }
     case "advance":
       action = scene.exits[c.exit].label;
       result =
@@ -266,6 +326,39 @@ export function resolve(
       const chosen = scene.actions.find((a) => a.id === state.pending!.action)!;
       actor = actorName(pkg, state, state.party?.lead ?? 0);
       action = chosen.label;
+      const binding = chosen.binding;
+      const piece =
+        binding?.kind === "inspect"
+          ? scene.sceneMap!.pieces.find((p) => p.id === binding.piece)
+          : undefined;
+      // A collectible can still conceal its reward after inspection.
+      const object = piece
+        ? piece.link?.mode === "inspect"
+          ? piece.link.item.replaceAll("_", " ")
+          : piece.name || chosen.label
+        : !binding &&
+          sourceObject(state.history, place(pkg, state.scene), action);
+      if (object) {
+        const passed = rolls.find((r) => r.kind === "check")?.passed ?? true;
+        inspection = {
+          ...(piece ? {} : { followUp: true }),
+          ...(context.mapPreview &&
+            piece && {
+              narration: passed ? chosen.successText : chosen.failureText,
+            }),
+          seq: c.observedSeq,
+          object,
+          passed,
+          unlocked: scene.actions
+            .filter(
+              (a) =>
+                !a.binding &&
+                !eligible(scene, state, a) &&
+                eligible(scene, next, a),
+            )
+            .map((a) => a.label),
+        };
+      }
       const log = p?.log ?? chosen.successText ?? "";
       const parts = [
         log === action
@@ -321,6 +414,8 @@ export function resolve(
     action,
     result,
   };
+  if (inspection) event.inspection = inspection;
+  if (rolls.length) event.rolls = rolls;
   if (successImage) event.successImage = successImage;
   if (outcome.failureImage) event.failureImage = outcome.failureImage;
   next.history = [...state.history.slice(-255), event];
@@ -332,7 +427,8 @@ function apply(
   state: State,
   role: Role,
   c: Command,
-  context: Context = {},
+  context: Context,
+  rolls: RollEvent[],
 ): { next: State; successImage?: string; failureImage?: string } | null {
   if (
     state.visit !== c.sceneVisit ||
@@ -347,6 +443,30 @@ function apply(
     return { next: initial(pkg, state.visit + 1) };
   const party = state.party ? structuredClone(state.party) : undefined;
   const { seat, size, roll } = context;
+  // Observe the injected die once per draw. Presentation never supplies entropy.
+  function record(event: RollEvent): Die {
+    return (sides) => {
+      const value = roll!(sides);
+      if (!event.dice.length) rolls.push(event);
+      event.dice.push({ sides, value });
+      return value;
+    };
+  }
+  function initiative(p: Party, battle: NonNullable<Scene["encounter"]>) {
+    const event: RollEvent = {
+      seq: c.observedSeq,
+      kind: "initiative",
+      dice: [],
+      text: battle.objective,
+    };
+    startBattle(p, battle, pkg.heroes!, record(event));
+    event.dice.forEach((die, i) => {
+      die.label =
+        i < p.heroes.length
+          ? actorName(pkg, state, i)
+          : battle.enemies[i - p.heroes.length].name;
+    });
+  }
   if (c.type === "recruit") {
     if (
       !party ||
@@ -390,6 +510,8 @@ function apply(
       next: {
         ...state,
         party,
+        // Heroes move up a number, so an open request could reach the wrong one.
+        rollRequest: null,
         maps: changes
           ? { ...state.maps, [state.scene]: withoutHero(changes, c.index) }
           : state.maps,
@@ -398,6 +520,60 @@ function apply(
   }
   if (scene.terminal) return null;
   if (party && !ready(party, size)) return null;
+  if (c.type === "requestRoll") {
+    if (role !== "dm" || state.rollRequest || !party?.heroes[c.hero])
+      return null;
+    const { hero, ability, dc, dice, reason } = c;
+    return {
+      next: {
+        ...state,
+        rollRequest: {
+          hero,
+          ability,
+          dc,
+          dice,
+          reason,
+          requestId: c.commandId,
+        },
+      },
+    };
+  }
+  if (c.type === "roll" || c.type === "cancelRoll") {
+    const request = state.rollRequest;
+    if (!party || request?.requestId !== c.requestId) return null;
+    if (c.type === "cancelRoll")
+      return role === "dm" ? { next: { ...state, rollRequest: null } } : null;
+    if (
+      role !== "guest" ||
+      !roll ||
+      (seat !== undefined && seat !== request.hero)
+    )
+      return null;
+    const { ability, dc } = request;
+    const event: RollEvent = {
+      seq: c.observedSeq,
+      kind: "request",
+      dice: [],
+      dc,
+      skill: ability && abilityNames[ability],
+      roller: actorName(pkg, state, request.hero),
+    };
+    const values = request.dice.map(record(event));
+    const bonus = modifier(pkg, state, request);
+    const total = values.reduce((sum, value) => sum + value, bonus);
+    event.total = total;
+    if (dc !== undefined) event.passed = total >= dc;
+    party.log = [
+      ability && abilityNames[ability],
+      diceNotation(request.dice) + " (" + values.join(", ") + ")",
+      ability && (bonus < 0 ? "−" : "+") + Math.abs(bonus),
+      dc === undefined ? "Total " + total : total + " vs DC " + dc,
+      dc !== undefined && (event.passed ? "Success" : "Setback"),
+    ]
+      .filter(Boolean)
+      .join(" · ");
+    return { next: { ...state, party, rollRequest: null } };
+  }
   if (c.type === "battle") {
     if (!party?.combat || !scene.encounter || !pkg.heroes || !roll) return null;
     if (
@@ -412,7 +588,32 @@ function apply(
     )
       return null;
     const facts = { ...state.facts };
-    battleTurn(party, scene.encounter, pkg.heroes, c.choice, roll, facts);
+    const index = party.combat.order[party.combat.turn];
+    const event: RollEvent = {
+      seq: c.observedSeq,
+      kind: "attack",
+      dice: [],
+      roller:
+        index < party.heroes.length
+          ? actorName(pkg, state, index)
+          : scene.encounter.enemies[index - party.heroes.length].name,
+    };
+    const strike = battleTurn(
+      party,
+      scene.encounter,
+      pkg.heroes,
+      c.choice,
+      record(event),
+      facts,
+    );
+    if (strike) event.passed = strike.passed;
+    if (strike?.save) {
+      event.kind = "save";
+      event.roller = strike.save.roller;
+      event.total = strike.save.total;
+      event.dc = strike.save.dc;
+      if (event.dice[1]) event.dice[1].label = "Damage";
+    }
     return { next: { ...state, party, facts } };
   }
   if (party?.combat) return null;
@@ -501,6 +702,7 @@ function apply(
         scene: exit.to,
         visit: state.visit + 1,
         pending: null,
+        rollRequest: null,
       },
     };
   }
@@ -521,14 +723,24 @@ function apply(
       const leader = party.heroes[party.lead]!;
       const card = pkg.heroes[leader.kind];
       const bonus = action.check.advantage;
+      const event: RollEvent = {
+        seq: c.observedSeq,
+        kind: "check",
+        dice: [],
+        skill: action.check.skill,
+        dc: action.check.dc,
+      };
       const outcome = rollCheck(
         action.check,
         leader.stats ? { ...card, stats: leader.stats } : card,
         party.helper !== null ||
           inspectedBonus(state, action) ||
           !!(bonus && state.facts[bonus]),
-        roll,
+        record(event),
       );
+      event.total = outcome.total;
+      event.passed = outcome.passed;
+      event.text = outcome.passed ? action.successText : action.failureText;
       if (bonus && (party.helper === null || action.check.consumeWithHelp))
         next.facts[bonus] = false;
       party.helper = null;
@@ -548,7 +760,7 @@ function apply(
     if (text && !shownOnPiece) party.log += " · " + text;
     if (action.fight) {
       if (!scene.encounter || !roll) return null;
-      startBattle(party, scene.encounter, pkg.heroes, roll);
+      initiative(party, scene.encounter);
     }
     if (scene.challenge && (action.progress || action.check?.job)) {
       const { target, limit, won, lost } = scene.challenge;
@@ -593,7 +805,7 @@ function apply(
       case "encounter": {
         if (!party || !scene.encounter || !pkg.heroes || !roll) return null;
         const result = party.log;
-        startBattle(party, scene.encounter, pkg.heroes, roll);
+        initiative(party, scene.encounter);
         party.log = result + " · " + party.log;
         break;
       }
@@ -810,6 +1022,35 @@ function visibleInventory(
   return { image, itemImages, itemDescriptions };
 }
 
+// Older snapshots kept the check and its public text but no follow-up marker.
+// Recover those results without consulting unpublished action outcomes.
+function journal(history: JournalEntry[]) {
+  return history.map((entry, index) => {
+    if (!entry.inspection) {
+      const check = entry.rolls?.find((r) => r.kind === "check");
+      if (check && check.passed !== undefined) {
+        const object = sourceObject(
+          history.slice(0, index),
+          entry.place,
+          entry.action,
+        );
+        if (object)
+          return {
+            ...entry,
+            inspection: {
+              object,
+              seq: check.seq,
+              passed: check.passed,
+              followUp: true,
+              unlocked: [],
+            },
+          };
+      }
+    }
+    return { ...entry };
+  });
+}
+
 export function project(
   pkg: Campaign,
   state: State,
@@ -850,7 +1091,7 @@ export function project(
     ...visibleInventory(pkg, state, role),
     location: place(pkg, state.scene),
     goal: scene.goal,
-    history: state.history.map((entry) => ({ ...entry })),
+    history: journal(state.history),
     earlierOmitted: state.earlierOmitted,
     route: state.route.map((id, i) => {
       const spot = pkg.scenes.find((s) => s.id === id)!.location;
@@ -957,6 +1198,15 @@ export function project(
     view.pending = {
       proposalId: state.pending.proposalId,
       ...available.find((a) => a.id === state.pending?.action)!,
+    };
+  if (state.rollRequest)
+    view.rollRequest = {
+      ...state.rollRequest,
+      name: actorName(pkg, state, state.rollRequest.hero),
+      modifier: modifier(pkg, state, state.rollRequest),
+      mine:
+        role === "guest" &&
+        (context.seat === undefined || context.seat === state.rollRequest.hero),
     };
   if (role === "dm") {
     view.note = scene.dm.secret;

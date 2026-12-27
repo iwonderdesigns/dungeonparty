@@ -24,12 +24,16 @@ export function TabControl<T extends string>({
   tabs,
   tab,
   onSelect,
+  marker,
 }: {
   group: string;
   label: string;
   tabs: readonly T[];
   tab: T;
-  onSelect: (name: T) => void;
+  // byPointer is false for arrow keys, where focus should stay on the tabs.
+  onSelect: (name: T, byPointer: boolean) => void;
+  // A dot on a tab that needs attention, with the reason for screen readers.
+  marker?: { tab: T; reason: string };
 }) {
   return (
     <div role="tablist" aria-label={label} className="room-tabs">
@@ -42,8 +46,8 @@ export function TabControl<T extends string>({
           aria-controls={"panel-" + keyFor(group, name)}
           aria-selected={tab === name}
           tabIndex={tab === name ? 0 : -1}
-          onClick={() => {
-            onSelect(name);
+          onClick={(event) => {
+            onSelect(name, event.detail > 0);
           }}
           onKeyDown={(event) => {
             const targets: Partial<Record<string, number>> = {
@@ -64,6 +68,12 @@ export function TabControl<T extends string>({
           }}
         >
           {name}
+          {marker?.tab === name && (
+            <>
+              <span className="tab-marker" aria-hidden="true" />
+              <span className="sr-only"> · {marker.reason}</span>
+            </>
+          )}
         </button>
       ))}
     </div>

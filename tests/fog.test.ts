@@ -1,4 +1,5 @@
 import { expect, it } from "vitest";
+import { regionCorner } from "../src/app/adventures/vertex-handles";
 import { createDraft, draft } from "../src/contracts/adventure";
 import { arrive, atlasView, layoutFor } from "../src/engine/fog";
 import { compile } from "../src/server/compile";
@@ -71,4 +72,24 @@ it("rejects malformed regions and unresolved triggers before hosting", () => {
   expect(draft.safeParse(d).success).toBe(false);
   d.regions[0].polygon = [...polygon, { x: -1, y: 1 }];
   expect(draft.safeParse(d).success).toBe(false);
+});
+
+it("snaps fog edges to all eight directions and keeps diagonals inside the map", () => {
+  const anchor = { x: 50, y: 50 };
+  for (const sx of [-1, 1])
+    for (const sy of [-1, 1]) {
+      const snap = (dx: number, dy: number) =>
+        regionCorner({ x: 50 + sx * dx, y: 50 + sy * dy }, 100, 100, anchor);
+      expect(snap(30, 12)).toEqual({ x: 50 + sx * 30, y: 50 });
+      expect(snap(12, 30)).toEqual({ x: 50, y: 50 + sy * 30 });
+      expect(snap(30, 14)).toEqual({ x: 50 + sx * 22, y: 50 + sy * 22 });
+    }
+  expect(regionCorner({ x: 117, y: 78 }, 100, 100, { x: 90, y: 50 })).toEqual({
+    x: 100,
+    y: 60,
+  });
+  expect(regionCorner({ x: 34.8, y: 27.4 }, 100, 100)).toEqual({
+    x: 35,
+    y: 27,
+  });
 });

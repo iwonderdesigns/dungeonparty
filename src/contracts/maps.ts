@@ -438,6 +438,64 @@ export function turnPiece(
   };
 }
 
+type Square = { x: number; y: number };
+
+// A hero occupies one square. Breadth-first search gives every viewer the
+// same shortest walk, including the start and end. Never route using secrets.
+export function heroPath(
+  map: MapView,
+  hero: Square & { id: string },
+  destination: Square,
+): Square[] | null {
+  const { width, height, pieces, build } = map;
+  const inside = (x: number, y: number) =>
+    x >= 0 && y >= 0 && x < width && y < height;
+  if (!inside(hero.x, hero.y) || !inside(destination.x, destination.y))
+    return null;
+  const previous = new Int32Array(width * height).fill(-1);
+  for (const p of pieces) {
+    if (p.hidden || p.id === hero.id) continue;
+    for (let y = p.y; y < p.y + p.h; y++)
+      previous.fill(-2, y * width + p.x, y * width + p.x + p.w);
+  }
+  const start = hero.y * width + hero.x;
+  const end = destination.y * width + destination.x;
+  const queue = [start];
+  previous[start] = start;
+  const directions = [
+    [0, -1],
+    [1, 0],
+    [0, 1],
+    [-1, 0],
+  ];
+  for (let i = 0; i < queue.length; i++) {
+    const cell = queue[i];
+    if (cell === end) {
+      const path: Square[] = [];
+      for (let at = end; ; at = previous[at]) {
+        path.push({ x: at % width, y: Math.floor(at / width) });
+        if (at === start) return path.reverse();
+      }
+    }
+    for (const [dx, dy] of directions) {
+      const x = (cell % width) + dx,
+        y = Math.floor(cell / width) + dy;
+      const next = y * width + x;
+      if (!inside(x, y) || previous[next] !== -1) continue;
+      const structure = structures[Number(build[y][x])];
+      if (
+        structure === "Wall" ||
+        structure === "Window" ||
+        structure === "Fence"
+      )
+        continue;
+      previous[next] = cell;
+      queue.push(next);
+    }
+  }
+  return null;
+}
+
 // Hidden pieces must never affect a player's movement or reveal their location.
 export function overlapsHero(
   pieces: readonly VisiblePiece[],

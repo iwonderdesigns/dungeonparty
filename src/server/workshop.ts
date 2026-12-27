@@ -351,6 +351,8 @@ function previewMap(
     itemDescriptions,
     itemImages,
     combat: !!party?.combat,
+    discoveries: history.filter((entry) => entry.inspection),
+    rollEntry: showResult && history.at(-1)?.rolls ? history.at(-1) : undefined,
     result: showResult ? history.at(-1)?.result || undefined : undefined,
   });
 }

@@ -1,8 +1,15 @@
-import { useId, useState, type ReactNode } from "react";
+import {
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { useAdventureImage } from "./adventure-image";
 import {
   furnishings,
   footprint,
+  heroPath,
   itemSizing,
   mapDescription,
   type VisiblePiece,
@@ -587,10 +594,60 @@ export function Art({
   const imageSlots = new Set(
     map.pieces.filter((p) => p.sprite === "Custom" && p.image).map(customSlot),
   );
+  const markers = useRef<SVGGElement>(null);
+  const previous = useRef(map);
+  useLayoutEffect(() => {
+    const before = previous.current;
+    previous.current = map;
+    const svg = markers.current?.ownerSVGElement;
+    if (!animateHeroes || !svg || before === map) return;
+    for (const hero of map.pieces) {
+      if (!hero.id.startsWith("hero")) continue;
+      const from = before.pieces.find((p) => p.id === hero.id);
+      if (!from || (from.x === hero.x && from.y === hero.y)) continue;
+      // Animate both the sprite and its numbered marker. Reconnects, resets
+      // and GM reveals can relocate a hero without a walkable route.
+      const layers = svg.querySelectorAll<SVGGElement>(
+        `[data-walker="${hero.id}"]`,
+      );
+      const path = heroPath(map, from, hero);
+      if (
+        !path ||
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches
+      ) {
+        for (const layer of layers)
+          for (const animation of layer.getAnimations()) animation.cancel();
+        continue;
+      }
+      // A second click can reach the server before the first walk finishes.
+      // Finish the remaining squares instead of jumping to the last target.
+      const running = layers[0]?.getAnimations().at(-1)?.effect;
+      const progress = running?.getComputedTiming().progress;
+      let fraction = 0;
+      let frames = path.map(({ x, y }) => ({
+        transform: `translate(${x * 16}px, ${y * 16}px)`,
+      }));
+      if (running instanceof KeyframeEffect && progress != null) {
+        const prior = running.getKeyframes();
+        const step = progress * (prior.length - 1);
+        fraction = step % 1;
+        const remaining = prior.slice(Math.floor(step), -1);
+        frames = remaining
+          .map((frame) => ({ transform: String(frame.transform) }))
+          .concat(frames);
+      }
+      const duration = Math.min(2200, (frames.length - 1) * 130);
+      const delay = -(fraction * duration) / (frames.length - 1);
+      for (const layer of layers) {
+        for (const animation of layer.getAnimations()) animation.cancel();
+        layer.animate(frames, { duration, delay, easing: "linear" });
+      }
+    }
+  }, [map, animateHeroes]);
   function position(p: VisiblePiece) {
     return {
-      className:
-        animateHeroes && p.id.startsWith("hero") ? "walking-hero" : undefined,
+      "data-walker":
+        animateHeroes && p.id.startsWith("hero") ? p.id : undefined,
       transform: `translate(${p.x * 16} ${p.y * 16})`,
     };
   }
@@ -769,7 +826,7 @@ export function Art({
         />
       )}
       {/* Draw markers above all artwork, including other pieces on the same square. */}
-      <g pointerEvents="none">
+      <g pointerEvents="none" ref={markers}>
         {map.pieces.map((p) => {
           const hero = p.id.startsWith("hero");
           const active = selected?.has(p.id);

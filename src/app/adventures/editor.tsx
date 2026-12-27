@@ -560,6 +560,11 @@ export default function Editor({
       </>
     );
   }
+  const sceneTitle = (s: SceneDraft) => (
+    <h2 id={sceneGroup + "-title"}>
+      Edit scene · {s.name.trim() || "Unnamed scene"}
+    </h2>
+  );
   function sceneFields(s: SceneDraft) {
     return (
       <>
@@ -1049,9 +1054,6 @@ export default function Editor({
           <ModalLayout
             heading={
               <div className="scene-tools">
-                <h2 id={sceneGroup + "-title"}>
-                  Edit scene · {s.name.trim() || "Unnamed scene"}
-                </h2>
                 <TabControl
                   group={sceneGroup}
                   label="Scene"
@@ -1067,6 +1069,8 @@ export default function Editor({
                     )
                   }
                 />
+                {/* Scene details shows the title over the scene image. */}
+                {mapping && sceneTitle(s)}
                 <span className="save-status" role="status">
                   {saveStatus}
                 </span>
@@ -1353,7 +1357,7 @@ export default function Editor({
                             commit();
                           }}
                         />
-                        <small className="eyebrow">Scene {i + 1}</small>
+                        {sceneTitle(s)}
                       </div>
                       {sceneFields(s)}
                       {!s.ending && (

@@ -256,16 +256,61 @@ try {
     (await readRoom(subject(5), room)).scene!.party!.sheets[0]!.name,
     /River 2/,
   );
+  const act = async (n: number, body: object, observedSeq?: string) =>
+    play(subject(n), room, {
+      observedSeq:
+        observedSeq ?? (await readRoom(subject(n), room)).observedSeq,
+      sceneVisit: 1,
+      commandId: uuid(),
+      ...body,
+    } as Parameters<typeof play>[2]);
+  // Any other change still refuses a proposal made from an old view.
+  const old = { type: "propose", action: "volunteer" };
+  await act(4, { type: "requestRoll", hero: 0, dice: [20] });
+  await assert.rejects(act(5, old, "8"), { status: 409 });
+  const { rollRequest } = (await readRoom(subject(4), room)).scene!;
+  await act(4, { type: "cancelRoll", requestId: rollRequest!.requestId });
+  await assert.rejects(act(5, old, "8"), { status: 409 });
   const proposal = {
     type: "propose",
     action: "volunteer",
     sceneVisit: 1,
-    observedSeq: "8",
+    observedSeq: "10",
     commandId: uuid(),
   } as const;
   await assert.rejects(play(subject(6), room, proposal), { status: 409 });
+  // Helping or walking must not refuse the lead's proposal.
+  await act(6, { type: "help", index: 1 });
+  const walker = (await readRoom(subject(1), room)).scene!.sceneMap!;
+  const hero = walker.pieces.find((p) => p.mine)!;
+  let walked = false;
+  for (const [x, y] of [
+    [0, -1],
+    [1, 0],
+    [-1, 0],
+    [0, 1],
+  ]) {
+    if (walked) break;
+    walked = await act(1, {
+      type: "moveMapPiece",
+      piece: hero.id,
+      x: hero.x + x,
+      y: hero.y + y,
+    }).then(
+      () => true,
+      () => false,
+    );
+  }
+  assert.ok(walked);
+  const ahead = { ...proposal, commandId: uuid(), observedSeq: "99" };
+  await assert.rejects(play(subject(5), room, ahead), { status: 409 });
   const first = await play(subject(5), room, proposal);
-  assert.equal(first.acceptedSeq, "9");
+  assert.equal(first.acceptedSeq, "13");
+  assert.equal(
+    (await readRoom(subject(5), room)).scene!.party!.helper,
+    1,
+    "the helper stays",
+  );
   assert.equal((await play(subject(5), room, proposal)).replayed, true);
   const dm = await readRoom(subject(4), room);
   assert.equal(dm.scene?.pending?.proposalId, proposal.commandId);
@@ -387,6 +432,10 @@ try {
   };
   const discovered = await (await workshop(subject(1), inspect)).json();
   assert.equal(discovered.result, undefined);
+  assert.equal(
+    discovered.discoveries[0].inspection.narration,
+    "Found the latch",
+  );
   assert.match(JSON.stringify(discovered.sceneMap), /Found the latch/);
   assert.match(JSON.stringify(discovered.sceneMap), /gLens/);
   assert.deepEqual(

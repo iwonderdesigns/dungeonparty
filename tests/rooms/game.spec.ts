@@ -3,6 +3,7 @@ import { existsSync } from "node:fs";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
 import { test, expect, type Page, type Request } from "@playwright/test";
+import { propose } from "../moves";
 import { blankAction } from "../../src/contracts/adventure";
 import { glyphAt } from "../../src/contracts/maps";
 import { compile } from "../../src/server/compile";
@@ -175,7 +176,7 @@ for (const pkg of [tower, train])
         ).status(),
       ).toBe(401);
       const proposal = a.waitForRequest("**/commands");
-      await click(a, "Propose");
+      await propose(a);
       await expect(a.getByText(/Awaiting/)).toBeVisible();
       const req = await proposal;
       const confirm = {
@@ -315,6 +316,7 @@ for (const pkg of [tower, train])
       await b.context().setOffline(true);
       await expect(b.getByText(/Connection interrupted/)).toBeVisible();
       await click(dm, "Continue with the item");
+      await dm.getByRole("tab", { name: "Player view" }).click();
       await expect(dm.getByText(pkg.scenes[1].read)).toBeVisible();
       await b.context().setOffline(false);
       await expect(b.getByText(pkg.scenes[1].read)).toBeVisible({
@@ -1198,8 +1200,25 @@ test("party members recover a pending crossing job after restart", async ({
     }
     await expect(dm.getByText(/3 of 3 ready/)).toBeVisible();
     await click(dm, "Start adventure");
+    // The lead and the other players each get their own next step.
+    const turn = (page: Page) => page.locator(".turn-panel");
+    await expect(turn(leader)).toContainText(
+      "Your turn: choose what the party tries",
+      { timeout: 12000 },
+    );
+    await expect(turn(leader)).toContainText("Current goal");
+    for (const guest of guests.filter((page) => page !== leader)) {
+      await expect(turn(guest)).toContainText("is choosing a move", {
+        timeout: 12000,
+      });
+      await expect(
+        turn(guest).getByRole("button", { name: "Take the lead" }),
+      ).toBeVisible();
+      await expect(guest.locator("[data-propose]")).toHaveCount(0);
+    }
+    await expect(dm.locator(".turn-panel")).toHaveCount(0);
     const confirm = async (name: string) => {
-      await click(leader, "Propose · " + name);
+      await propose(leader, name);
       await click(dm, "Confirm proposal");
       await expect(dm.getByText(/Awaiting confirmation/)).toHaveCount(0);
     };
@@ -1208,7 +1227,7 @@ test("party members recover a pending crossing job after restart", async ({
     await confirm("Borrow the rope");
     await click(dm, "Follow the mill road");
     await confirm("Rig the borrowed rope");
-    await click(leader, "Propose · Plot a safe path");
+    await propose(leader, "Plot a safe path");
     await expect(dm.getByText(/Awaiting confirmation/)).toBeVisible();
     await click(dm, "Pause game");
     await expect(dm.getByText("Game paused")).toBeVisible();
@@ -1228,6 +1247,12 @@ test("party members recover a pending crossing job after restart", async ({
     await expect(leader.getByText(/Awaiting confirmation/)).toBeVisible();
     const pending = dm.waitForRequest("**/commands");
     await click(dm, "Confirm proposal");
+    for (const page of pages) {
+      const roll = page.getByRole("dialog", { name: /is rolling/ });
+      await expect(roll).toContainText("d20", { timeout: 12000 });
+      await roll.getByRole("button", { name: "Close" }).click();
+    }
+    await dm.getByRole("tab", { name: "Player view" }).click();
     await expect(dm.getByRole("status")).toContainText("d20");
     const result = await dm.getByRole("status").innerText();
     expect((await (await post(await pending)).json()).replayed).toBe(true);
@@ -1563,8 +1588,57 @@ test("Workshop guards creation and flushes edits before leaving", async ({
     asset.resolve();
     await expect(art).toHaveText("Image unavailable");
     expect(await art.boundingBox()).toEqual(size);
+    await click(page, "Fog of War");
+    await click(page, "New region");
+    const fogMap = page.locator(".story-atlas");
+    await fogMap.click({ position: { x: 60, y: 60 } });
+    await fogMap.click({ position: { x: 180, y: 75 }, modifiers: ["Shift"] });
+    const corner = fogMap.getByRole("button", { name: "Corner 2" });
+    await expect(corner).toHaveCSS("top", "60px");
+    await click(page, "Zoom out");
+    const handle = (await corner.boundingBox())!;
+    await page.mouse.move(
+      handle.x + handle.width / 2,
+      handle.y + handle.height / 2,
+    );
+    await page.mouse.down();
+    await page.mouse.move(
+      handle.x + handle.width / 2 - 16,
+      handle.y + handle.height / 2 + 64,
+    );
+    await expect(corner).toHaveCSS("left", "160px");
+    await page.keyboard.down("Shift");
+    await expect(corner).toHaveCSS("left", "150px");
+    await expect(corner).toHaveCSS("top", "150px");
+    await page.keyboard.up("Shift");
+    await expect(corner).toHaveCSS("top", "140px");
+    await page.keyboard.down("Shift");
+    await page.mouse.move(
+      handle.x + handle.width / 2 - 16,
+      handle.y + handle.height / 2 + 80,
+    );
+    await page.mouse.up();
+    await page.keyboard.up("Shift");
+    await expect(corner).toHaveCSS("left", "160px");
+    await expect(corner).toHaveCSS("top", "160px");
+    await click(page, "Undo edit");
+    await expect(corner).toHaveCSS("top", "60px");
+    await click(page, "Cancel");
+    await click(page, "Done");
     await click(page, "Edit scene");
     const scene = page.getByRole("dialog", { name: /^Edit scene ·/ });
+    // The title sits on the scene image, or in the top bar beside the map.
+    await expect(
+      scene
+        .locator(".scene-hero")
+        .getByRole("heading", { name: /^Edit scene/ }),
+    ).toBeVisible();
+    await expect(scene.locator(".scene-tools h2")).toHaveCount(0);
+    expect(
+      await scene
+        .locator(".scene-tools")
+        .evaluate((bar) => bar.firstElementChild!.role),
+    ).toBe("tablist");
     await scene.getByRole("button", { name: /Add action/ }).click();
     const edit = page.getByRole("dialog", { name: "Edit action" });
     await expect(edit).toBeVisible();
@@ -1647,7 +1721,7 @@ test("Workshop guards creation and flushes edits before leaving", async ({
     await expect(gridPreview).toBeVisible();
     await expect(
       mapPreview.getByRole("button", { name: "Coordinates" }),
-    ).toBeInViewport({ ratio: 1 });
+    ).toHaveCount(0);
     const origin = await gridPreview.boundingBox();
     const sidebar = mapPreview.locator(".play-sidebar");
     expect((await sidebar.boundingBox())!.x).toBeGreaterThan(
@@ -1988,9 +2062,7 @@ test("Workshop guards creation and flushes edits before leaving", async ({
     await click(page, "Rehearse");
     await expect(page.getByText(/Draft rehearsal skips/)).toBeVisible();
     await page.getByRole("button", { name: /Saved before leaving/ }).click();
-    await expect(
-      page.getByRole("button", { name: "Switch to GM" }),
-    ).toBeVisible();
+    await expect(page.getByRole("tab", { name: "GM view" })).toBeVisible();
     const thumbnail = page.locator(".journey-preview svg");
     await expect(thumbnail.locator("title")).toHaveCount(1);
     const mapImage = thumbnail.locator("image");
@@ -2007,7 +2079,7 @@ test("Workshop guards creation and flushes edits before leaving", async ({
       (await thumbnail.getAttribute("viewBox"))!,
     );
     await page.keyboard.press("Escape");
-    await click(page, "Switch to GM");
+    await page.getByRole("tab", { name: "GM view" }).click();
     await expect(mapImage).toHaveAttribute("href", /^blob:/);
     await expect(mapImage).not.toHaveAttribute("href", guestImage!);
     await expect(thumbnail.locator("title")).toHaveCount(draft!.scenes.length);
@@ -2039,7 +2111,7 @@ test("Workshop guards creation and flushes edits before leaving", async ({
     await page.setViewportSize({ width: 320, height: 640 });
     await page.addStyleTag({ content: "html {font-size:200%}" });
     await checkSpacing();
-    await click(page, "Switch to player");
+    await page.getByRole("tab", { name: "Player view" }).click();
     await expect(thumbnail.locator("title")).toHaveCount(1);
     await click(page, "Journey");
     await expect(expanded).toBeVisible();

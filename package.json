@@ -11,6 +11,7 @@
     "mcp:logout": "bun scripts/mcp.ts logout",
     "preview": "bun plans/tuning/preview.mjs",
     "dev": "bun run --bun next dev --hostname 127.0.0.1",
+    "dev:full": "bun scripts/start-local.mjs && bun run dev",
     "build": "bun run --bun next build",
     "start": "bun run --bun next start",
     "lint": "eslint src tests",

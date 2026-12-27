@@ -512,7 +512,8 @@ export default function StoryMap({
                   mode === "place" || fog.drawing ? "crosshair" : "default",
               }}
               onClick={(e) => {
-                if (fog.active) return fog.add(mapPoint(e));
+                if (fog.active)
+                  return fog.add(mapPoint(e), e.shiftKey, e.currentTarget);
                 if (
                   mode !== "place" ||
                   e.target !== e.currentTarget ||

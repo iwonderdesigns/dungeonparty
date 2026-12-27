@@ -7,11 +7,15 @@ import {
   useAtlasImage,
   type LiveMap,
 } from "./live-atlas";
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { DiscoveryNotice } from "./discovery-notice";
+import { TabControl, TabPanel } from "./tab-control";
 import { DetailDialog, useDetailDialog } from "./detail-dialog";
 import { Art } from "./map-art";
 import { SceneMap } from "./scene-map";
 import { TurnGuide } from "./turn-guide";
+import { showsTurnPanel } from "./turn-panel";
 import { ItemDetails } from "./item-details";
 import { RichText } from "./rich-text";
 import type { Intent } from "./table";
@@ -318,21 +322,108 @@ function Roster({ party }: Pick<View, "party">) {
     </>
   );
 }
-function Trail({ view }: { view: View }) {
+const trailTabs = ["All actions", "Discoveries"] as const;
+export function useDiscoveries(
+  view: Pick<View, "history" | "observedSeq">,
+  reading: boolean,
+  showDiscoveries: (trigger: HTMLButtonElement | null) => void,
+) {
+  const discoveryButton = useRef<HTMLButtonElement>(null);
+  const [dismissed, setDismissed] = useState<string>();
+  const [readThrough, markRead] = useState(view.observedSeq);
+  const discoveries = view.history.flatMap((e) =>
+    e.inspection ? [e.inspection] : [],
+  );
+  const latestInspection = discoveries.at(-1);
+  const unread = discoveries.filter(
+    (e) => BigInt(e.seq) >= BigInt(readThrough),
+  ).length;
+  if (reading && unread) markRead(view.observedSeq);
+  const notice =
+    unread > 0 &&
+    latestInspection &&
+    latestInspection.seq !== dismissed &&
+    !reading ? (
+      <DiscoveryNotice
+        key={latestInspection.seq}
+        inspection={latestInspection}
+        open={() => showDiscoveries(discoveryButton.current)}
+        dismiss={() => setDismissed(latestInspection.seq)}
+      />
+    ) : null;
+  const button = latestInspection && (
+    <button
+      ref={discoveryButton}
+      aria-haspopup="dialog"
+      onClick={(event) => showDiscoveries(event.currentTarget)}
+    >
+      Discoveries {unread > 0 && <span>{unread} new</span>}
+    </button>
+  );
+  return { button, notice };
+}
+
+export function Trail({
+  view,
+  discoveries = false,
+}: {
+  view: Pick<View, "history" | "pending" | "earlierOmitted">;
+  discoveries?: boolean;
+}) {
+  const entries = discoveries
+    ? view.history.filter((e) => e.inspection)
+    : view.history;
   return (
     <>
-      {view.pending && <p>Awaiting a decision · {view.pending.label}</p>}
+      {!discoveries && view.pending && (
+        <p>Awaiting a decision · {view.pending.label}</p>
+      )}
       {!view.history.length && (
         <p>Decisions and results will appear here as you play.</p>
       )}
       <ol className="trail">
-        {[...view.history].reverse().map((event, i) => (
-          <li key={view.history.length - i}>
+        {[...entries].reverse().map((event, i) => (
+          <li key={entries.length - i} data-passed={event.inspection?.passed}>
             <small className="eyebrow">
               {event.place} · {event.actor}
             </small>
-            <strong>{event.action}</strong>
-            <RichText>{event.result}</RichText>
+            {discoveries && event.inspection ? (
+              <>
+                <strong>
+                  {event.inspection.followUp
+                    ? event.action
+                    : event.inspection.object}
+                </strong>
+                <small>
+                  {event.inspection.followUp
+                    ? event.inspection.passed
+                      ? "Follow-up"
+                      : "Follow-up failed"
+                    : event.inspection.passed
+                      ? "Discovered"
+                      : "Inspection failed"}{" "}
+                  ·{" "}
+                  {event.inspection.followUp
+                    ? event.inspection.object
+                    : event.action}
+                </small>
+                <RichText>
+                  {event.inspection.narration ||
+                    event.rolls?.find((r) => r.kind === "check")?.text ||
+                    event.result}
+                </RichText>
+                {event.inspection.unlocked.map((label, index) => (
+                  <p key={index}>
+                    <b>Unlocked</b> · {label}
+                  </p>
+                ))}
+              </>
+            ) : (
+              <>
+                <strong>{event.action}</strong>
+                <RichText>{event.result}</RichText>
+              </>
+            )}
             {(event.successImage || event.failureImage) && (
               <AdventureImage
                 asset={event.successImage ?? event.failureImage!}
@@ -350,47 +441,76 @@ function Trail({ view }: { view: View }) {
     </>
   );
 }
+export function explorationMap(view: View) {
+  const { party } = view;
+  return (
+    view.role === "guest" &&
+    !view.terminal &&
+    (!party || (party.ready && !party.combat)) &&
+    view.sceneMap
+  );
+}
+
 export function FieldGuide({
+  mapDialog,
   atlas,
   view,
   act,
   children,
 }: {
+  mapDialog?: ReturnType<typeof useDetailDialog>;
   atlas?: LiveMap;
   children?: React.ReactNode;
   view: View;
   act: (intent: Intent) => void;
 }) {
-  const sceneMap = useDetailDialog("Scene map");
+  const localDialog = useDetailDialog("Scene map");
+  const sceneMap = mapDialog ?? localDialog;
   const image = useAtlasImage(atlas);
   const journey = useDetailDialog("Journey");
   const characters = useDetailDialog("Characters");
   const actions = useDetailDialog("Action trail");
+  const trailGroup = useId();
+  const [tab, setTab] = useState<(typeof trailTabs)[number]>("All actions");
+  const { notice, button } = useDiscoveries(
+    view,
+    actions.visible && tab === "Discoveries",
+    (trigger) => {
+      setTab("Discoveries");
+      actions.showFrom(trigger);
+    },
+  );
   const player = view.role === "guest";
   const locationLabel = player ? "My Location" : "Party Location";
   const actionsLabel = player ? "Our Actions" : "Party Actions";
-  const map = view.sceneMap && (
-    <button
-      className="mini-map"
-      aria-label={player ? "Expand scene map" : "Scene map"}
-      aria-haspopup="dialog"
-      onClick={sceneMap.show}
-    >
-      <svg
-        viewBox={
-          "0 0 " + view.sceneMap.width * 16 + " " + view.sceneMap.height * 16
-        }
-        shapeRendering="crispEdges"
-      >
-        <Art
-          map={view.sceneMap}
-          showLocks={!player}
-          hoverLabels
-          grid
-          coords={false}
-        />
-      </svg>
+  const map = explorationMap(view) ? (
+    <button aria-haspopup="dialog" onClick={sceneMap.show}>
+      Expand scene map
     </button>
+  ) : (
+    view.sceneMap && (
+      <button
+        className="mini-map"
+        aria-label={player ? "Expand scene map" : "Scene map"}
+        aria-haspopup="dialog"
+        onClick={sceneMap.show}
+      >
+        <svg
+          viewBox={
+            "0 0 " + view.sceneMap.width * 16 + " " + view.sceneMap.height * 16
+          }
+          shapeRendering="crispEdges"
+        >
+          <Art
+            map={view.sceneMap}
+            showLocks={!player}
+            hoverLabels
+            grid
+            coords={false}
+          />
+        </svg>
+      </button>
+    )
   );
 
   const dmStatus =
@@ -429,7 +549,7 @@ export function FieldGuide({
             </button>
           </div>
         )}
-        {(view.goal || dmStatus) && (
+        {(view.goal || dmStatus) && !showsTurnPanel(view) && (
           <div
             className="guide-block player-goal"
             role="region"
@@ -490,7 +610,15 @@ export function FieldGuide({
               <strong>{latest.actor}</strong> · {latest.action}
             </p>
           )}
-          <button data-trail aria-haspopup="dialog" onClick={actions.show}>
+          {button}
+          <button
+            data-trail
+            aria-haspopup="dialog"
+            onClick={(event) => {
+              setTab("All actions");
+              actions.show(event);
+            }}
+          >
             Action trail <span aria-hidden="true">{view.history.length}</span>
           </button>
         </div>
@@ -500,8 +628,10 @@ export function FieldGuide({
           itemDescriptions={view.itemDescriptions}
         />
       </nav>
+      {notice && !sceneMap.visible && createPortal(notice, document.body)}
       {view.sceneMap && (
         <DetailDialog dialog={sceneMap} subtitle={view.location}>
+          {notice}
           <SceneMap
             key={view.role + view.sceneVisit}
             map={view.sceneMap}
@@ -523,7 +653,33 @@ export function FieldGuide({
         </DetailDialog>
       )}
       <DetailDialog dialog={actions}>
-        <Trail view={view} />
+        {button ? (
+          <>
+            <TabControl
+              group={trailGroup}
+              tabs={trailTabs}
+              label="Party history"
+              tab={tab}
+              onSelect={setTab}
+            />
+            <TabPanel
+              group={trailGroup}
+              name="All actions"
+              hidden={tab !== "All actions"}
+            >
+              {tab === "All actions" && <Trail view={view} />}
+            </TabPanel>
+            <TabPanel
+              group={trailGroup}
+              name="Discoveries"
+              hidden={tab !== "Discoveries"}
+            >
+              {tab === "Discoveries" && <Trail view={view} discoveries />}
+            </TabPanel>
+          </>
+        ) : (
+          <Trail view={view} />
+        )}
       </DetailDialog>
     </div>
   );

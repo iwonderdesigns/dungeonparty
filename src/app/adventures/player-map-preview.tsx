@@ -2,8 +2,9 @@ import { useState } from "react";
 import type { Draft, SceneDraft } from "../../contracts/adventure";
 import type { View } from "../../contracts/game";
 import { DetailDialog, useDetailDialog } from "../detail-dialog";
-import { Inventory } from "../field-guide";
+import { Inventory, Trail, useDiscoveries } from "../field-guide";
 import { MoveSummary } from "../move-summary";
+import { RollDialogs } from "../roll-dialog";
 import { RichText } from "../rich-text";
 import { SceneMap } from "../scene-map";
 import { usePendingAction } from "../pending-button";
@@ -23,7 +24,30 @@ type Snapshot = Pick<
 > & {
   combat: boolean;
   result?: string;
+  discoveries?: View["history"];
+  rollEntry?: View["history"][number];
 };
+
+function PreviewDiscoveries({ snapshot }: { snapshot: Snapshot }) {
+  const dialog = useDetailDialog("Discoveries");
+  const history = snapshot.discoveries ?? [];
+  const { button, notice } = useDiscoveries(
+    { history, observedSeq: snapshot.observedSeq },
+    dialog.visible,
+    dialog.showFrom,
+  );
+  return (
+    <>
+      {button}
+      {notice}
+      {dialog.visible && (
+        <DetailDialog dialog={dialog}>
+          <Trail view={{ history, earlierOmitted: false }} discoveries />
+        </DetailDialog>
+      )}
+    </>
+  );
+}
 
 export function PlayerMapPreview({
   api,
@@ -104,6 +128,12 @@ export function PlayerMapPreview({
       </button>
       <div className="guide map-preview">
         <DetailDialog dialog={dialog} subtitle={scene.name}>
+          {snapshot && (
+            <RollDialogs
+              observedSeq={snapshot.observedSeq}
+              history={snapshot.rollEntry ? [snapshot.rollEntry] : []}
+            />
+          )}
           {snapshot?.sceneMap ? (
             <SceneMap
               player
@@ -135,6 +165,7 @@ export function PlayerMapPreview({
                 </>
               }
             >
+              <PreviewDiscoveries snapshot={snapshot} />
               {snapshot.actions.length > 0 && (
                 <div className="preview-actions">
                   <h3>Scene actions</h3>

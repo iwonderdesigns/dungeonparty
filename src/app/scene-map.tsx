@@ -67,6 +67,7 @@ import {
   structures,
   glyphAt,
   overlapsHero,
+  heroPath,
   fits,
   type Board,
   type Glyph,
@@ -189,6 +190,8 @@ function description(piece: VisiblePiece) {
     return "This is your hero. The number on the marker matches your seat.";
   return obviousDetails[piece.sprite];
 }
+
+const moveCloser = "Move beside this object to inspect it.";
 
 function PieceHint({
   piece,
@@ -338,6 +341,7 @@ export function SceneMap({
   save,
   act,
   player = false,
+  onExpand,
   title,
   undo,
   redo,
@@ -357,6 +361,7 @@ export function SceneMap({
   board?: Board;
   save?: (m: Board) => void;
   player?: boolean;
+  onExpand?: (trigger: HTMLButtonElement) => void;
   act?: (intent: Intent) => void;
 }) {
   const mine = player && act ? map.pieces.find((v) => v.mine) : undefined;
@@ -370,6 +375,13 @@ export function SceneMap({
           mine.y <= v.y + v.h,
       )
     : [];
+  function distant(piece: VisiblePiece) {
+    return (
+      !!mine &&
+      !piece.id.startsWith("hero") &&
+      !nearby.some((v) => v.id === piece.id)
+    );
+  }
   const { shortcuts, remember } = useRecentObjects(objectLibrary);
   const [palette, setPalette] = useState<
     "Landscape" | "Structures" | "Objects"
@@ -456,6 +468,7 @@ export function SceneMap({
   // Draft links have no player projection. Use their public text for hints
   // without copying it into the editable description or revealing rewards.
   function hintPiece(piece: VisiblePiece) {
+    if (distant(piece)) return { ...piece, description: moveCloser };
     if (
       !board ||
       !piece.link ||
@@ -562,6 +575,10 @@ export function SceneMap({
       );
     if (!editable && overlapsHero(pieces, { ...v, x, y }))
       return setError("That square is occupied. Choose an empty square.");
+    if (!editable && id.startsWith("hero") && !heroPath(map, v, { x, y }))
+      return setError(
+        "No open path to that square. Choose another destination.",
+      );
     setMove(false);
     setError("");
     if (editable)
@@ -775,15 +792,21 @@ export function SceneMap({
   const previewPiece = ghost && previewById.get(ghost.id);
   const occupied =
     !editable && previewPiece && overlapsHero(pieces, previewPiece);
-  const dropAllowed = preview.every((v) => fits(map, v)) && !occupied;
+  const inBounds = preview.every((v) => fits(map, v));
+  const walking = !editable && original && original.id.startsWith("hero");
+  const dropAllowed =
+    inBounds &&
+    !occupied &&
+    (!walking || !previewPiece || !!heroPath(map, original, previewPiece));
   const drawing =
     erasing && trail.length
       ? eraseStroke(board, trail)
       : {
           ...map,
-          pieces: previewPiece
-            ? [...pieces.filter((v) => !previewById.has(v.id)), ...preview]
-            : pieces,
+          pieces:
+            previewPiece && !walking
+              ? [...pieces.filter((v) => !previewById.has(v.id)), ...preview]
+              : pieces,
         };
   const selecting = tool === "Select" && !move;
   const painting = ["Brush", "Fill", "Rectangle"].includes(tool);
@@ -860,7 +883,7 @@ export function SceneMap({
         />
       )}
       <div className={editable ? "map-workspace" : "play-map"}>
-        <div className="map-stage">
+        <div className="map-stage" data-player={player || undefined}>
           {previewPiece && (
             <div className="dock map-drop" data-valid={dropAllowed}>
               {preview.length > 1
@@ -871,7 +894,9 @@ export function SceneMap({
                 ? address([previewPiece.x, previewPiece.y])
                 : occupied
                   ? "Occupied"
-                  : "Outside map"}
+                  : inBounds
+                    ? "No open path"
+                    : "Outside map"}
             </div>
           )}
           {overlay && !previewPiece && rotations && (
@@ -891,8 +916,13 @@ export function SceneMap({
                   </>
                 )}
                 <IconButton
-                  label={full ? "Collapse" : "Expand"}
-                  onClick={() => setFull(!full)}
+                  label={
+                    onExpand ? "Open full map" : full ? "Collapse" : "Expand"
+                  }
+                  aria-haspopup={onExpand ? "dialog" : undefined}
+                  onClick={(event) =>
+                    onExpand ? onExpand(event.currentTarget) : setFull(!full)
+                  }
                 >
                   {full ? <ArrowsInIcon /> : <ArrowsOutIcon />}
                 </IconButton>
@@ -1273,11 +1303,11 @@ export function SceneMap({
               <Art
                 map={drawing}
                 showLocks={!player}
-                animateHeroes={!board && !previewPiece}
+                animateHeroes={!board}
                 grid={grid}
                 coords={coords}
                 selected={previewPiece ? undefined : new Set(selectedIds)}
-                hoverLabels={!selecting && !board}
+                hoverLabels={!selecting && !board && !mine}
                 cursor={previewPiece || panMode ? undefined : cursor}
               />
               {boxStart && (
@@ -1359,91 +1389,96 @@ export function SceneMap({
             </svg>
           </div>
         </div>
-        <div className="map-options">
-          <div className="atlas-tools">
-            <b>
-              {map.width} × {map.height}
-            </b>
-            <span className="map-shortcuts">
-              Space + drag to pan · Ctrl/⌘ + scroll to zoom
-            </span>
-            {editable ? (
-              <IconButton
-                label={overlay ? "Hide tools" : "Show tools"}
-                aria-pressed={overlay}
-                onClick={() => setOverlay(!overlay)}
+        {!player && (
+          <div className="map-options">
+            <div className="atlas-tools">
+              <b>
+                {map.width} × {map.height}
+              </b>
+              <span className="map-shortcuts">
+                Space + drag to pan · Ctrl/⌘ + scroll to zoom
+              </span>
+              {editable ? (
+                <IconButton
+                  label={overlay ? "Hide tools" : "Show tools"}
+                  aria-pressed={overlay}
+                  onClick={() => setOverlay(!overlay)}
+                >
+                  <ToolboxIcon />
+                </IconButton>
+              ) : (
+                <button
+                  aria-pressed={overlay}
+                  onClick={() => setOverlay(!overlay)}
+                >
+                  {overlay ? "Hide tools" : "Show tools"}
+                </button>
+              )}
+              {editable ? (
+                <IconButton
+                  label="Grid"
+                  aria-pressed={grid}
+                  onClick={() => setGrid(!grid)}
+                >
+                  <GridFourIcon />
+                </IconButton>
+              ) : (
+                <button aria-pressed={grid} onClick={() => setGrid(!grid)}>
+                  Grid
+                </button>
+              )}
+              {editable ? (
+                <IconButton
+                  label="Coordinates"
+                  aria-pressed={coords}
+                  onClick={() => setCoords(!coords)}
+                >
+                  <MapPinIcon />
+                </IconButton>
+              ) : (
+                <button
+                  aria-pressed={coords}
+                  onClick={() => setCoords(!coords)}
+                >
+                  Coordinates
+                </button>
+              )}
+            </div>
+            {editable && tool === "Party" && (
+              <Dropdown
+                aria-label="Starting position"
+                value={seat}
+                onChange={(e) => setSeat(+e.target.value)}
               >
-                <ToolboxIcon />
-              </IconButton>
-            ) : (
-              <button
-                aria-pressed={overlay}
-                onClick={() => setOverlay(!overlay)}
-              >
-                {overlay ? "Hide tools" : "Show tools"}
-              </button>
+                <option value={-1}>Party start · 3 × 2</option>
+                {board.starts.map((_, i) => (
+                  <option key={i} value={i}>
+                    Hero {i + 1}
+                  </option>
+                ))}
+              </Dropdown>
             )}
-            {editable ? (
-              <IconButton
-                label="Grid"
-                aria-pressed={grid}
-                onClick={() => setGrid(!grid)}
-              >
-                <GridFourIcon />
-              </IconButton>
-            ) : (
-              <button aria-pressed={grid} onClick={() => setGrid(!grid)}>
-                Grid
-              </button>
-            )}
-            {editable ? (
-              <IconButton
-                label="Coordinates"
-                aria-pressed={coords}
-                onClick={() => setCoords(!coords)}
-              >
-                <MapPinIcon />
-              </IconButton>
-            ) : (
-              <button aria-pressed={coords} onClick={() => setCoords(!coords)}>
-                Coordinates
-              </button>
+            {editable && (
+              <p className="map-hint">
+                {
+                  {
+                    Select:
+                      "Shift-click objects or drag a box from an empty square to select several. Drag any selected object to move them together.",
+                    Brush: "Drag to paint a trail of tiles.",
+                    Rectangle: "Drag from one corner to the opposite corner.",
+                    Fill: "Replace connected tiles of the same kind.",
+                    Erase:
+                      "Drag to remove all objects and structures you touch and restore grass. Undo restores the whole stroke.",
+                    Party: "Place the starting squares for the party.",
+                    Glyph:
+                      "Tap each square to place another copy. Choose Select or press Escape to stop.",
+                    Pan: "Drag to pan the zoomed map.",
+                  }[tool]
+                }
+              </p>
             )}
           </div>
-          {editable && tool === "Party" && (
-            <Dropdown
-              aria-label="Starting position"
-              value={seat}
-              onChange={(e) => setSeat(+e.target.value)}
-            >
-              <option value={-1}>Party start · 3 × 2</option>
-              {board.starts.map((_, i) => (
-                <option key={i} value={i}>
-                  Hero {i + 1}
-                </option>
-              ))}
-            </Dropdown>
-          )}
-          {editable && (
-            <p className="map-hint">
-              {
-                {
-                  Select:
-                    "Shift-click objects or drag a box from an empty square to select several. Drag any selected object to move them together.",
-                  Brush: "Drag to paint a trail of tiles.",
-                  Rectangle: "Drag from one corner to the opposite corner.",
-                  Fill: "Replace connected tiles of the same kind.",
-                  Erase:
-                    "Drag to remove all objects and structures you touch and restore grass. Undo restores the whole stroke.",
-                  Party: "Place the starting squares for the party.",
-                  Glyph:
-                    "Tap each square to place another copy. Choose Select or press Escape to stop.",
-                  Pan: "Drag to pan the zoomed map.",
-                }[tool]
-              }
-            </p>
-          )}
-        </div>
+        )}
         <div
           ref={editable ? undefined : sidebar}
           className={editable ? "piece-panel" : "play-sidebar"}
@@ -1453,16 +1488,18 @@ export function SceneMap({
               <strong>
                 {mine.name} · {address([mine.x, mine.y])}
               </strong>
-              <small>
-                Drag your hero or tap an empty square to move. Select an object
-                to see its actions.
-              </small>
+              {!onExpand && (
+                <small>
+                  Drag your hero or tap an empty square. Move beside an object
+                  to see its actions.
+                </small>
+              )}
             </div>
           )}
           {feedback}
           {editable && <h2>Object details</h2>}
-          <div className="atlas-tools">
-            {!player && (
+          {!player && (
+            <div className="atlas-tools">
               <output>
                 {anchor && "From " + address(anchor) + " → "}
                 {address(cursor)} ·{" "}
@@ -1470,35 +1507,35 @@ export function SceneMap({
                 {structures[+map.build[cursor[1]]?.[cursor[0]]] !== "Clear" &&
                   structures[+map.build[cursor[1]]?.[cursor[0]]]}
               </output>
-            )}
-            {editable ? (
-              <PiecePicker
-                pieces={pieces}
-                selected={p}
-                onSelect={inspectPiece}
-              />
-            ) : (
-              <select
-                aria-label="Inspect object"
-                value={p?.id ?? ""}
-                onChange={(e) => inspectPiece(e.target.value)}
-              >
-                <option value="">Inspect an object</option>
-                {pieces.map((v) => (
-                  <option key={v.id} value={v.id}>
-                    {!player && !v.movable ? "🔒 " : ""}
-                    {v.hidden ? "Hidden · " : ""}
-                    {v.name} · {address([v.x, v.y])}
-                  </option>
-                ))}
-              </select>
-            )}
-            {act && !player && (
-              <button onClick={() => act({ type: "resetMapPositions" })}>
-                Reset positions
-              </button>
-            )}
-          </div>
+              {editable ? (
+                <PiecePicker
+                  pieces={pieces}
+                  selected={p}
+                  onSelect={inspectPiece}
+                />
+              ) : (
+                <select
+                  aria-label="Inspect object"
+                  value={p?.id ?? ""}
+                  onChange={(e) => inspectPiece(e.target.value)}
+                >
+                  <option value="">Inspect an object</option>
+                  {pieces.map((v) => (
+                    <option key={v.id} value={v.id}>
+                      {!v.movable ? "🔒 " : ""}
+                      {v.hidden ? "Hidden · " : ""}
+                      {v.name} · {address([v.x, v.y])}
+                    </option>
+                  ))}
+                </select>
+              )}
+              {act && (
+                <button onClick={() => act({ type: "resetMapPositions" })}>
+                  Reset positions
+                </button>
+              )}
+            </div>
+          )}
           {act && !player && !editable && !p && (
             <p className="map-hint">
               Select an object on the map to move, reveal or conceal it.
@@ -1714,6 +1751,8 @@ export function SceneMap({
                     onChange={(e) => change({ notes: e.target.value })}
                   />
                 </>
+              ) : distant(p) ? (
+                <p>{moveCloser}</p>
               ) : (
                 <PieceDetails piece={p} act={act} autoConfirm={autoConfirm} />
               )}

@@ -55,14 +55,13 @@ it("separates the player's references from the scene and uses only public map pi
   );
   for (const label of [
     "My Character",
-    "Current Goal",
     "My Location",
     "Journey Map",
     "Our Actions",
     "Party inventory",
   ])
     expect(guide).toContain(label);
-  expect(guide).toContain('aria-label="Expand scene map"');
+  expect(guide).toContain("Expand scene map");
   expect(guide).toContain('class="journey-preview"');
   expect(guide).not.toContain("Hidden chest");
   expect(guide).toContain(view.history.at(-1)!.action);
@@ -73,14 +72,18 @@ it("separates the player's references from the scene and uses only public map pi
     /scene-goal|You are hero|The lead hero proposes|Party ·/,
   );
   expect(main).toContain("data-propose");
+  // The goal sits with the next step, so the rail does not repeat it.
+  expect(main).toMatch(/Current goal[\s\S]*Your turn: choose/);
+  expect(guide).not.toMatch(/current goal/i);
 });
 
 it("keeps support actions available when another player leads", () => {
   const main = renderToStaticMarkup(
     createElement(Scene, { view: player(1), sidebar: true, act: () => {} }),
   );
-  expect(main).toContain("Lead with hero 2");
-  expect(main).toContain("Help using hero 2");
+  expect(main).toContain("Hero 1 is choosing a move");
+  expect(main).toContain("Help Hero 1");
+  expect(main).toContain("Take the lead");
   expect(main).not.toContain("data-propose");
 });
 
@@ -169,4 +172,63 @@ it("links the room icon's accessible name to its hint without adding visible but
   expect(html).toContain('popover="auto"');
   expect(html).toContain(`id="${id}" role="tooltip"`);
   expect(html).toContain("Pause play for everyone.");
+});
+
+it.each([
+  [
+    "my turn",
+    ["Strike"],
+    false,
+    /Your turn: choose what Ash does[\s\S]*Strike/,
+  ],
+  ["another turn", [], false, /Goblin is acting[\s\S]*Wait for your turn/],
+  ["a rehearsal", [], true, /Next: play Goblin/],
+] as const)(
+  "names the next step in a battle on %s",
+  (_, moves, rehearsal, text) => {
+    const view = player(0);
+    view.actions = [];
+    view.party!.combat = {
+      round: 1,
+      turn: moves.length ? "Ash" : "Goblin",
+      pulse: "",
+      zones: ["Bridge · clear"],
+      choices: moves.map((label) => ({ id: label, label })),
+    };
+    const main = renderToStaticMarkup(
+      createElement(Scene, { view, rehearsal, sidebar: true, act: () => {} }),
+    );
+    expect(main).toMatch(text);
+    expect(main).toContain("Round 1");
+    expect(main).not.toContain("Propose this move");
+  },
+);
+
+it("puts a requested roll ahead of the player's other moves", () => {
+  const view = player(0);
+  view.rollRequest = {
+    requestId: crypto.randomUUID(),
+    hero: 0,
+    dice: [6, 6],
+    name: "Ash",
+    modifier: 0,
+    mine: true,
+  };
+  const main = renderToStaticMarkup(
+    createElement(Scene, { view, sidebar: true, act: () => {} }),
+  );
+  expect(main).toMatch(/Your turn: roll for the GM[\s\S]*Roll 2d6/);
+  expect(main).not.toContain("Propose this move");
+});
+
+it("keeps challenge progress in GM view when the last result repeats it", () => {
+  const view = player(0, "dm");
+  const progress = "Progress 1/5 · Setbacks 0/3";
+  view.party!.challenge = progress;
+  view.party!.log = progress;
+  view.history.at(-1)!.result = "Rope tied. " + progress;
+  const main = renderToStaticMarkup(
+    createElement(Scene, { view, sidebar: true, act: () => {} }),
+  );
+  expect(main).toContain(progress);
 });

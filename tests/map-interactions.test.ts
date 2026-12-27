@@ -9,11 +9,14 @@ function setup(
   retry = true,
   takeOnFailure = false,
   fight = false,
+  actions: ReturnType<typeof blankAction>[] = [],
 ) {
   const doc = createDraft(true);
   const scene = doc.scenes[0];
-  scene.actions = [];
+  scene.actions = actions;
   doc.things.push({ id: "wire", name: "Wire spotted", item: false });
+  if (actions.length)
+    doc.things.push({ id: "latch", name: "Latch found", item: false });
   const successImage = crypto.randomUUID(),
     failureImage = crypto.randomUUID();
   scene.sceneMap!.pieces = [
@@ -180,6 +183,14 @@ it("keeps inspection outcomes private until confirmation and shares a persistent
   }
   const failed = perform(state, "action0", 1);
   expect(view(failed).history.at(-1)?.failureImage).toBe(failureImage);
+  expect(view(failed, 1).history.at(-1)?.inspection).toMatchObject({
+    passed: false,
+    object: "Painting",
+    unlocked: [],
+  });
+  expect(JSON.stringify(view(failed, 1).history)).not.toContain(
+    "A hidden wire",
+  );
   expect(JSON.stringify(view(failed))).not.toContain(successImage);
   expect(propose(failed, "action1")).toBeNull();
   const found = perform(failed, "action0", 20);
@@ -205,7 +216,13 @@ it("keeps inspection outcomes private until confirmation and shares a persistent
   const taken = perform(trapped, "action1", 20);
   expect(taken.pack).toEqual(["Spare_lens"]);
   expect(view(taken).sceneMap!.pieces.some((p) => p.id === "gArt")).toBe(false);
-  expect(perform(taken, "action2").pack).toEqual([]);
+  const opened = perform(taken, "action2");
+  expect(opened.pack).toEqual([]);
+  expect(
+    view(opened, 1).history.flatMap((e) =>
+      e.inspection ? [e.inspection.passed] : [],
+    ),
+  ).toEqual([false, true, true]);
 });
 
 it("can award an item and trigger a combat trap on failure, with an optional inspection bonus", () => {
@@ -227,4 +244,42 @@ it("locks a failed attempt when retries are disabled", () => {
   const { state, perform, propose } = setup("advantage", false);
   expect(propose(perform(state, "action0", 1), "action0")).toBeNull();
   expect(propose(perform(state, "action1", 1), "action1")).toBeNull();
+});
+
+it("keeps a chain of confirmed follow-ups with its original object, including failures", () => {
+  const { state, pkg, perform, view } = setup("required", true, false, false, [
+    {
+      ...blankAction(),
+      when: "wire",
+      label: "Trace the wire",
+      success: "It leads to a latch.",
+      effect: "latch",
+    },
+    {
+      ...blankAction(),
+      when: "latch",
+      label: "Turn the latch",
+      ability: "dex",
+      success: "An envelope slips out.",
+      failure: "The latch rattles.",
+    },
+  ]);
+  const act = (s: typeof state, label: string, die = 20) =>
+    perform(s, pkg.scenes[0].actions.find((a) => a.label === label)!.id, die);
+  const inspected = act(state, "Examine frame");
+  const traced = act(inspected, "Trace the wire");
+  expect(view(traced, 1).history.at(-1)?.inspection).toMatchObject({
+    object: "Painting",
+    followUp: true,
+    passed: true,
+    unlocked: ["Turn the latch"],
+  });
+  const failed = view(act(traced, "Turn the latch", 1), 1);
+  expect(failed.history.at(-1)?.inspection).toMatchObject({
+    object: "Painting",
+    followUp: true,
+    passed: false,
+  });
+  expect(failed.history.at(-1)?.result).toContain("The latch rattles.");
+  expect(JSON.stringify(failed)).not.toContain("An envelope slips out.");
 });

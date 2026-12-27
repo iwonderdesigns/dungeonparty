@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import story from "../campaigns/bellbringers.json";
-import type { Command, Role } from "../src/contracts/game";
+import { command, type Command, type Role } from "../src/contracts/game";
 import { parseCampaign } from "../src/engine/content";
 import { initial, project, resolve } from "../src/engine/game";
 import { partyState, rerollStats } from "../src/engine/party";
@@ -141,6 +141,14 @@ for (const size of [1, 3, 6]) {
         t.act("wax");
         t.advance();
         t.act("fight");
+        expect(t.view.history.at(-1)?.rolls?.[0]).toMatchObject({
+          kind: "initiative",
+          dice: Array.from({ length: size * 2 }, () => ({
+            sides: 20,
+            value: 20,
+            label: expect.any(String),
+          })),
+        });
         t.resume();
         expect(t.state.party!.combat!.hp).toHaveLength(size);
         for (let i = 0; i < 150 && t.state.party!.combat; i++) {
@@ -194,6 +202,16 @@ it("does not stack help and tracks or spend an unused repair kit", () => {
   t.move("guest", { type: "help", index: 1 }, true, 1);
   t.act("job0");
   expect(t.state.party?.log).toContain("d20 20 or 20");
+  expect(t.view.history.at(-1)?.rolls).toMatchObject([
+    {
+      kind: "check",
+      passed: true,
+      dice: [
+        { sides: 20, value: 20 },
+        { sides: 20, value: 20 },
+      ],
+    },
+  ]);
   expect(t.state.party?.helper).toBeNull();
   expect(t.state.facts.tracks).toBe(false);
   t.move("guest", { type: "help", index: 2 }, true, 2);
@@ -240,6 +258,17 @@ it("projects discovered locations, live character sheets and public outcomes onl
   const before = t.view.history.length;
   t.act("track", false);
   expect(t.view.history).toHaveLength(before + 1);
+  expect(t.view.history.at(-1)?.rolls).toMatchObject([
+    {
+      kind: "check",
+      dice: [{ sides: 20, value: 1 }],
+      passed: false,
+      total: 4,
+      dc: 12,
+      text: expect.stringContaining("Rain washes"),
+    },
+  ]);
+  expect(JSON.stringify(t.view.history)).not.toContain("Dry stepping stones");
   expect(t.view.history.at(-1)?.result).toContain("Rain washes");
   t.act("trade");
   expect(t.view.history.at(-1)?.result).toContain("Spent crust");
@@ -329,4 +358,118 @@ it("lets supporting players read public lead options without proposal authority"
   expect(guest(0).leadMoves).toEqual(guest(1).actions);
   t.move("guest", { type: "propose", action: "track" }, true, 1);
   expect(guest(0).leadMoves).toBeUndefined();
+});
+
+it("records both damage dice on a critical hit and skips moves without rolls", () => {
+  const t = table(1);
+  t.act("borrow");
+  t.advance();
+  t.advance();
+  t.act("fold");
+  t.act("wax");
+  t.advance();
+  t.act("fight");
+  t.move("guest", { type: "battle", choice: "move1" }, true, 0);
+  expect(t.view.history.at(-1)?.rolls).toBeUndefined();
+  t.move("guest", { type: "battle", choice: "attack0" }, true, 0);
+  expect(t.view.history.at(-1)?.rolls).toMatchObject([
+    {
+      kind: "attack",
+      passed: true,
+      dice: [
+        { sides: 20, value: 20 },
+        { sides: 8, value: 8 },
+        { sides: 8, value: 8 },
+      ],
+    },
+  ]);
+});
+
+it("lets only the chosen player roll the dice the GM asked for", () => {
+  const t = table(3);
+  const before = t.view.history.length;
+  const ask: Intent = {
+    type: "requestRoll",
+    hero: 1,
+    ability: "wis",
+    dc: 21,
+    dice: [6, 6, 8],
+    reason: "Listen at the door",
+  };
+  expect(() => t.move("guest", ask, true, 1)).toThrow();
+  t.move("dm", ask);
+  // One request at a time, and asking is not an outcome.
+  expect(() => t.move("dm", ask)).toThrow();
+  expect(t.view.history).toHaveLength(before);
+  const request = t.state.rollRequest!;
+  const roll = { type: "roll", requestId: request.requestId } as const;
+  const view = (role: Role, seat?: number) =>
+    project(pkg, t.state, role, 0, { seat, size: 3 }).rollRequest;
+  expect(view("guest", 1)).toMatchObject({ mine: true, dice: [6, 6, 8] });
+  expect(view("guest", 0)?.mine).toBe(false);
+  expect(view("dm")?.mine).toBe(false);
+  expect(() => t.move("guest", roll, true, 0)).toThrow();
+  expect(() => t.move("dm", roll)).toThrow();
+  expect(() =>
+    t.move("guest", { ...roll, requestId: crypto.randomUUID() }, true, 1),
+  ).toThrow();
+  t.move("guest", roll, true, 1);
+  const modifier = view("dm")?.modifier ?? pkg.heroes![1].stats.wis;
+  const total = 20 + modifier;
+  expect(t.state.rollRequest).toBeNull();
+  expect(t.view.history.at(-1)).toMatchObject({
+    action: "Listen at the door",
+    rolls: [
+      {
+        kind: "request",
+        skill: "Wisdom",
+        dice: [
+          { sides: 6, value: 6 },
+          { sides: 6, value: 6 },
+          { sides: 8, value: 8 },
+        ],
+        dc: 21,
+        total,
+        passed: total >= 21,
+      },
+    ],
+  });
+  expect(t.view.history.at(-1)?.result).toContain("2d6 + 1d8 (6, 6, 8)");
+  expect(() => t.move("guest", roll, true, 1)).toThrow();
+});
+
+it("totals a requested roll without a stat or DC and lets the GM cancel", () => {
+  const t = table(1);
+  const ask: Intent = { type: "requestRoll", hero: 0, dice: [20, 4] };
+  t.move("dm", ask);
+  const requestId = t.state.rollRequest!.requestId;
+  expect(() => t.move("guest", { type: "cancelRoll", requestId })).toThrow();
+  t.move("dm", { type: "cancelRoll", requestId });
+  expect(t.state.rollRequest).toBeNull();
+  t.move("dm", ask);
+  t.move("guest", { type: "roll", requestId: t.state.rollRequest!.requestId });
+  const [event] = t.view.history.at(-1)!.rolls!;
+  expect(event.total).toBe(24);
+  expect(event.passed).toBeUndefined();
+  // An open request does not follow the party into the next scene.
+  t.act("borrow");
+  t.move("dm", ask);
+  t.advance();
+  expect(t.state.rollRequest).toBeNull();
+});
+
+it("limits a requested roll to twelve supported dice", () => {
+  const parse = (dice: number[]) =>
+    command.safeParse({
+      type: "requestRoll",
+      hero: 0,
+      dice,
+      commandId: crypto.randomUUID(),
+      observedSeq: "1",
+      sceneVisit: 1,
+    }).success;
+  expect(parse(Array(12).fill(6))).toBe(true);
+  expect(parse(Array(13).fill(6))).toBe(false);
+  expect(parse([])).toBe(false);
+  expect(parse([7])).toBe(false);
 });

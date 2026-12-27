@@ -10,6 +10,7 @@ import { PauseIcon } from "@phosphor-icons/react/dist/csr/Pause";
 import { usePageTitle } from "./page-title";
 import { PendingButton } from "./pending-button";
 import { browserSupabase } from "../contracts/origin";
+import { useDetailDialog } from "./detail-dialog";
 import { FieldGuide } from "./field-guide";
 import { PlayerSidebar } from "./player-sidebar";
 import { Invitation, Lobby, type Setup } from "./lobby";
@@ -87,6 +88,7 @@ export default function Rooms({
   solo?: React.ComponentProps<typeof Table>["catalog"];
   catalog: { title: string; id: string; minimum: number }[];
 }) {
+  const mapDialog = useDetailDialog("Scene map");
   const [tab, selectTab] = useState<(typeof tabs)[number]>(
     prepare ? "Host" : "Join",
   );
@@ -372,6 +374,7 @@ export default function Rooms({
       {invite && <Invitation invite={invite} />}
       {guide ? (
         <FieldGuide
+          mapDialog={mapDialog}
           act={act}
           view={guide}
           atlas={
@@ -678,7 +681,12 @@ export default function Rooms({
                         Pause game
                       </button>
                     )}
-                    <Scene view={view.scene} act={act} sidebar />
+                    <Scene
+                      mapDialog={mapDialog}
+                      view={view.scene}
+                      act={act}
+                      sidebar
+                    />
                   </>
                 ) : (
                   <Lobby view={view} act={act} error={error} active={active} />

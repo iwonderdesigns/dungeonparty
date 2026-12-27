@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { propose } from "../moves";
 import story from "../../campaigns/bellbringers.json";
 
 test("a party takes the ford, solves the mill and rings the bell", async ({
@@ -26,35 +27,38 @@ test("a party takes the ford, solves the mill and rings the bell", async ({
     ).toBeVisible();
   }
   for (const card of story.heroes.slice(0, 3)) await click("Add " + card.name);
-  const propose = async (name: string) => {
-    await click("Propose · " + name);
-    await click("Switch to GM");
+  const confirm = async (name: string) => {
+    await propose(page, name);
+    await page.getByRole("tab", { name: "GM view" }).click();
     await click("Confirm proposal");
   };
-  await propose("Promise to find");
+  await confirm("Promise to find");
   await click("Climb to the belfry");
   await expect(art).toHaveCount(0);
   await click("Follow the mill road");
   await click("Take the ford");
   await click("Follow the flour");
-  await click("Switch to player");
-  await propose("Hold down");
-  await click("Switch to player");
-  await propose("Reach the stopped");
+  await page.getByRole("tab", { name: "Player view" }).click();
+  await confirm("Hold down");
+  await page.getByRole("tab", { name: "Player view" }).click();
+  await confirm("Reach the stopped");
   await click("Climb upstairs");
-  await click("Switch to player");
-  await propose("Carry the basin");
+  await page.getByRole("tab", { name: "Player view" }).click();
+  await confirm("Carry the basin");
   await click("Carry the bell home");
   await expect(page.getByText(/startled apprentice/)).toHaveCount(0);
   await click("Hang the bell");
-  await expect(page.getByText(/startled apprentice/)).toBeVisible();
   await expect(page.getByText("Rehearsal complete")).toBeVisible();
+  await expect(page.getByText(/startled apprentice/)).toHaveCount(0);
+  await page.getByRole("tab", { name: "Player view" }).click();
+  await expect(page.getByText(/startled apprentice/)).toBeVisible();
+  await page.getByRole("tab", { name: "GM view" }).click();
   await click("Reset adventure");
   await page
     .getByRole("alertdialog")
     .getByRole("button", { name: "Reset" })
     .click();
-  await click("Switch to player");
+  await page.getByRole("tab", { name: "Player view" }).click();
   await expect(page.getByRole("button", { name: "Add Fighter" })).toBeVisible();
 });
 
@@ -72,11 +76,9 @@ test("a hero added by mistake can be removed", async ({ page }) => {
     story.heroes[1].name,
   );
   await expect(players.getByRole("status")).toContainText("Add 1 more");
-  await expect(page.getByRole("button", { name: /^Propose/ })).toHaveCount(0);
+  await expect(page.locator("[data-propose]")).toHaveCount(0);
   await click("Add " + story.heroes[0].name);
-  await expect(
-    page.getByRole("button", { name: /^Propose/ }).first(),
-  ).toBeVisible();
+  await expect(page.locator("[data-propose]").first()).toBeVisible();
 });
 
 test("guide follows the party and never exposes future locations", async ({
@@ -102,7 +104,7 @@ test("guide follows the party and never exposes future locations", async ({
   await expect(modal.getByText(/Festival green/)).toHaveCount(0);
   await click("Close");
   await expect(page.getByRole("button", { name: "Journey" })).toBeFocused();
-  await click("Propose · Promise");
+  await propose(page, "Promise");
   await expect(page.locator("[data-pending]")).toContainText(
     "Awaiting confirmation",
   );
@@ -111,7 +113,7 @@ test("guide follows the party and never exposes future locations", async ({
   await expect(page.getByText(/Climb to the belfry/)).toHaveCount(0);
   const change = page.getByRole("button", { name: "Change adventure" });
   await expect(change).toHaveCount(0);
-  await click("Switch to GM");
+  await page.getByRole("tab", { name: "GM view" }).click();
   await expect(change).toBeVisible();
   await click("Confirm proposal");
   await click("Climb to the belfry");
@@ -119,7 +121,7 @@ test("guide follows the party and never exposes future locations", async ({
     page.getByRole("navigation", { name: "Adventure tools" }),
   ).toHaveCSS("position", "static");
   await expect(page.getByText(/Study the footprints/)).toBeVisible();
-  await click("Switch to player");
+  await page.getByRole("tab", { name: "Player view" }).click();
   await expect(page.getByText(/GM only/)).toHaveCount(0);
   await click("Journey");
   await expect(modal.getByRole("img")).toHaveAccessibleName(
@@ -151,11 +153,11 @@ test("the DM can inspect clues while deciding the innkeeper proposal", async ({
   const response = page.waitForResponse((r) =>
     r.url().endsWith("/api/rehearsal"),
   );
-  await click("Propose · Ask");
+  await propose(page, "Ask");
   const guest = await (await response).text();
   expect(guest).not.toContain(point.truth);
   expect(guest).not.toContain(reply);
-  await click("Switch to GM");
+  await page.getByRole("tab", { name: "GM view" }).click();
   const guide = page.getByRole("complementary", {
     name: "Private scene guide",
   });
@@ -178,9 +180,18 @@ test("the DM can inspect clues while deciding the innkeeper proposal", async ({
     tower.getByText("Promise to find the festival bell"),
   ).toBeVisible();
   await expect(tower).not.toContainText(ask.label);
+  // Two or more responses start collapsed; one on its own is open.
+  for (const list of await guide.locator(".clue-moves").all()) {
+    const rows = list.locator("details");
+    const only = (await list.locator(":scope > :not(small)").count()) === 1;
+    for (const row of await rows.all())
+      expect(await row.evaluate((node) => node.hasAttribute("open"))).toBe(
+        only,
+      );
+  }
   await click("Confirm proposal");
   await expect(guide.getByText("Direction revealed")).toBeVisible();
-  await click("Switch to player");
+  await page.getByRole("tab", { name: "Player view" }).click();
   await expect(guide).toHaveCount(0);
   await expect(page.getByRole("status")).toContainText(reply);
   expect(await page.content()).not.toContain(point.truth);
@@ -195,12 +206,42 @@ test("the GM reveals a secret map glyph while the party keeps its proposal", asy
   await page.getByRole("button", { name: story.title }).click();
   for (const hero of story.heroes.slice(0, 3))
     await page.getByRole("button", { name: "Add " + hero.name }).click();
+  const explore = page.getByRole("region", { name: "Explore the scene" });
+  await expect(explore.getByRole("application")).toBeVisible();
+  await expect(explore.locator(".map-options")).toHaveCount(0);
+  const board = explore.locator(".atlas-scroll");
+  for (const width of [320, 1280]) {
+    await page.setViewportSize({ width, height: 720 });
+    await expect
+      .poll(() =>
+        board.evaluate((el) =>
+          Math.max(
+            el.scrollHeight - el.clientHeight,
+            el.scrollWidth - el.clientWidth,
+          ),
+        ),
+      )
+      .toBeLessThanOrEqual(1);
+  }
+  await explore.locator(".map-target").filter({ hasText: "Fiddler" }).click();
+  await expect(explore.getByLabel("Inspect object")).toHaveCount(0);
+  await expect(explore.locator(".inspector").first()).toContainText(
+    "Move beside this object",
+  );
+  await expect(explore).not.toContainText("rosin dust");
+  const expand = explore.getByRole("button", { name: "Open full map" });
+  await expand.click();
+  await page.keyboard.press("Escape");
+  await expect(expand).toBeFocused();
   await click("Expand scene map");
   const guide = page.getByRole("dialog");
   await expect(guide).toHaveAccessibleName("Scene map");
   await expect(guide.getByRole("navigation")).toHaveCount(0);
   const inspector = guide.getByLabel("Inspect object");
-  await expect(inspector).not.toContainText("Hidden chest");
+  await expect(inspector).toHaveCount(0);
+  await expect(guide.getByRole("application")).not.toContainText(
+    "Hidden chest",
+  );
   await expect(guide.getByText("Reset positions")).toHaveCount(0);
   const grid = guide.getByRole("application");
   const target = await grid
@@ -225,7 +266,7 @@ test("the GM reveals a secret map glyph while the party keeps its proposal", asy
     "**/api/rehearsal",
     async (route) => {
       // Inspect the UI while the server response is still pending.
-      await expect(page.locator("[data-switch]")).toBeEnabled();
+      await expect(page.getByRole("tab", { name: "GM view" })).toBeEnabled();
       await expect(guide.getByRole("button", { name: "Close" })).toBeEnabled();
       await route.continue();
     },
@@ -237,17 +278,60 @@ test("the GM reveals a secret map glyph while the party keeps its proposal", asy
       y: target!.y - bounds!.y + target!.height / 2,
     },
   });
-  await expect(grid.locator(".walking-hero").first()).toHaveCSS(
-    "transition-property",
-    "transform",
-  );
+  const walker = grid.locator('[data-walker="hero0"]');
+  await expect
+    .poll(() =>
+      walker.evaluateAll(
+        (layers) =>
+          layers.filter((layer) => layer.getAnimations().length).length,
+      ),
+    )
+    .toBe(2);
+  const readSteps = () =>
+    walker.first().evaluate((el) =>
+      (el.getAnimations()[0].effect as KeyframeEffect)
+        .getKeyframes()
+        .map((frame) => {
+          const matrix = new DOMMatrix(String(frame.transform));
+          return [matrix.e, matrix.f];
+        }),
+    );
+  const steps = await readSteps();
+  expect(steps.length).toBeGreaterThan(2);
+  for (let i = 1; i < steps.length; i++) {
+    expect(
+      Math.abs(steps[i][0] - steps[i - 1][0]) +
+        Math.abs(steps[i][1] - steps[i - 1][1]),
+    ).toBe(16);
+  }
   await expect(guide.locator(".explore")).toContainText("Fiddler · I6");
   await expect(guide.locator(".explore")).toContainText("rosin dust");
   expect((await grid.boundingBox())!.y).toBe(top);
   await expect(guide.locator(".explore")).not.toContainText("Hidden chest");
+  // Cross to the far side of the Fiddler. A direct walk would cross I6.
+  const beside = (offset: number) =>
+    grid.click({
+      position: {
+        x: target!.x - bounds!.x + target!.width * offset,
+        y: target!.y - bounds!.y + target!.height / 2,
+      },
+    });
+  await beside(1.5);
+  await expect(guide.locator(".hero-position")).toContainText("J6");
+  const detour = (await readSteps()).slice(-5);
+  expect(detour).toHaveLength(5);
+  expect(detour[0]).toEqual([7 * 16, 5 * 16]);
+  expect(detour[4]).toEqual([9 * 16, 5 * 16]);
+  expect(detour).not.toContainEqual([8 * 16, 5 * 16]);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await beside(-0.5);
+  await expect(guide.locator(".hero-position")).toContainText("H6");
+  expect(await walker.first().evaluate((el) => el.getAnimations().length)).toBe(
+    0,
+  );
   await click("Close");
-  await page.getByRole("button", { name: /Propose · Promise/ }).click();
-  await click("Switch to GM");
+  await propose(page, "Promise");
+  await page.getByRole("tab", { name: "GM view" }).click();
   await click("Scene map");
   await expect(guide).toHaveAccessibleName("Scene map");
   await expect(guide.getByRole("navigation")).toHaveCount(0);
@@ -256,9 +340,10 @@ test("the GM reveals a secret map glyph while the party keeps its proposal", asy
   await click("Reveal");
   await expect(guide.getByRole("button", { name: "Conceal" })).toBeVisible();
   await click("Close");
-  await click("Switch to player");
+  await page.getByRole("tab", { name: "Player view" }).click();
   await click("Expand scene map");
-  await expect(inspector).toContainText("Hidden chest");
+  await expect(inspector).toHaveCount(0);
+  await expect(guide.getByRole("application")).toContainText("Hidden chest");
   await expect(guide.getByRole("button", { name: "Conceal" })).toHaveCount(0);
 });
 
@@ -269,10 +354,8 @@ test("the GM can preview a move, zoom and temporarily pan the scene map", async 
   await page.getByRole("button", { name: story.title }).click();
   for (const hero of story.heroes.slice(0, 3))
     await page.getByRole("button", { name: "Add " + hero.name }).click();
-  await page.getByRole("button", { name: "Switch to GM" }).click();
-  await expect(
-    page.getByRole("button", { name: "Switch to player" }),
-  ).toBeVisible();
+  await page.getByRole("tab", { name: "GM view" }).click();
+  await expect(page.getByRole("tab", { name: "Player view" })).toBeVisible();
   await page.getByRole("button", { name: "Scene map", exact: true }).click();
   const guide = page.getByRole("dialog");
   const grid = guide.getByRole("application");

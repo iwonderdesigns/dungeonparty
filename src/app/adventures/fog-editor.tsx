@@ -4,7 +4,7 @@ import { useState } from "react";
 import type { Draft } from "../../contracts/adventure";
 import type { Point, Region } from "../../contracts/fog";
 import { arrive, atlasView, layoutFor } from "../../engine/fog";
-import { VertexHandles } from "./vertex-handles";
+import { regionCorner, VertexHandles } from "./vertex-handles";
 import { AtlasLayer } from "../atlas-layer";
 
 // Place the number in the widest interior span near the top of the region.
@@ -100,15 +100,19 @@ export function useFogEditor(
     selectCorner(undefined);
     pick(i);
   }
-  function add(point: Point) {
+  function add(point: Point, shift: boolean, canvas: HTMLDivElement) {
     if (!drawing || vertices.length >= 64) return;
-    const x = Math.max(0, Math.min(2480, Math.round(point.x)));
-    const y = Math.max(0, Math.min(4840, Math.round(point.y)));
-    if (points.some((p) => p.x === x && p.y === y)) return;
     const i =
       drawing === "replace"
-        ? insertionIndex(points, { x, y }, 10 / zoom)
+        ? insertionIndex(points, point, 10 / zoom)
         : points.length;
+    const { x, y } = regionCorner(
+      point,
+      canvas.clientWidth,
+      canvas.clientHeight,
+      shift ? points.at(i - 1) : undefined,
+    );
+    if (points.some((p) => p.x === x && p.y === y)) return;
     selectCorner(i);
     edit([...points.slice(0, i), { x, y }, ...points.slice(i)]);
   }
@@ -249,7 +253,9 @@ export function useFogEditor(
               : "Editing the outline of " + region.name + "."}
           </p>
           <p>
-            Drag a corner to move it or select it to delete it.{" "}
+            Drag a corner to move it or select it to delete it. Hold Shift while
+            placing or dragging a corner to snap the edge from the previous
+            corner to 45° increments.{" "}
             {drawing === "replace" ? "Click an edge to insert a corner." : ""}
           </p>
           <strong>{vertices.length} / 64 corners</strong>

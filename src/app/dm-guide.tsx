@@ -17,36 +17,42 @@ function Moves({
       <small className="eyebrow">
         {moves.length === 1 ? "Player response" : "Possible player responses"}
       </small>
-      {moves.map((move) => (
-        <div key={move.id}>
-          <MoveSummary
-            label={move.label}
-            glyph={move.glyph}
-            image={pending !== move.id ? move.beforeImage : undefined}
-            check={move.check}
-          >
-            <RichText>{move.hint}</RichText>
-          </MoveSummary>
-          {pending === move.id ? (
+      {moves.map((move) =>
+        pending === move.id ? (
+          <div key={move.id}>
+            <MoveSummary label={move.label} glyph={move.glyph} />
             <div className="text-(--mint)">Proposed · Review above</div>
-          ) : (
-            <>
-              {move.success !== move.hint && (
-                <div>
-                  <b>{move.failure ? "On success" : "On confirmation"}</b>
-                  <RichText>{move.success}</RichText>
-                </div>
-              )}
-              {move.failure && (
-                <div>
-                  <b>On failure</b>
-                  <RichText>{move.failure}</RichText>
-                </div>
-              )}
-            </>
-          )}
-        </div>
-      ))}
+          </div>
+        ) : (
+          // Start collapsed so a long list can be scanned by name and check.
+          <details key={move.id} open={moves.length === 1}>
+            <summary>
+              <ActionGlyph glyph={move.glyph} /> {move.label}
+              {move.check && <span>{move.check}</span>}
+            </summary>
+            {move.beforeImage && (
+              <AdventureImage
+                asset={move.beforeImage}
+                alt=""
+                className="action-art"
+              />
+            )}
+            <RichText>{move.hint}</RichText>
+            {move.success !== move.hint && (
+              <div>
+                <b>{move.failure ? "On success" : "On confirmation"}</b>
+                <RichText>{move.success}</RichText>
+              </div>
+            )}
+            {move.failure && (
+              <div>
+                <b>On failure</b>
+                <RichText>{move.failure}</RichText>
+              </div>
+            )}
+          </details>
+        ),
+      )}
     </div>
   );
 }

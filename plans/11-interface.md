@@ -2,9 +2,9 @@
 
 ## Roles and controls
 
-The solo chooser labels a campaign separately from the short examples. The practice lobby displays the guest range for the current published preset. The GM starts the room once the required players join. In an adventure with heroes each player recruits their own. A silent participant can lead, help, propose, or leave a decision to someone else. Solo rehearsal uses a role switch, while durable practice gets the viewer's role from the server.
+The solo chooser labels a campaign separately from the short examples. The practice lobby displays the guest range for the current published preset. The GM starts the room once the required players join. In an adventure with heroes each player recruits their own. A silent participant can lead, help, propose, or leave a decision to someone else. Solo rehearsal has **Player view** and **GM view** tabs, while durable practice gets the viewer's role from the server.
 
-Keep the current goal, role, party and eligible actions in reading order. Shared party inventory appears in the Field guide, separate from personal equipment. Announce a confirmed check with its dice and result. Show a textual pulse warning, initiative and numbered enemies. Show only the current actor's legal moves. A GM sees private narration, proposals, exit choices and enemy actions. Staff tools use a separate login and never provide room access.
+Keep the current goal, role, party and eligible actions in reading order. Shared party inventory appears in the Field guide, separate from personal equipment. Announce a confirmed check with its dice and result. Show a textual pulse warning, initiative and numbered enemies. Show only the current actor's legal moves. In **GM view** a GM sees private narration, proposals, exit choices and enemy actions. The story, artwork and last result are in their **Player view** tab. Staff tools use a separate login and never provide room access.
 
 ## Room sidebar
 
@@ -12,11 +12,11 @@ Players and GMs share a full-width desktop layout. The GM sidebar contains invit
 
 ## Shared campaign turns
 
-The turn guide announces the location and current decision. Its button moves keyboard focus to the relevant move, ruling, battle, exit or trail. Live updates do not move focus automatically. Supporting players see the lead’s public options and can take the lead or help. The guide stays in the page flow on narrow or short screens.
+Each player has a turn panel under the story. It shows the goal, announces one next step and holds the controls for it. The lead opens a move and proposes it. Supporting players see the lead’s public options and can take the lead or help. The GM’s turn guide sits in the rail, and its button moves keyboard focus to the ruling, battle, exit or trail. Live updates do not move focus automatically.
 
 ## Worked keyboard path
 
-At 320 CSS pixels with enlarged text, Tab to the adventure and press Enter. Focus lands on the story heading. Tab to a hero and recruit three. After the third, focus moves to a proposal. Choose the promise and press Enter. Use the focused role switch, confirm the proposal and read its outcome. Advance using the next scene control. The player view must contain no private narration. Repeat at desktop width and after a network interruption.
+At 320 CSS pixels with enlarged text, Tab to the adventure and press Enter. Focus lands on the story heading. Tab to a hero and recruit three. After the third, focus moves to a proposal. Tab to the promise and press Enter to open it, then Tab to **Propose this move** and press Enter. Focus moves to the **Player view** tab. Press Right Arrow for **GM view**, Tab past the jump link to the proposal, confirm it and focus moves to the exits. Read the outcome in **Player view**. Advance from **GM view** using the next scene control. The player view must contain no private narration. Repeat at desktop width and after a network interruption.
 
 ## Review questions
 

@@ -8,6 +8,32 @@ const envelope = {
   observedSeq: z.string().regex(/^(0|[1-9]\d{0,15})$/),
   sceneVisit: z.int().positive(),
 };
+export const ability = z.enum(["str", "dex", "con", "int", "wis", "cha"]);
+export const abilityNames: Record<z.infer<typeof ability>, string> = {
+  str: "Strength",
+  dex: "Dexterity",
+  con: "Constitution",
+  int: "Intelligence",
+  wis: "Wisdom",
+  cha: "Charisma",
+};
+export const rollSides = [4, 6, 8, 10, 12, 20] as const;
+export const maxDice = 12;
+// The GM chooses these. The server rolls when the chosen player accepts.
+const rollTerms = z.strictObject({
+  hero: z.int().min(0).max(5),
+  ability: ability.optional(),
+  dc: z.int().min(1).max(100).optional(),
+  dice: z.array(z.literal(rollSides)).min(1).max(maxDice),
+  reason: z.string().trim().min(1).max(100).optional(),
+});
+export const rollRequest = rollTerms.extend({ requestId: z.uuid() });
+/** Group dice for display, such as 2d6 + 1d8. */
+export function diceNotation(dice: readonly number[]) {
+  const counts = new Map<number, number>();
+  for (const sides of dice) counts.set(sides, (counts.get(sides) ?? 0) + 1);
+  return [...counts].map(([sides, n]) => n + "d" + sides).join(" + ");
+}
 export const rehearsalRegion = z.strictObject({
   ...envelope,
   type: z.literal("setRegion"),
@@ -69,11 +95,52 @@ export const command = z.discriminatedUnion("type", [
     type: z.literal("advance"),
     exit: z.int().nonnegative(),
   }),
+  rollTerms.extend({ ...envelope, type: z.literal("requestRoll") }),
+  z.strictObject({ ...envelope, type: z.literal("roll"), requestId: z.uuid() }),
+  z.strictObject({
+    ...envelope,
+    type: z.literal("cancelRoll"),
+    requestId: z.uuid(),
+  }),
   z.strictObject({ ...envelope, type: z.literal("reset") }),
 ]);
 export type Command = z.infer<typeof command>;
 export type Role = "guest" | "dm";
+// A command can resolve a check and then roll initiative.
+export const rollEvent = z.strictObject({
+  seq: envelope.observedSeq,
+  kind: z.enum(["check", "attack", "save", "initiative", "request"]),
+  dice: z
+    .array(
+      z
+        .strictObject({
+          sides: z.int().min(2).max(20),
+          value: z.int().positive(),
+          label: z.string().optional(),
+        })
+        .refine((d) => d.value <= d.sides),
+    )
+    .min(1)
+    .max(maxDice),
+  passed: z.boolean().optional(),
+  total: z.int().optional(),
+  dc: z.int().optional(),
+  skill: id.optional(),
+  text: z.string().optional(),
+  roller: z.string().optional(),
+});
+export type RollEvent = z.infer<typeof rollEvent>;
+export const inspectionResult = z.strictObject({
+  seq: envelope.observedSeq,
+  object: z.string(),
+  followUp: z.boolean().optional(),
+  narration: z.string().optional(),
+  passed: z.boolean(),
+  unlocked: z.array(z.string()),
+});
 export type JournalEntry = {
+  inspection?: z.infer<typeof inspectionResult>;
+  rolls?: RollEvent[];
   failureImage?: string;
   successImage?: string;
   place: string;
@@ -165,6 +232,12 @@ export type View = {
   exits: { index: number; label: string }[];
   pack: string[];
   pending?: ActionSummary & { proposalId: string };
+  rollRequest?: z.infer<typeof rollRequest> & {
+    name: string;
+    modifier: number;
+    /** This viewer can roll it. */
+    mine: boolean;
+  };
   note?: string;
   party?: {
     choices: { name: string; hp: number; ac: number; attack: string }[];

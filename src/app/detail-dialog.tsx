@@ -14,13 +14,17 @@ import {
 export function useDetailDialog(title: string) {
   const [visible, setVisible] = useState(false);
 
-  function show(event: MouseEvent<HTMLButtonElement>) {
+  function showFrom(trigger: HTMLButtonElement | null) {
     // Native dialogs restore focus to the active element, including on Escape.
-    event.currentTarget.focus({ preventScroll: true });
+    trigger?.focus({ preventScroll: true });
     setVisible(true);
   }
 
-  return { title, visible, show, onClose: () => setVisible(false) };
+  function show(event: MouseEvent<HTMLButtonElement>) {
+    showFrom(event.currentTarget);
+  }
+
+  return { title, visible, show, showFrom, onClose: () => setVisible(false) };
 }
 
 export function DetailDialog({

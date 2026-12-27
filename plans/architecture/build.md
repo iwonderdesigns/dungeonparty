@@ -1,5 +1,35 @@
 # Implementation handoff · start here
 
+## Fog region corners
+
+The Workshop uses the same map-space projection for Shift-click and Shift-drag. Run the Workshop guards check for zoomed drag, modifier toggling and undo, or `bun run test` for angle and boundary cases.
+
+## Grid movement
+
+The server, drag preview and animated map use `heroPath` from `src/contracts/maps.ts`. It walks four directions through open squares and ignores hidden objects. Each accepted move saves the destination in one command. Map viewers animate between committed positions. Run `bun run test` for pathfinding and command validation and `bun run test:e2e` for the animated detour and reduced motion.
+
+## Player exploration
+
+The shared and rehearsal player views use SceneMap inline and share the full map dialog with the Field Guide. Playwright checks object selection, fit at 320px and desktop widths, expansion and Escape in `tests/e2e/adventure.spec.ts`. Workshop player previews use the same compact controls. The player map uses its existing nearby squares for details, hover text and action buttons. This presentation change leaves command eligibility unchanged. GM and editing tools remain separate.
+
+## Party discoveries
+
+Confirmed map inspections and their unlocked follow-ups add optional public metadata to the existing bounded journal. Older rolled follow-ups are linked on read by matching the public location and action label to the latest retained unlock. No migration is needed. Unread counts are local to the mounted view. The Workshop preview returns inspection entries for the current preview session. Run `bun run test:e2e` for the simulated inspection sequence and `bun run test:publishing` for preview visibility.
+
+## Proposals from an old view
+
+`play` in `src/server/rooms.ts` normally refuses a command whose `observedSeq` is behind the room. A `propose` is accepted when every missed action is another seat’s `help` or `moveMapPiece`. The engine then checks the scene, lead, pending proposal and eligibility against the current state. `bun run test:publishing` covers both the accepted and refused cases.
+
+## Shared dice
+
+New journal entries can hold structured dice outcomes. Older entries remain readable. The engine records the injected draws with the command’s observed sequence. The GM, players, rehearsal and map preview use those values for presentation. No database migration is needed. Run `bun run test` and `TEST_SHARED=1 bunx playwright test` to check face orientation, roll recording and delivery across browsers.
+
+The GM can also request a roll with `requestRoll`. The open request is stored in the room snapshot. `roll` is accepted only from the chosen seat and `cancelRoll` only from the GM. The server draws the dice, and the result changes no facts, items or HP. This needs no database migration.
+
+## Local startup
+
+After [local room setup](../../README.md#run-a-durable-practice-room), `bun run dev:full` starts local Supabase before the existing loopback dev server. It supports the default Podman machine on macOS. It does not seed or reset the database.
+
 ## Shared UI and draft safety
 
 See the [UI audit follow-up](../ui-audit/README.md) for the shared components and visual checks. Run `TEST_SHARED=1 bun run test:e2e --workers=1` for room entry and hero creation. With the local room setup, `bun run test:rooms -g "Workshop guards"` exercises the editor using simulated auth, draft and artwork responses. No new migration is required.

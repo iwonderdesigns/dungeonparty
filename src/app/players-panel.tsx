@@ -9,7 +9,7 @@ import type { Intent } from "./table";
 const smallestParty = 3;
 
 /** The party beside the scene. One person adds and controls every hero in a
- * rehearsal. In a room, each player sees the others and their own support moves. */
+ * rehearsal. In a room, each player sees the others. */
 export function PlayersPanel({
   view,
   act,
@@ -27,13 +27,14 @@ export function PlayersPanel({
     if (!hero) return [];
     const canSupport =
       !dm &&
+      // In a room, the turn panel offers Lead and Help.
+      !shared &&
       party.ready &&
       !view.pending &&
       !party.combat &&
-      party.lead !== index &&
-      (!shared || index === party.seat);
+      party.lead !== index;
     // The sidebar already shows this player's own hero.
-    if (sidebar && party.seat === index && !canSupport) return [];
+    if (sidebar && party.seat === index) return [];
     return [{ hero, index, canSupport }];
   });
   if (!heroes.length && party.ready) return null;
@@ -73,9 +74,7 @@ export function PlayersPanel({
           {shared
             ? "Each player chooses a hero. Waiting for the party."
             : `${party.sheets.length} of ${smallestParty} heroes added. ` +
-              (dm
-                ? "Switch to player to add more."
-                : `Add ${missing} more to begin.`)}
+              `Add ${missing} more to begin.`}
         </p>
       )}
       {supports && (

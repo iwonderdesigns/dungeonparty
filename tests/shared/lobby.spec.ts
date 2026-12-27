@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { propose } from "../moves";
 
 async function host(page: Page) {
   await page.getByRole("tab", { name: "Host" }).click();
@@ -92,7 +93,7 @@ test("shared practice joins from a link and starts across four profiles", async 
     const goal = dmSidebar.getByRole("region", { name: "Current Goal" });
     await expect(goal).toContainText("Waiting for a player proposal.");
     await expect(
-      dm.locator("[data-table] .turn-guide, [data-table] [data-party]"),
+      dm.locator("[data-table] [data-turn], [data-table] [data-party]"),
     ).toHaveCount(0);
     for (const name of [
       "Current Goal",
@@ -127,7 +128,9 @@ test("shared practice joins from a link and starts across four profiles", async 
       await expect(page.getByText(/Current goal/i)).toBeVisible({
         timeout: 12000,
       });
-      await expect(page.getByText(/Switch to/)).toHaveCount(0);
+      await expect(page.getByRole("tab", { name: "GM view" })).toHaveCount(
+        page === dm ? 1 : 0,
+      );
     }
     for (const page of pages) {
       await expect(
@@ -141,19 +144,23 @@ test("shared practice joins from a link and starts across four profiles", async 
     await expect(
       tools.getByRole("complementary", { name: "My Character" }),
     ).toBeVisible();
+    // The goal sits with the next step, which comes before the map.
+    const turn = (page: Page) => page.locator(".turn-panel");
+    await expect(turn(leader)).toContainText("Current goal");
+    await expect(tools.getByText(/Current goal/i)).toHaveCount(0);
     await expect(
-      tools.getByRole("region", { name: "Current Goal" }),
+      turn(leader).getByRole("heading", { name: /Your turn: choose/ }),
     ).toBeVisible();
-    await expect(leader.locator("[data-table] .scene-goal")).toHaveCount(0);
+    expect((await turn(leader).boundingBox())!.y).toBeLessThan(
+      (await leader.locator(".scene-explorer").boundingBox())!.y,
+    );
     await expect(
       leader.getByText(/You are hero|The lead hero proposes/),
     ).toHaveCount(0);
     await expect(
-      support.getByRole("button", { name: /Lead with hero/ }),
+      support.getByRole("button", { name: "Take the lead" }),
     ).toBeVisible();
-    await expect(
-      support.getByRole("button", { name: /Help using hero/ }),
-    ).toBeVisible();
+    await expect(support.getByRole("button", { name: /^Help / })).toBeVisible();
     await expect(
       support
         .locator(".room-sidebar")
@@ -162,25 +169,40 @@ test("shared practice joins from a link and starts across four profiles", async 
     await expect(
       support.getByRole("button", { name: "Change hero" }),
     ).toHaveCount(0);
-    await support.getByRole("button", { name: /See options/ }).click();
-    await expect(support.locator("[data-options]")).toBeFocused();
-    await expect(support.locator("[data-options]")).toContainText(
-      "Promise to find",
-    );
-    await expect(
-      support.getByRole("button", { name: /Propose ·/ }),
-    ).toHaveCount(0);
-    await leader.getByRole("button", { name: /See moves/ }).click();
-    await expect(leader.locator("[data-propose]").first()).toBeFocused();
-    await leader
-      .getByRole("button", { name: /Propose · Promise to find/ })
-      .click();
+    await expect(turn(support)).toContainText("is choosing a move");
+    await expect(turn(support)).toContainText("Promise to find");
+    await expect(support.locator("[data-propose]")).toHaveCount(0);
+    await support.getByRole("button", { name: /^Help / }).click();
+    await expect(turn(support)).toContainText("You’re helping");
+    // The lead can propose at once, before this update reaches their screen.
+    // A proposal that arrives while the GM reads the player view marks the tab.
+    const views = dm.getByRole("tablist", { name: "View" });
+    await views.getByRole("tab", { name: "Player view" }).click();
+    const waiting = views.getByRole("tab", {
+      name: /GM view.*Proposal waiting/,
+    });
+    await expect(waiting).toHaveCount(0);
+    await propose(leader, "Promise to find");
+    await expect(waiting.locator(".tab-marker")).toBeVisible({
+      timeout: 12000,
+    });
+    await expect(dm.locator(".story")).toBeVisible();
+    await expect(dm.locator("[data-pending]")).toContainText("Open GM view");
+    await expect(dm.getByText(/GM only/)).toBeHidden();
+    await expect(dm.locator("[data-propose]")).toHaveCount(0);
     await goal.getByRole("button", { name: /Review move/ }).click();
-    await expect(dm.locator(".dm-ruling")).toBeFocused();
     await expect(
-      support.getByRole("button", { name: /See proposal/ }),
+      views.getByRole("tab", { name: "GM view", selected: true }),
     ).toBeVisible();
-    await expect(support.locator("[data-options]")).toHaveCount(0);
+    await expect(waiting).toHaveCount(0);
+    await expect(dm.locator(".story")).toHaveCount(0);
+    await expect(dm.locator(".dm-ruling")).toBeFocused();
+    for (const page of [leader, support]) {
+      await expect(turn(page)).toContainText("Waiting for the GM to decide", {
+        timeout: 12000,
+      });
+      await expect(turn(page).locator(".moves")).toHaveCount(0);
+    }
     await dm.getByRole("button", { name: "Confirm proposal" }).click();
     await expect(tools.locator("[data-trail]")).toContainText("1");
     await dm.getByRole("button", { name: /See exits/ }).click();
@@ -277,15 +299,21 @@ test("one ready player and the DM can play the opening turn", async ({
     await start.click();
     const tools = guest.getByRole("navigation", { name: "Adventure tools" });
     const location = tools.getByRole("region", { name: "My Location" });
-    const thumbnail = location.getByRole("button", {
+    const expandMap = location.getByRole("button", {
       name: "Expand scene map",
     });
-    await expect(thumbnail.locator("svg").first()).toBeVisible({
+    await expect(
+      guest
+        .getByRole("region", { name: "Explore the scene" })
+        .getByRole("application"),
+    ).toBeVisible({
       timeout: 12000,
     });
     await expect(guest.locator("[data-party]")).toBeHidden();
-    await thumbnail.click();
-    await expect(guest.getByRole("application")).toBeVisible();
+    await expandMap.click();
+    await expect(
+      guest.getByRole("dialog", { name: "Scene map" }).getByRole("application"),
+    ).toBeVisible();
     await guest.getByRole("button", { name: "Close", exact: true }).click();
     await tools.getByRole("button", { name: "Journey" }).click();
     await expect(
@@ -297,10 +325,10 @@ test("one ready player and the DM can play the opening turn", async ({
         () => document.documentElement.scrollWidth <= window.innerWidth,
       ),
     ).toBe(true);
-    await guest
-      .getByRole("button", { name: /Propose · Promise to find/ })
-      .click();
+    await propose(guest, "Promise to find");
     await dm.getByRole("button", { name: /Confirm proposal/ }).click();
+    await expect(dm.getByRole("status")).toHaveCount(0);
+    await dm.getByRole("tab", { name: "Player view" }).click();
     for (const page of [dm, guest]) {
       const outcome = page.getByRole("status");
       await expect(outcome).toContainText("Last action · Ash · Ranger");
@@ -308,8 +336,68 @@ test("one ready player and the DM can play the opening turn", async ({
       await expect(outcome).toContainText("The fiddler gives you until");
       await expect(page.locator("[data-party] [data-outcome]")).toHaveCount(0);
     }
+    await dm.getByRole("tab", { name: "GM view" }).click();
     await dm.getByRole("button", { name: /Climb to the belfry/ }).click();
     await expect(guest.locator("[data-outcome]")).toHaveCount(0);
+    await guest.setViewportSize({ width: 320, height: 540 });
+    await guest.emulateMedia({ reducedMotion: "reduce" });
+    await propose(guest, "Follow the tracks");
+    await dm.getByRole("button", { name: /Confirm proposal/ }).click();
+    const roll = (page: typeof dm) =>
+      page.getByRole("dialog", { name: "Ash (Ranger) is rolling" });
+    await expect(roll(dm)).toContainText("Rolling…");
+    await expect(roll(dm)).toContainText(/Success!|Setback!/);
+    await expect(roll(dm)).toContainText(/Dry stepping stones|Rain washes/);
+    await expect(roll(guest)).toHaveText((await roll(dm).textContent()) ?? "", {
+      timeout: 12000,
+    });
+    await expect(
+      roll(guest).getByRole("button", { name: "Close" }),
+    ).toBeInViewport({ ratio: 1 });
+    await dm.keyboard.press("Escape");
+    await expect(roll(dm)).toHaveCount(0);
+    await expect(dm.locator("[data-exit]")).toBeFocused();
+    await roll(guest).getByRole("button", { name: "Close" }).click();
+    await dm.getByRole("button", { name: "Refresh room" }).click();
+    await expect(roll(dm)).toHaveCount(0);
+    // The GM can ask for any stat, DC and mix of dice. The player rolls them.
+    await dm.getByRole("button", { name: "Ask for a roll" }).click();
+    const form = dm.getByRole("dialog", { name: "Ask for a roll" });
+    await expect(form.getByLabel("Hero")).toBeFocused();
+    await form.getByLabel("Stat").selectOption("dex");
+    await form.getByLabel("DC (optional)").fill("9");
+    await form.getByLabel("d20").fill("0");
+    await form.getByRole("button", { name: "Send roll request" }).click();
+    await expect(form.getByRole("alert")).toContainText("between 1 and 12");
+    await expect(form.getByLabel("d4")).toBeFocused();
+    await form.getByLabel("d6").fill("3");
+    await form.getByLabel("d8").fill("2");
+    await form.getByLabel("Reason (optional)").fill("Cross the wet roof");
+    await dm.keyboard.press("Escape");
+    await expect(form).toHaveCount(0);
+    await dm.getByRole("button", { name: "Ask for a roll" }).click();
+    await expect(form.getByLabel("Reason (optional)")).toHaveValue(
+      "Cross the wet roof",
+    );
+    await form.getByRole("button", { name: "Send roll request" }).click();
+    await expect(
+      dm.getByText(/Waiting for Ash · Ranger to roll/),
+    ).toBeVisible();
+    await guest
+      .getByRole("button", { name: "Roll 3d6 + 2d8" })
+      .click({ timeout: 12000 });
+    for (const page of [guest, dm]) {
+      await expect(roll(page)).toContainText("Cross the wet roof", {
+        timeout: 12000,
+      });
+      await expect(roll(page)).toContainText(/Success!|Setback!/);
+      await expect(roll(page).locator(".roll-values > span")).toHaveCount(5);
+      await expect(roll(page)).toContainText(/\d \+ \d.* = \d+ vs DC 9/);
+      await page.keyboard.press("Escape");
+    }
+    await expect(
+      dm.getByRole("button", { name: "Ask for a roll" }),
+    ).toBeVisible();
   } finally {
     await guest.close();
     await dm.close();

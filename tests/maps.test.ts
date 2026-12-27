@@ -6,6 +6,7 @@ import {
   withObjectLibrary,
 } from "../src/contracts/adventure";
 import {
+  heroPath,
   mapChanges,
   eraseStroke,
   paint,
@@ -482,6 +483,21 @@ it("shows shared artwork once per nearby or selected object while keeping its ac
     ...layout(),
     pieces: [painting, { ...glyphAt("Hero", 7, 12, "hero0"), mine: true }],
   };
+  const distant = renderToStaticMarkup(
+    createElement(SceneMap, {
+      map: {
+        ...map,
+        pieces: [painting, { ...glyphAt("Hero", 1, 1, "hero0"), mine: true }],
+      },
+      initialPiece: painting.id,
+      player: true,
+      act: () => {},
+    }),
+  );
+  expect(distant).toContain("Move beside this object");
+  expect(distant).not.toMatch(
+    /Inspect object|Three family portraits|Study the frame|A signature|map-item-art/,
+  );
   for (const initialPiece of [undefined, painting.id]) {
     const html = renderToStaticMarkup(
       createElement(SceneMap, {
@@ -748,4 +764,60 @@ it("can rehearse a route unlocked by collecting an object", () => {
   const result = simulate(compile(d, "pickup", 1));
   expect(result.accept.result).toBe("finished");
   expect(result.skip.result).toBe("finished");
+});
+
+it("walks the shortest grid route around footprints and heroes, ignoring hidden objects", () => {
+  const map = layout();
+  const hero = glyphAt("Hero", 1, 2, "hero0");
+  const end = { x: 5, y: 2 };
+  map.pieces = [
+    hero,
+    glyphAt("Table", 2, 1, "gTable", 3, 2),
+    glyphAt("Hero", 3, 3, "hero1"),
+    { ...glyphAt("Chest", 2, 3, "gHidden"), hidden: true },
+  ];
+  const path = heroPath(map, hero, end)!;
+  expect(path).toHaveLength(9);
+  expect(path[0]).toEqual({ x: 1, y: 2 });
+  expect(path.at(-1)).toEqual(end);
+  for (const [i, { x, y }] of path.entries()) {
+    if (i)
+      expect(Math.abs(x - path[i - 1].x) + Math.abs(y - path[i - 1].y)).toBe(1);
+    expect(x >= 2 && x <= 4 && y >= 1 && y <= 2).toBe(false);
+    expect([x, y]).not.toEqual([3, 3]);
+  }
+  map.pieces.splice(2, 1);
+  const shorter = heroPath(map, hero, end)!;
+  expect(shorter).toHaveLength(7);
+  expect(shorter).toContainEqual({ x: 2, y: 3 });
+  expect(heroPath(map, hero, { x: 4, y: 2 })).toBeNull();
+  expect(heroPath(map, hero, { x: map.width, y: 2 })).toBeNull();
+});
+
+it("rejects an enclosed destination on the server until the door opens", () => {
+  const pkg = parseCampaign(train);
+  const board = pkg.scenes[0].sceneMap!;
+  board.pieces = [glyphAt("Chair", 4, 5, "gChair")];
+  paint(board.build, 5, 4, 1);
+  paint(board.build, 6, 5, 3);
+  paint(board.build, 5, 6, 4);
+  paint(board.build, 5, 5, 0);
+  const state = initial(pkg);
+  const move = {
+    type: "moveMapPiece",
+    piece: "hero0",
+    x: 5,
+    y: 5,
+    commandId: crypto.randomUUID(),
+    observedSeq: "0",
+    sceneVisit: 1,
+  } as const;
+  for (const role of ["guest", "dm"] as const) {
+    expect(resolve(pkg, state, role, move, { seat: 0, size: 1 })).toBeNull();
+  }
+  paint(board.build, 5, 6, 2);
+  expect(
+    resolve(pkg, state, "guest", move, { seat: 0, size: 1 })?.maps[state.scene]
+      .hero0,
+  ).toMatchObject({ x: 5, y: 5 });
 });

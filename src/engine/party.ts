@@ -1,9 +1,8 @@
 import { z } from "zod";
-import { id, profile } from "../contracts/game";
+import { ability, id, profile } from "../contracts/game";
 
 const label = z.string().trim().min(1).max(100);
 const score = z.int().min(-5).max(10);
-export const ability = z.enum(["str", "dex", "con", "int", "wis", "cha"]);
 const die = z.int().min(2).max(20);
 const vitality = z.int().min(1).max(100);
 const zone = z.int().min(0).max(2);
@@ -140,6 +139,7 @@ export function rollCheck(
     card.stats[rule.ability] + (card.trained.includes(rule.skill) ? 2 : 0);
   const total = Math.max(first, second) + modifier;
   return {
+    total,
     passed: total >= rule.dc,
     log: `${card.name} · ${rule.skill} · d20 ${first}${second ? " or " + second : ""} · ${total} vs DC ${rule.dc} · ${total >= rule.dc ? "Success" : "Setback"}`,
   };
@@ -267,6 +267,9 @@ export function battleTurn(
     actor = c.order[c.turn],
     h = heroes[actor];
   const target = Number(choice.slice(-1));
+  let outcome:
+    | { passed: boolean; save?: { total: number; dc: number; roller: string } }
+    | undefined;
   if (choice === "enemy") {
     const i = actor - heroes.length,
       foe = b.enemies[i];
@@ -283,6 +286,7 @@ export function battleTurn(
         foe.extra,
         t.guard || c.weakened[i],
       );
+      outcome = { passed: strike.damage > 0 };
       c.weakened[i] = false;
       t.hp = Math.max(0, t.hp - strike.damage);
       p.log =
@@ -298,15 +302,18 @@ export function battleTurn(
       foe = b.enemies[target];
     function save(stat: "wis" | "dex") {
       const total = roll(20) + foe[stat];
-      const damage = total >= 13 ? 0 : roll(card.damage) + card.bonus;
+      const dc = 13;
+      outcome = { passed: total >= dc, save: { total, dc, roller: foe.name } };
+      const damage = total >= dc ? 0 : roll(card.damage) + card.bonus;
       return {
         damage,
-        text: `${stat.toUpperCase()} save ${total} vs 13 · ${damage} damage`,
+        text: `${stat.toUpperCase()} save ${total} vs ${dc} · ${damage} damage`,
       };
     }
     const strike = card.save
       ? save(card.save)
       : hit(roll, 5, foe.ac, card.damage, card.bonus);
+    outcome ??= { passed: strike.damage > 0 };
     if (card.weaken && strike.damage) c.weakened[target] = true;
     c.hp[target] = Math.max(0, c.hp[target] - strike.damage);
     p.log = card.attack + " → " + foe.name + " · " + strike.text;
@@ -337,7 +344,7 @@ export function battleTurn(
     });
     delete p.combat;
     p.log += wipe ? " · Party rescued at 1 HP." : " · Encounter complete.";
-    return;
+    return outcome;
   }
   c.moved = false;
   do {
@@ -365,4 +372,5 @@ export function battleTurn(
     }
     if (c.hp[next - heroes.length] > 0) break;
   } while (true);
+  return outcome;
 }

@@ -38,19 +38,28 @@ test("keyboard-only rehearsal at narrow width with reduced motion", async ({
         .filter({ hasText: "Hero " + i }),
     ).toContainText(story.heroes[0].name);
   }
-  await expect(
-    page.getByRole("button", { name: "Propose · Ask" }),
-  ).toBeFocused();
+  const move = page.locator("[data-propose]").first();
+  await expect(move).toBeFocused();
+  await key("Tab"); // The second move is the promise that opens the tower.
+  await key("Enter");
   await key("Tab");
-  await key("Enter");
   await expect(
-    page.getByRole("button", { name: "Switch to GM" }),
+    page.getByRole("button", { name: "Propose this move" }),
   ).toBeFocused();
+  await fits();
   await key("Enter");
+  await expect(page.getByRole("tab", { name: "Player view" })).toBeFocused();
+  await key("ArrowRight");
+  const gm = page.getByRole("tab", { name: "GM view" });
+  await expect(gm).toBeFocused();
+  await expect(gm).toHaveAttribute("aria-selected", "true");
+  await fits();
+  await key("Tab"); // Jump link to the reference tools.
+  await key("Tab");
   await expect(
     page.getByRole("button", { name: "Confirm proposal" }),
   ).toBeFocused();
   await key("Enter");
-  await expect(page.getByRole("status")).toBeFocused();
+  await expect(page.locator("[data-exit]")).toBeFocused();
   await fits();
 });
