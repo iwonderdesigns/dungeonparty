@@ -14,7 +14,7 @@ The server, drag preview and animated map use `heroPath` from `src/contracts/map
 
 ## Player exploration
 
-The shared and rehearsal player views use SceneMap inline and share the full map dialog with the Field Guide. Playwright checks object selection, fit at 320px and desktop widths, expansion and Escape in `tests/e2e/adventure.spec.ts`. Workshop player previews use the same compact controls. The player map uses its existing nearby squares for details, hover text and action buttons. This presentation change leaves command eligibility unchanged. GM and editing tools remain separate.
+Rehearsals and rooms render `PlayerScreen` once `playsGame` is true. Before that, players get the story and hero picker. `usePlayerScreen` keeps the open tab and what has been seen above the screen, so a rehearsal’s role switch does not reset it. The state is local and starts fresh after a reload. The Field guide is now for GMs only. This changes no commands or projections. The engine still accepts map moves during combat, but the player screen does not offer them. Playwright checks object selection, fit at 320px and desktop widths, expansion and Escape in `tests/e2e/adventure.spec.ts`. Workshop player previews use the same compact controls. The player map uses its existing nearby squares for details, hover text and action buttons. This presentation change leaves command eligibility unchanged. GM and editing tools remain separate.
 
 ## Party discoveries
 

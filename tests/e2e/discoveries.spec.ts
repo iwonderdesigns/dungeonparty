@@ -86,42 +86,41 @@ test("party notices wait for the roll and retain failed and successful inspectio
   await roll.getByRole("button", { name: "Close" }).click();
   await expect(notice).toContainText("New discovery");
   await expect(notice).toBeInViewport({ ratio: 1 });
-  await expect(
-    page.getByRole("button", { name: "Discoveries 2 new" }),
-  ).toBeVisible();
-  await page.getByRole("button", { name: "Expand scene map" }).click();
+  const log = page.locator('[data-tab="Log"]');
+  await expect(log).toContainText("2 new discoveries");
+  await page.getByRole("button", { name: "Close Story" }).click();
+  await page.getByRole("button", { name: "Open full map" }).click();
   const map = page.getByRole("dialog", { name: "Scene map" });
   await expect(
     map.getByRole("button", { name: /View discoveries/ }),
   ).toBeInViewport();
   await notice.click();
-  const trail = page.getByRole("dialog", { name: "Action trail" });
+  await expect(map).toHaveCount(0);
+  await expect(log).toBeFocused();
+  const trail = page.getByRole("region", { name: "Log", exact: true });
   await expect(trail.getByRole("listitem").first()).toContainText(
     "A pin sticks out.",
   );
   await expect(trail).toContainText("Lift the hinge");
   await expect(trail).not.toContainText("A folded note falls out.");
   await expect(trail.getByRole("listitem").last()).toContainText("Rust stains");
-  await page.keyboard.press("Escape");
-  await expect(map).toBeVisible();
-  await page.keyboard.press("Escape");
-  await page.getByRole("button", { name: "Discoveries", exact: true }).click();
+  await expect(log).not.toContainText("new discover");
   await trail.getByRole("tab", { name: "All actions" }).click();
   await page.keyboard.press("ArrowRight");
   await expect(trail.getByRole("tab", { name: "Discoveries" })).toBeFocused();
   await page.keyboard.press("Escape");
-  await expect(
-    page.getByRole("button", { name: "Discoveries", exact: true }),
-  ).toBeFocused();
+  await expect(trail).toHaveCount(0);
+  await expect(log).toBeFocused();
   await page.getByRole("tab", { name: "GM view" }).click();
   await expect(roll).toContainText("A folded note falls out.");
   await page.keyboard.press("Escape");
   await notice.click();
-  const latest = trail.getByRole("listitem").first();
+  const history = page.getByRole("dialog", { name: "Action trail" });
+  const latest = history.getByRole("listitem").first();
   await expect(latest).toContainText("Lift the hinge");
   await expect(latest).toContainText("A folded note falls out.");
   await expect(latest).toContainText("Follow-up");
-  await expect(trail).not.toContainText("The hinge jams.");
+  await expect(history).not.toContainText("The hinge jams.");
   delete state.history.at(-1)!.inspection;
   expect(
     project(pkg, state, "guest", seq).history.at(-1)?.inspection,

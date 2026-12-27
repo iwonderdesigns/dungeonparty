@@ -3,7 +3,6 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it } from "vitest";
 import { FieldGuide } from "../src/app/field-guide";
 import { IconButton } from "../src/app/icon-button";
-import { PlayerSidebar } from "../src/app/player-sidebar";
 import { Scene } from "../src/app/table";
 import { initial, project, resolve } from "../src/engine/game";
 import { parseCampaign } from "../src/engine/content";
@@ -33,48 +32,51 @@ function player(seat: number, role: "guest" | "dm" = "guest") {
   });
 }
 
-it("separates the player's references from the scene and uses only public map pieces", () => {
-  const view = player(0);
-  const character = createElement(PlayerSidebar, {
-    view: {
-      role: "guest",
-      phase: "active",
-      epoch: "1",
-      roomId: "room",
-      guests: 1,
-      minimumGuests: 1,
-      title: pkg.title,
-      observedSeq: "1",
-      scene: view,
-    },
-    offline: false,
-    edit: () => {},
-  });
-  const guide = renderToStaticMarkup(
-    createElement(FieldGuide, { view, act: () => {} }, character),
-  );
-  for (const label of [
-    "My Character",
-    "My Location",
-    "Journey Map",
-    "Our Actions",
-    "Party inventory",
-  ])
-    expect(guide).toContain(label);
-  expect(guide).toContain("Expand scene map");
-  expect(guide).toContain('class="journey-preview"');
-  expect(guide).not.toContain("Hidden chest");
-  expect(guide).toContain(view.history.at(-1)!.action);
-  const main = renderToStaticMarkup(
+const scene = (view: ReturnType<typeof player>) =>
+  renderToStaticMarkup(
     createElement(Scene, { view, sidebar: true, act: () => {} }),
   );
-  expect(main).not.toMatch(
-    /scene-goal|You are hero|The lead hero proposes|Party ·/,
+
+it("keeps the goal, map and next step on a player's game screen", () => {
+  const view = player(0);
+  const main = scene(view);
+  expect(main).toMatch(
+    /Current goal[\s\S]*Explore the scene[\s\S]*Your turn: choose/,
   );
+  // The story starts open beside the map. Everything else waits in a tab.
+  expect(main).toMatch(/aria-expanded="true"[^>]*>(?:(?!<\/button>).)*Story/);
+  expect(main.match(/aria-expanded="true"/g)).toHaveLength(1);
+  for (const tab of ["Story", "Hero", "Party", "Items", "Journey", "Log"])
+    expect(main).toContain(`data-tab="${tab}"`);
   expect(main).toContain("data-propose");
-  // The goal sits with the next step, so the rail does not repeat it.
-  expect(main).toMatch(/Current goal[\s\S]*Your turn: choose/);
-  expect(guide).not.toMatch(/current goal/i);
+  expect(main).not.toContain("Hidden chest");
+  expect(main).not.toMatch(/Party inventory|Private scene guide/);
+});
+
+it("gives the story the middle of the screen in a scene without a map", () => {
+  const view = player(0);
+  delete view.sceneMap;
+  const main = scene(view);
+  expect(main).toContain("game-story");
+  expect(main).not.toContain('data-tab="Story"');
+  expect(main).not.toContain("Explore the scene");
+});
+
+it("shows the map and who is where during a battle", () => {
+  const view = player(0);
+  view.party!.sheets[0]!.position = "Bridge";
+  view.party!.combat = {
+    round: 2,
+    turn: "Goblin",
+    pulse: "",
+    zones: ["Bridge · clear", "Gate · Goblin (4 HP)"],
+    choices: [],
+  };
+  const main = scene(view);
+  expect(main).toContain("Explore the scene");
+  expect(main).toMatch(
+    /Battle areas[\s\S]*Bridge[\s\S]*You[\s\S]*Gate[\s\S]*Goblin \(4 HP\)/,
+  );
 });
 
 it("keeps support actions available when another player leads", () => {
@@ -87,29 +89,21 @@ it("keeps support actions available when another player leads", () => {
   expect(main).not.toContain("data-propose");
 });
 
-it.each(["guest", "dm"] as const)(
-  "gives the %s a separate, labelled dialog for each detail",
-  (role) => {
-    const view = project(pkg, initial(pkg), role, 0);
-    const html = renderToStaticMarkup(
-      createElement(FieldGuide, { view, act: () => {} }),
-    );
-    const dialogs = html.match(/<dialog\b[\s\S]*?<\/dialog>/g) ?? [];
-    expect(dialogs).toHaveLength(4);
-    for (const title of [
-      "Characters",
-      "Scene map",
-      "Journey",
-      "Action trail",
-    ]) {
-      const dialog = dialogs.find((item) => item.includes(`>${title}</h2>`))!;
-      const label = dialog.match(/aria-labelledby="([^"]+)"/)?.[1];
-      expect(dialog).toContain(`<h2 id="${label}">${title}</h2>`);
-      expect(dialog).not.toContain("<nav");
-      expect(dialog).toContain('aria-label="Close"');
-    }
-  },
-);
+it("gives the GM a separate, labelled dialog for each detail", () => {
+  const view = project(pkg, initial(pkg), "dm", 0);
+  const html = renderToStaticMarkup(
+    createElement(FieldGuide, { view, act: () => {} }),
+  );
+  const dialogs = html.match(/<dialog\b[\s\S]*?<\/dialog>/g) ?? [];
+  expect(dialogs).toHaveLength(4);
+  for (const title of ["Characters", "Scene map", "Journey", "Action trail"]) {
+    const dialog = dialogs.find((item) => item.includes(`>${title}</h2>`))!;
+    const label = dialog.match(/aria-labelledby="([^"]+)"/)?.[1];
+    expect(dialog).toContain(`<h2 id="${label}">${title}</h2>`);
+    expect(dialog).not.toContain("<nav");
+    expect(dialog).toContain('aria-label="Close"');
+  }
+});
 
 it("gives the GM party cards and hidden scenery while keeping private guidance in the scene", () => {
   const view = player(1, "dm");

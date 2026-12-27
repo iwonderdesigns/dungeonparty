@@ -10,7 +10,6 @@ import { PauseIcon } from "@phosphor-icons/react/dist/csr/Pause";
 import { usePageTitle } from "./page-title";
 import { PendingButton } from "./pending-button";
 import { browserSupabase } from "../contracts/origin";
-import { useDetailDialog } from "./detail-dialog";
 import { FieldGuide } from "./field-guide";
 import { PlayerSidebar } from "./player-sidebar";
 import { Invitation, Lobby, type Setup } from "./lobby";
@@ -27,7 +26,8 @@ import {
 import { createClient } from "@supabase/supabase-js";
 import type { FogIntent } from "../contracts/fog";
 import type { Admission, RoomView } from "../contracts/room";
-import Table, { Scene, type Intent } from "./table";
+import { playsGame } from "./player-screen";
+import Table, { LeaveButton, Scene, type Intent } from "./table";
 
 function connect() {
   return createClient(
@@ -88,7 +88,6 @@ export default function Rooms({
   solo?: React.ComponentProps<typeof Table>["catalog"];
   catalog: { title: string; id: string; minimum: number }[];
 }) {
-  const mapDialog = useDetailDialog("Scene map");
   const [tab, selectTab] = useState<(typeof tabs)[number]>(
     prepare ? "Host" : "Join",
   );
@@ -367,46 +366,53 @@ export default function Rooms({
       </aside>
     );
   const guide = view?.phase !== "paused" && view?.scene;
-  // During play these follow the story, so narrow screens open on the scene.
-  const invite = !player && view?.phase === "lobby" && shared;
-  const panels = view && (guide || character || controls || invite) && (
-    <div className="room-sidebar">
-      {invite && <Invitation invite={invite} />}
-      {guide ? (
-        <FieldGuide
-          mapDialog={mapDialog}
-          act={act}
-          view={guide}
-          atlas={
-            view.atlas
-              ? {
-                  map: view.atlas,
-                  source: view.roomId + "/" + view.role,
-                  load: async (signal) =>
-                    fetch("/api/v1/rooms/" + view.roomId + "/atlas", {
-                      headers: {
-                        Authorization: "Bearer " + (await identity()),
-                      },
-                      cache: "no-store",
-                      signal,
-                    }),
-                  change:
-                    view.role === "dm" && view.phase === "active"
-                      ? act
-                      : undefined,
-                }
-              : undefined
-          }
-        >
-          {player ? character : controls}
-        </FieldGuide>
-      ) : player ? (
-        character
-      ) : (
-        controls
-      )}
-    </div>
+  // A player's game screen fills the page and holds its own reference tabs.
+  const playing = !!guide && playsGame(guide);
+  const atlas = view?.atlas && {
+    map: view.atlas,
+    source: view.roomId + "/" + view.role,
+    load: async (signal: AbortSignal) =>
+      fetch("/api/v1/rooms/" + view.roomId + "/atlas", {
+        headers: { Authorization: "Bearer " + (await identity()) },
+        cache: "no-store",
+        signal,
+      }),
+    change: view.role === "dm" && view.phase === "active" ? act : undefined,
+  };
+  function exit() {
+    leave(() => {
+      setCodes(undefined);
+      setView(undefined);
+    });
+  }
+  const refresh = view && (
+    <IconButton
+      data-connection={status}
+      label="Refresh room"
+      hint="Check for the latest changes from the table."
+      onClick={() => send({ path: "rooms/" + view.roomId + "/view" })}
+    >
+      <ArrowClockwiseIcon aria-hidden="true" size={22} />
+    </IconButton>
   );
+  // During play these follow the scene, so narrow screens open on it.
+  const invite = !player && view?.phase === "lobby" && shared;
+  const panels = view &&
+    !playing &&
+    (guide || character || controls || invite) && (
+      <div className="room-sidebar">
+        {invite && <Invitation invite={invite} />}
+        {guide ? (
+          <FieldGuide act={act} view={guide} atlas={atlas}>
+            {controls}
+          </FieldGuide>
+        ) : player ? (
+          character
+        ) : (
+          controls
+        )}
+      </div>
+    );
   if (solo && rehearsal === "open")
     return <Table catalog={solo} leave={() => setRehearsal("left")} />;
   return (
@@ -647,7 +653,7 @@ export default function Rooms({
                   Connection interrupted. Checking for updates…
                 </p>
               )}
-              <fieldset disabled={status === "Offline"}>
+              <fieldset disabled={status === "Offline" && !playing}>
                 {view.phase === "paused" ? (
                   <>
                     <h1>Game paused</h1>
@@ -682,10 +688,18 @@ export default function Rooms({
                       </button>
                     )}
                     <Scene
-                      mapDialog={mapDialog}
                       view={view.scene}
                       act={act}
                       sidebar
+                      offline={status === "Offline"}
+                      atlas={atlas}
+                      recovery={player ? recovery : undefined}
+                      tools={
+                        <>
+                          {refresh}
+                          <LeaveButton onClick={exit} />
+                        </>
+                      }
                     />
                   </>
                 ) : (
@@ -693,28 +707,12 @@ export default function Rooms({
                 )}
               </fieldset>
               {view.phase !== "lobby" && panels}
-              <footer className="flex items-center justify-between gap-3">
-                <button
-                  onClick={() =>
-                    leave(() => {
-                      setCodes(undefined);
-                      setView(undefined);
-                    })
-                  }
-                >
-                  Back to rooms
-                </button>
-                <IconButton
-                  data-connection={status}
-                  label="Refresh room"
-                  hint="Check for the latest changes from the table."
-                  onClick={() =>
-                    send({ path: "rooms/" + view.roomId + "/view" })
-                  }
-                >
-                  <ArrowClockwiseIcon aria-hidden="true" size={22} />
-                </IconButton>
-              </footer>
+              {!playing && (
+                <footer className="flex items-center justify-between gap-3">
+                  <button onClick={exit}>Back to rooms</button>
+                  {refresh}
+                </footer>
+              )}
             </>
           )}
         </fieldset>

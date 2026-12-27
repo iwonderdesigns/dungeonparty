@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { propose } from "../moves";
+import { openTab, propose } from "../moves";
 import story from "../../campaigns/bellbringers.json";
 
 test("a party takes the ford, solves the mill and rings the bell", async ({
@@ -20,7 +20,6 @@ test("a party takes the ford, solves the mill and rings the bell", async ({
   await expect
     .poll(() => art.evaluate((node) => (node as HTMLImageElement).naturalWidth))
     .toBeGreaterThan(0);
-  await expect(page.locator(".landscape")).toBeHidden();
   for (const card of story.heroes) {
     await expect(
       page.getByRole("button", { name: "Add " + card.name }),
@@ -68,6 +67,7 @@ test("a hero added by mistake can be removed", async ({ page }) => {
   await click(story.title);
   const players = page.getByRole("region", { name: "Players" });
   for (const hero of story.heroes.slice(0, 3)) await click("Add " + hero.name);
+  await openTab(page, "Party");
   await expect(players.getByRole("listitem")).toHaveCount(3);
   await click("Remove hero 1");
   await expect(players).toBeFocused();
@@ -89,21 +89,17 @@ test("guide follows the party and never exposes future locations", async ({
   const click = (name: string) => page.getByRole("button", { name }).click();
   await click(story.title);
   for (const hero of story.heroes.slice(0, 3)) await click("Add " + hero.name);
-  const modal = page.getByRole("dialog");
-  await click("Characters");
-  await expect(modal).toHaveAccessibleName("Characters");
-  await expect(modal.getByRole("navigation")).toHaveCount(0);
-  await expect(modal.getByRole("heading", { name: "Fighter" })).toBeVisible();
-  await modal.getByRole("button", { name: "2 · Ranger" }).click();
-  await expect(modal.getByText("Armor class 14")).toBeVisible();
+  const hero = await openTab(page, "Hero");
+  await expect(hero.getByRole("heading", { name: "Fighter" })).toBeVisible();
+  await hero.getByRole("button", { name: "2 · Ranger" }).click();
+  await expect(hero.getByText("Armor class 14")).toBeVisible();
   await page.keyboard.press("Escape");
-  await expect(page.getByRole("button", { name: "Characters" })).toBeFocused();
-  await click("Journey");
-  await expect(modal).toHaveAccessibleName("Journey");
-  await expect(modal.getByRole("navigation")).toHaveCount(0);
-  await expect(modal.getByText(/Festival green/)).toHaveCount(0);
-  await click("Close");
-  await expect(page.getByRole("button", { name: "Journey" })).toBeFocused();
+  await expect(hero).toHaveCount(0);
+  await expect(page.locator('[data-tab="Hero"]')).toBeFocused();
+  const journey = await openTab(page, "Journey");
+  await expect(journey.getByText(/Festival green/)).toHaveCount(0);
+  await click("Close Journey");
+  await expect(page.locator('[data-tab="Journey"]')).toBeFocused();
   await propose(page, "Promise");
   await expect(page.locator("[data-pending]")).toContainText(
     "Awaiting confirmation",
@@ -123,18 +119,14 @@ test("guide follows the party and never exposes future locations", async ({
   await expect(page.getByText(/Study the footprints/)).toBeVisible();
   await page.getByRole("tab", { name: "Player view" }).click();
   await expect(page.getByText(/GM only/)).toHaveCount(0);
-  await click("Journey");
-  await expect(modal.getByRole("img")).toHaveAccessibleName(
+  await openTab(page, "Journey");
+  await expect(journey.getByRole("img")).toHaveAccessibleName(
     "Visited route ending at Bell tower",
   );
-  await expect(modal.getByRole("listitem")).toHaveCount(2);
-  await click("Close");
-  await click("Action trail");
-  await expect(modal).toHaveAccessibleName("Action trail");
-  await expect(modal.getByRole("navigation")).toHaveCount(0);
-  await expect(modal.getByText(/Arrived at Bell tower/)).toBeVisible();
-  await expect(modal.getByText(/fiddler gives you/)).toBeVisible();
-  await click("Close");
+  await expect(journey.getByRole("listitem")).toHaveCount(2);
+  const log = await openTab(page, "Log");
+  await expect(log.getByText(/Arrived at Bell tower/)).toBeVisible();
+  await expect(log.getByText(/fiddler gives you/)).toBeVisible();
 });
 
 test("the DM can inspect clues while deciding the innkeeper proposal", async ({
@@ -209,6 +201,7 @@ test("the GM reveals a secret map glyph while the party keeps its proposal", asy
   const explore = page.getByRole("region", { name: "Explore the scene" });
   await expect(explore.getByRole("application")).toBeVisible();
   await expect(explore.locator(".map-options")).toHaveCount(0);
+  await click("Close Story");
   const board = explore.locator(".atlas-scroll");
   for (const width of [320, 1280]) {
     await page.setViewportSize({ width, height: 720 });
@@ -233,7 +226,7 @@ test("the GM reveals a secret map glyph while the party keeps its proposal", asy
   await expand.click();
   await page.keyboard.press("Escape");
   await expect(expand).toBeFocused();
-  await click("Expand scene map");
+  await click("Open full map");
   const guide = page.getByRole("dialog");
   await expect(guide).toHaveAccessibleName("Scene map");
   await expect(guide.getByRole("navigation")).toHaveCount(0);
@@ -341,7 +334,7 @@ test("the GM reveals a secret map glyph while the party keeps its proposal", asy
   await expect(guide.getByRole("button", { name: "Conceal" })).toBeVisible();
   await click("Close");
   await page.getByRole("tab", { name: "Player view" }).click();
-  await click("Expand scene map");
+  await click("Open full map");
   await expect(inspector).toHaveCount(0);
   await expect(guide.getByRole("application")).toContainText("Hidden chest");
   await expect(guide.getByRole("button", { name: "Conceal" })).toHaveCount(0);
@@ -405,4 +398,82 @@ test("the GM can preview a move, zoom and temporarily pan the scene map", async 
   await expect(guide.getByRole("button", { name: "Fit map" })).toHaveText(
     "100%",
   );
+});
+
+test("the story opens in each scene and the next step stays on screen", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const click = (name: string) => page.getByRole("button", { name }).click();
+  await click(story.title);
+  for (const hero of story.heroes.slice(0, 3)) await click("Add " + hero.name);
+  const panel = page.getByRole("region", { name: "Story", exact: true });
+  const tab = page.locator('[data-tab="Story"]');
+  const next = page.getByRole("heading", { name: /^Your turn/ });
+  const map = page.getByRole("region", { name: "Explore the scene" });
+  // Beside the map on a wide screen, over it on a phone.
+  const overlap = async () => {
+    const [a, b] = [await panel.boundingBox(), await map.boundingBox()];
+    return b!.x < a!.x + a!.width;
+  };
+  await expect(panel).toBeVisible();
+  expect(await overlap()).toBe(false);
+  await page.setViewportSize({ width: 390, height: 740 });
+  expect(await overlap()).toBe(true);
+  for (const name of ["Story", "Hero", "Party", "Items", "Journey", "Log"]) {
+    await openTab(page, name);
+    await expect(next).toBeInViewport({ ratio: 1 });
+  }
+  await tab.click();
+  await tab.click();
+  await expect(panel).toHaveCount(0);
+  await propose(page, "Promise to find");
+  await page.getByRole("tab", { name: "GM view" }).click();
+  await click("Confirm proposal");
+  await page.getByRole("tab", { name: "Player view" }).click();
+  // The same scene leaves the story closed and shows the result once.
+  await expect(panel).toHaveCount(0);
+  const result = page.getByRole("status");
+  await expect(result).toContainText("The fiddler gives you until");
+  await click("Dismiss result");
+  await expect(result).toHaveCount(0);
+  await page.getByRole("tab", { name: "GM view" }).click();
+  await click("Climb to the belfry");
+  await page.getByRole("tab", { name: "Player view" }).click();
+  await expect(panel).toBeVisible();
+});
+
+test("the map stays in view during a battle", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  const click = (name: string) => page.getByRole("button", { name }).click();
+  await click(story.title);
+  for (const hero of story.heroes.slice(0, 3)) await click("Add " + hero.name);
+  await propose(page, "Promise to find");
+  await page.getByRole("tab", { name: "GM view" }).click();
+  await click("Confirm proposal");
+  for (const exit of [
+    "Climb to the belfry",
+    "Follow the mill road",
+    "Take the ford",
+    "Follow the flour",
+  ])
+    await click(exit);
+  await page.getByRole("tab", { name: "Player view" }).click();
+  await propose(page, "Challenge the patrol");
+  await page.getByRole("tab", { name: "GM view" }).click();
+  await click("Confirm proposal");
+  await page.getByRole("dialog").getByRole("button", { name: "Close" }).click();
+  await page.getByRole("tab", { name: "Player view" }).click();
+  const map = page
+    .getByRole("region", { name: "Explore the scene" })
+    .getByRole("application");
+  for (const width of [1280, 390]) {
+    await page.setViewportSize({ width, height: 740 });
+    await expect(map).toBeInViewport({ ratio: 1 });
+    await expect(
+      page.getByRole("list", { name: "Battle areas" }),
+    ).toBeVisible();
+    await expect(page.getByText(/^Round 1/)).toBeInViewport({ ratio: 1 });
+  }
 });

@@ -31,6 +31,8 @@ test("keyboard-only rehearsal at narrow width with reduced motion", async ({
   for (let i = 1; i <= 3; i++) {
     await expect(first).toBeFocused();
     await key("Enter");
+    // The third hero opens the game screen.
+    if (i === 3) break;
     await expect(
       page
         .getByRole("region", { name: "Players" })

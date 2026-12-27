@@ -220,7 +220,7 @@ section :is(button, h1, [tabindex]) {
 .guide nav button span {
   color: var(--mint);
 }
-.guide dialog { width: min(640px, 96vw); max-height: 94dvh; }
+:is(.guide, .game) dialog { width: min(640px, 96vw); max-height: 94dvh; }
 .guide-heading {
   display: flex;
   align-items: center;
@@ -720,8 +720,8 @@ main:has(.room-sidebar, .reference-tools) {
 .atlas svg:focus-visible{outline-offset:-3px}
 .atlas.expanded {position:fixed;inset:0;z-index:1000;background:var(--card);padding:16px;overflow:auto}
 .atlas.expanded .atlas-scroll{max-height:75vh}
-.guide dialog:has(.atlas){width:min(94vw,980px);max-width:96vw}
-.guide dialog:has(.expanded){width:100vw;max-width:none;height:100dvh;max-height:none}
+:is(.guide, .game) dialog:has(.atlas){width:min(94vw,980px);max-width:96vw}
+:is(.guide, .game) dialog:has(.expanded){width:100vw;max-width:none;height:100dvh;max-height:none}
 .guide .reference-tools .mini-map {width:100%;padding:3px}
 .mini-map svg{width:100%}
 .mapping>aside{display:none}
@@ -734,7 +734,7 @@ main:has(.room-sidebar, .reference-tools) {
 @media(max-width:600px){
 }
 
-.guide nav.player-guide {
+.guide nav.gm-guide {
   grid-template-columns: minmax(0, 1fr);
   gap: 14px;
   padding: 0 0 6px;
@@ -742,8 +742,8 @@ main:has(.room-sidebar, .reference-tools) {
   background: none;
   box-shadow: none;
 }
-.room-sidebar .guide nav.player-guide { margin: 0; }
-.player-guide > :is(.guide-block, .inventory) {
+.room-sidebar .guide nav.gm-guide { margin: 0; }
+.gm-guide > :is(.guide-block, .inventory) {
   min-width: 0;
   margin: 0;
   padding: 12px 14px;
@@ -752,24 +752,24 @@ main:has(.room-sidebar, .reference-tools) {
   border-top: 3px solid var(--mint);
   box-shadow: 0 4px var(--shadow);
 }
-.player-guide > .player-character { border-top-color: var(--private); }
-.player-guide > :is(.player-location, .player-journey) { border-top-color: var(--gold); }
-.player-guide .character-card {
+.gm-guide > .guide-gm { border-top-color: var(--private); }
+.gm-guide > :is(.guide-location, .guide-journey) { border-top-color: var(--gold); }
+.gm-guide .character-card {
   padding: 0;
   border: 0;
   box-shadow: none;
 }
-.player-guide .character-card summary { padding: 5px 0; }
-.player-guide .character-card summary span { margin-top: 1px; }
-.player-guide .character-card details + details { margin: 4px 0; font-size: var(--text-sm); }
-.player-guide .guide-block > small { margin-bottom: 7px; }
-.player-guide .player-location strong {
+.gm-guide .character-card summary { padding: 5px 0; }
+.gm-guide .character-card summary span { margin-top: 1px; }
+.gm-guide .character-card details + details { margin: 4px 0; font-size: var(--text-sm); }
+.gm-guide .guide-block > small { margin-bottom: 7px; }
+.gm-guide .guide-location strong {
   display: block;
   font: bold var(--text-lg)/1.2 Georgia, serif;
   margin-bottom: 8px;
 }
-.player-guide .player-actions p { margin: 0 0 8px; font-size: var(--text-md); }
-.guide .player-guide .guide-block > button {
+.gm-guide .guide-actions p { margin: 0 0 8px; font-size: var(--text-md); }
+.guide .gm-guide .guide-block > button {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -777,14 +777,14 @@ main:has(.room-sidebar, .reference-tools) {
   padding: 8px 10px;
   gap: 6px;
 }
-.player-guide .player-character > button { margin-top: 6px; }
-.guide .player-guide .guide-block > :is(.mini-map, .journey-preview) {
+.gm-guide .guide-gm > button { margin-top: 6px; }
+.guide .gm-guide .guide-block > :is(.mini-map, .journey-preview) {
   position: relative;
   padding: 2px;
   cursor: zoom-in;
   border-color: var(--field-border);
 }
-.player-guide :is(.mini-map, .journey-preview)::after {
+.gm-guide :is(.mini-map, .journey-preview)::after {
   content: "↗";
   position: absolute;
   top: 4px;
@@ -795,33 +795,33 @@ main:has(.room-sidebar, .reference-tools) {
   width: 24px;
   text-align: center;
 }
-.guide .player-guide .guide-block > button:hover {
+.guide .gm-guide .guide-block > button:hover {
   border-color: var(--gold);
   background: var(--raised);
   color: var(--gold);
 }
-.player-guide .mini-map svg { max-height: 205px; image-rendering: pixelated; }
-.player-guide .journey { max-height: 138px; border: 0; }
+.gm-guide .mini-map svg { max-height: 205px; image-rendering: pixelated; }
+.gm-guide .journey { max-height: 138px; border: 0; }
 @media (max-width: 959px) {
-  .guide nav.player-guide {
+  .guide nav.gm-guide {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 10px;
   }
-  .player-guide > :is(.guide-block, .inventory) { padding: 9px; background: var(--card); }
-  .player-guide .character-card { background: none; }
-  .player-guide .player-location, .player-guide .player-journey { display: flex; flex-direction: column; }
-  .player-guide .guide-block > :is(.mini-map, .journey-preview) { margin-top: auto; }
-  .player-guide :is(.mini-map svg, .journey) { max-height: 108px; }
-  .player-guide .inventory { grid-column: auto; }
-  .player-guide .player-character:has(details[open]) { grid-column: 1 / -1; }
+  .gm-guide > :is(.guide-block, .inventory) { padding: 9px; background: var(--card); }
+  .gm-guide .character-card { background: none; }
+  .gm-guide .guide-location, .gm-guide .guide-journey { display: flex; flex-direction: column; }
+  .gm-guide .guide-block > :is(.mini-map, .journey-preview) { margin-top: auto; }
+  .gm-guide :is(.mini-map svg, .journey) { max-height: 108px; }
+  .gm-guide .inventory { grid-column: auto; }
+  .gm-guide .guide-gm:has(details[open]) { grid-column: 1 / -1; }
 }
 @media (max-width: 580px) {
-  .player-guide .player-character, .player-guide .player-goal { grid-column: 1 / -1; }
-  .player-guide small { font-size: var(--text-xs); letter-spacing: 0.06em; }
-  .player-guide .player-location strong { font-size: var(--text-body); }
-  .player-guide .inventory > ul > li { padding: 2px 6px; font-size: var(--text-sm); }
-  .guide .player-guide .guide-block > button { padding: 6px; }
+  .gm-guide .guide-gm, .gm-guide .guide-goal { grid-column: 1 / -1; }
+  .gm-guide small { font-size: var(--text-xs); letter-spacing: 0.06em; }
+  .gm-guide .guide-location strong { font-size: var(--text-body); }
+  .gm-guide .inventory > ul > li { padding: 2px 6px; font-size: var(--text-sm); }
+  .guide .gm-guide .guide-block > button { padding: 6px; }
 }
 
 .map-stage{position:relative;isolation:isolate;container-type:inline-size;border-radius:16px;overflow:hidden;background:#131a1b}
@@ -946,8 +946,8 @@ main:has(.room-sidebar, .reference-tools) {
 .rich-text pre { padding: 0.65em; background: var(--canvas); overflow-x: auto; }
 .rich-text hr { border-color: var(--field-border); }
 
-.guide dialog:has(.play-map) { width: min(96vw, 1440px); height: 94dvh; }
-.guide dialog:has(.play-map) .modal-layout { flex: 1; }
+:is(.guide, .game) dialog:has(.play-map) { width: min(96vw, 1440px); height: 94dvh; }
+:is(.guide, .game) dialog:has(.play-map) .modal-layout { flex: 1; }
 .play-map { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; }
 .play-map .map-options { min-width: 0; }
 .play-sidebar {
@@ -983,22 +983,11 @@ main:has(.room-sidebar, .reference-tools) {
 .play-sidebar [role=status] { color: var(--mint); }
 .play-sidebar [role=status]:empty { display: none; }
 @media (min-width: 760px) {
-  .guide dialog:has(.play-map) .modal-body { flex: 1; }
+  :is(.guide, .game) dialog:has(.play-map) .modal-body { flex: 1; }
   .guide-page:has(.play-map), .guide-page .atlas:has(> .play-map) { height: 100%; }
-}
-.scene-intro { display: flow-root; }
-.scene-explorer { margin-block: 18px; scroll-margin-top: 6rem; }
-.scene-explorer .play-map { row-gap: 10px; }
-.scene-explorer h2 { color: var(--gold); font: bold var(--text-xl)/1.2 Georgia, serif; }
-.scene-explorer > p { margin: 5px 0 12px; color: var(--muted); font-size: var(--text-md); }
-.scene-explorer .atlas-tools { font-size: var(--text-sm); }
-.scene-explorer .map-stage { border-radius: var(--radius-panel); }
-@media (min-width: 760px) {
-  .scene-intro .scene-art { float: right; width: 34%; margin: 12px 0 12px 20px; }
 }
 .atlas:has(> .play-map) { container: play-board / inline-size; }
 @container play-board (min-width: 700px) {
-  .scene-explorer .play-map { row-gap: 0; height: clamp(370px, 56dvh, 640px); grid-template-columns: minmax(0, 1fr) clamp(240px, 32cqw, 340px); }
   .play-map {
     height: 100%;
     grid-template-rows: minmax(200px, 1fr) auto;
@@ -1050,7 +1039,7 @@ main:has(.room-sidebar, .reference-tools) {
 .explore [aria-live] p {margin:2px 0}
 
 .goal-status {color:var(--muted);font-size:var(--text-md);line-height:1.4}
-.player-goal > .goal-status {margin-top:10px;border-top:1px solid var(--panel-edge);padding-top:10px}
+.guide-goal > .goal-status {margin-top:10px;border-top:1px solid var(--panel-edge);padding-top:10px}
 .guide .goal-status button {width:100%;margin-top:8px;padding:8px 10px;color:var(--gold)}
 
 button.room-icon {margin:0; padding:0; user-select:none; -webkit-touch-callout:none}
@@ -1079,7 +1068,7 @@ button.room-icon {margin:0; padding:0; user-select:none; -webkit-touch-callout:n
 }
 .piece-hint .rich-text {display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}
 .piece-hint .piece-position {margin-top:6px;font-size:var(--text-xs);color:var(--mint)}
-.guide dialog:has(.live-atlas) { width:min(96vw,1080px); }
+:is(.guide, .game) dialog:has(.live-atlas) { width:min(96vw,1080px); }
 .live-atlas-frame { overflow:auto; max-height:49dvh; background:var(--card); border:1px solid var(--field-border); }
 .live-atlas-frame svg { display:block; }
 .live-atlas button { display:grid; place-items:center; min-width:var(--control); min-height:var(--control); padding:6px; margin:0; }
@@ -1205,39 +1194,268 @@ button[aria-disabled="true"], button[aria-disabled="true"]:hover {
 .play-sidebar output { color: var(--mint); font: var(--text-sm)/1.4 system-ui; }
 .play-sidebar .atlas-tools > button { width: 100%; margin: 0; }
 .scene-title::first-letter { text-transform: uppercase; }
-/* The story comes first on narrow screens, so offer a way to the panels below. */
+/* The reference tools follow the scene on narrow screens, so offer a way down. */
 .jump-links { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 16px; }
 .jump-links button { flex: 1 1 auto; margin: 0; padding-inline: 8px; font-size: var(--text-md); }
 @media (min-width: 960px) { .jump-links { display: none; } }
 
-/* The player's next step. A gold edge means it is theirs to take. */
-.turn-panel {
-  margin: 24px 0;
-  padding: clamp(14px, 3vw, 20px);
-  background: var(--card);
-  border: 1px solid var(--panel-edge);
-  border-left: 3px solid var(--mint);
+/* A player's game screen. The map has the middle, the next step sits below it
+   and everything else opens from the tabs. */
+main:has(.game) {
+  display: flex;
+  flex-direction: column;
+  max-width: none;
+  height: max(100dvh, 36rem);
+  margin: 0;
+  padding: 0;
 }
-.turn-panel[data-mine="true"] { border-color: var(--gold); }
-.turn-panel h2 { font: bold var(--text-xl)/1.2 Georgia, serif; }
+main:has(.game) > .landscape { display: none; }
+main:has(.game) > .app-header { margin: 0; padding: 8px 20px; font-size: var(--text-lg); }
+main:has(.game) > a { padding: 4px 20px; }
+main:has(.game) :is(section, fieldset, [role="tabpanel"], [data-table]):has(.game) {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+}
+main:has(.game) .role-bar { padding: 0 20px; }
+main:has(.game) :is(section, fieldset) > :is(p, button) { margin: 8px 20px; }
+.game {
+  flex: 1 1 0;
+  display: grid;
+  min-height: 0;
+  background: var(--canvas);
+  grid-template: auto minmax(0, 1fr) auto / 84px auto minmax(0, 1fr);
+  grid-template-areas: "head head head" "rail panel stage" "bar bar bar";
+}
+.game button { margin: 0; }
+.game-head {
+  grid-area: head;
+  display: flex;
+  align-items: center;
+  gap: 8px 28px;
+  max-height: 7rem;
+  overflow: auto;
+  padding: 10px 20px;
+  border-bottom: 1px solid var(--panel-edge);
+}
+.game-head h1 { margin: 2px 0 0; font-size: var(--text-xl); }
+.game-goal { flex: 1; min-width: 0; font-size: var(--text-md); }
+.game-tools { display: flex; gap: 8px; margin-left: auto; }
+.game-tools button { display: grid; place-items: center; width: var(--control); height: var(--control); padding: 0; color: var(--gold); }
+.game-rail {
+  grid-area: rail;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 6px;
+  overflow: auto;
+  background: var(--panel);
+  border-right: 1px solid var(--panel-edge);
+}
+.game-rail button {
+  position: relative;
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-height: 56px;
+  padding: 6px 0;
+  border: 0;
+  font-size: var(--text-xs);
+  color: var(--muted);
+  overflow-wrap: normal;
+}
+.game-rail button:hover { background: var(--raised); color: var(--ink); }
+.game-rail button[aria-expanded="true"] { background: var(--card); color: var(--gold); box-shadow: inset 3px 0 var(--gold); }
+.game-rail button:focus-visible { outline-offset: -3px; }
+.game-rail .tab-marker { position: absolute; top: 6px; right: 14px; margin: 0; }
+.game-panel {
+  grid-area: panel;
+  display: flex;
+  flex-direction: column;
+  width: clamp(300px, 30vw, 400px);
+  min-height: 0;
+  background: var(--panel);
+  border-right: 1px solid var(--panel-edge);
+}
+.game-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 8px 6px 20px;
+  border-bottom: 1px solid var(--panel-edge);
+}
+.game-panel-head h2 { font: bold var(--text-lg)/1.2 Georgia, serif; color: var(--gold); }
+.game-panel-body { flex: 1; min-height: 0; padding: 16px 20px; overflow: auto; overscroll-behavior: contain; }
+.game-panel-body > :first-child { margin-top: 0; }
+.game-panel-body .story { font-size: var(--text-lg); }
+.game-panel-body .sheet { padding: 0; background: none; }
+.game-panel-body .sheet dl { grid-template-columns: repeat(3, 1fr); }
+.game-panel-body .players-panel { padding: 0; border: 0; background: none; }
+.game-panel-body .players-panel h2 { display: none; }
+.game-panel-body .inventory { padding: 0; border: 0; }
+.game-panel-body button[aria-pressed="true"] { background: var(--gold); color: var(--primary-ink); }
+.game-panel-body .return-code { padding-bottom: 14px; border-bottom: 1px solid var(--panel-edge); }
+.game-to-map { width: 100%; min-height: var(--control); }
+@media (min-width: 760px) { .game-to-map { display: none; } }
+.game-stage { grid-area: stage; isolation: isolate; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.game-map { flex: 1; min-height: 0; }
+.game-story { flex: 1; min-height: 0; padding: 20px clamp(16px, 4vw, 40px); overflow: auto; }
+.game-story > * { max-width: 46rem; margin-inline: auto; }
+.game-zones { display: flex; gap: 8px; padding: 8px; }
+.game-zones li { flex: 1 1 0; min-width: 0; padding: 8px 12px; background: var(--card); border: 1px solid var(--card-edge); border-radius: var(--radius); font-size: var(--text-sm); line-height: 1.4; }
+.game-zones li[data-here="true"] { border-color: var(--mint); }
+.game-zones :is(strong, span) { display: block; }
+.game-map .atlas, .game-map .play-map { height: 100%; }
+.game-map .play-map { grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
+.game-map .play-map > .map-stage { grid-area: 1 / 1; height: 100%; border-radius: 0; }
+.game-map .map-stage .atlas-scroll {
+  container-type: size;
+  height: 100%;
+  max-height: none;
+  display: flex;
+  --play-height: 100cqh;
+}
+.game-map .atlas-scroll > svg { flex: none; margin: auto; }
+/* Details float beside the hero and take no room when there are none. */
+.game-map .play-map > .play-sidebar {
+  grid-area: 1 / 1;
+  z-index: 2;
+  contain: none;
+  align-self: start;
+  justify-self: end;
+  width: min(290px, calc(100% - 24px));
+  max-height: calc(100% - 64px);
+  margin: 52px 12px 12px;
+  overflow: auto;
+  scrollbar-gutter: auto;
+}
+.game-map .play-map > .play-sidebar[data-side="left"] { justify-self: start; }
+.game-map .play-map > .play-sidebar[data-idle] { padding: 0; border: 0; background: none; }
+.game-map .play-sidebar[data-idle] small { display: none; }
+.game-result {
+  grid-area: stage;
+  z-index: 3;
+  align-self: end;
+  justify-self: center;
+  display: flex;
+  align-items: flex-start;
+  width: min(560px, 100% - 24px);
+  max-height: 60%;
+  margin: 12px;
+  overflow: auto;
+  background: var(--card);
+  border: 1px solid var(--mint);
+  border-radius: var(--radius-panel);
+  box-shadow: 0 5px var(--shadow);
+}
+.game-result [data-outcome] { flex: 1; min-width: 0; margin: 0; border: 0; background: none; font-size: var(--text-md); }
+.game-result [data-outcome] strong { margin-bottom: 6px; }
+.game-result .close-button { position: sticky; top: 0; border: 0; }
+.game .action-art { height: min(18dvh, 140px); margin: 8px 0; }
+.game-bar {
+  grid-area: bar;
+  display: grid;
+  grid-template-columns: 210px minmax(0, 1fr);
+  gap: 10px 24px;
+  align-items: start;
+  max-height: max(46dvh, 14rem);
+  padding: 12px 20px 16px;
+  overflow: auto;
+  background: var(--panel);
+  border-top: 3px solid var(--panel-edge);
+}
+.game-bar:has([data-mine="true"]) { border-top-color: var(--gold); }
+.game-bar > :only-child { grid-column: 1 / -1; }
+.game-bar h2 { font: bold var(--text-lg)/1.2 Georgia, serif; }
+.game-bar small { margin-top: 4px; }
+.game-vitals { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; font-size: var(--text-md); }
+.game-vitals span { font-size: var(--text-sm); color: var(--muted); }
+.game-vitals meter { width: 100%; accent-color: var(--mint); }
+.game-choices { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.game-choices button { min-height: var(--control); font-size: var(--text-md); text-align: left; }
+.game-choices button > span, .move-detail > strong > span { display: inline-block; margin-left: 8px; font: 600 var(--text-xs) system-ui; color: var(--mint); }
+.game-choices button:hover > span { color: inherit; }
+/* The discovery notice would otherwise cover the next step. */
+body:has(.game) .discovery-notice { top: 12px; bottom: auto; }
+
+/* The player's next step. A gold edge on the bar means it is theirs to take. */
 .turn-panel[data-mine="true"] h2 { color: var(--gold); }
-.turn-panel h2 + p { margin: 6px 0 0; font-size: var(--text-md); }
-.turn-goal { margin-bottom: 14px; padding-bottom: 14px; border-bottom: 1px solid var(--panel-edge); font-size: var(--text-md); }
-.turn-panel > .move-notes { margin-top: 14px; padding-bottom: 0; }
-.turn-panel > .roll-request { padding: 0; border: 0; }
-.turn-support { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 14px; }
-.turn-support > p { flex: 1 1 100%; margin: 0; font-size: var(--text-md); }
-.turn-support > button { margin: 0; min-height: var(--control); }
-.turn-exits { margin-top: 16px; }
-.turn-panel > .primary { margin: 14px 0 0; }
-.moves { margin-top: 14px; border-top: 1px solid var(--panel-edge); }
-.moves > details { border-bottom: 1px solid var(--panel-edge); }
-.moves > details:last-child { border-bottom: 0; }
-.moves > details[open] { padding-bottom: 14px; }
-.moves summary { cursor: pointer; padding: 12px 0; font-weight: 700; color: var(--gold); }
-.moves summary:hover { background: var(--raised); }
-.moves summary > span { display: inline-block; margin-left: 10px; font: 600 var(--text-xs) system-ui; color: var(--mint); }
-.moves details .primary { margin: 10px 0 0; min-height: var(--control); }
+.turn-panel h2 + p { margin: 2px 0 0; font-size: var(--text-sm); }
+.turn-panel > .move-notes { margin-top: 8px; padding-bottom: 0; }
+.turn-panel > .roll-request { margin: 8px 0 0; padding: 0; border: 0; background: none; }
+.turn-panel .choice { width: auto; margin: 4px 0; }
+.turn-note { margin: 10px 0 0; font-size: var(--text-sm); }
+.game .turn-panel > .move-notes { font-size: var(--text-md); }
+.turn-support { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
+.turn-support > p { flex: 1 1 100%; margin: 0; font-size: var(--text-sm); }
+.turn-support > button { min-height: var(--control); }
+.turn-exits { margin-top: 10px; }
+.turn-exits p { margin: 2px 0; font-size: var(--text-sm); }
+.game .turn-panel > .primary { margin-top: 10px; min-height: var(--control); }
+.move-detail { margin-top: 10px; font-size: var(--text-md); }
+.move-detail .rich-text { margin-top: 4px; color: var(--muted); }
+
+@media (max-width: 759px) {
+  main:has(.game) { height: max(100dvh, 38rem); }
+  main:has(.game) > .app-header { display: none; }
+  main:has(.game) .role-bar { padding: 0 8px; }
+  .game {
+    grid-template: auto minmax(0, 1fr) auto auto / minmax(0, 1fr);
+    grid-template-areas: "head" "stage" "bar" "rail";
+  }
+  .game-head { flex-wrap: wrap; gap: 2px 12px; padding: 8px 14px; }
+  .game-head > div:first-child { flex: 1; min-width: 0; }
+  .game-head .eyebrow { display: none; }
+  .game-head h1 { margin: 0; font-size: var(--text-lg); }
+  .game-goal { order: 1; flex: 1 1 100%; max-height: 2.8rem; overflow: auto; font-size: var(--text-sm); line-height: 1.35; }
+  .game-rail { flex-direction: row; gap: 0; padding: 4px; border: 0; border-top: 1px solid var(--panel-edge); }
+  .game-rail button { flex: 1 0 auto; min-width: 48px; min-height: 50px; padding: 4px 2px; }
+  .game-rail button[aria-expanded="true"] { box-shadow: inset 0 3px var(--gold); }
+  .game-rail .tab-marker { right: 8px; }
+  .game-panel { grid-area: stage; z-index: 2; width: auto; border: 0; }
+  .game-panel-body { padding: 12px 14px; }
+  .game-zones { gap: 4px; padding: 4px; }
+  .game-zones li { padding: 4px 8px; }
+  /* Reserve the space so the map keeps its size while a hero walks. */
+  .game-map .play-map { grid-template-rows: minmax(0, 62%) minmax(0, 1fr); }
+  .game-map .play-map > .play-sidebar, .game-map .play-map > .play-sidebar[data-side="left"] {
+    grid-area: 2 / 1;
+    justify-self: stretch;
+    width: auto;
+    max-height: calc(100% - 12px);
+    margin: 6px 10px;
+  }
+  .game-map .play-sidebar[data-idle] small { display: block; text-align: center; }
+  /* Keep the result short, so the map and battle areas stay in view. */
+  .game-result { margin: 6px; width: calc(100% - 12px); max-height: 45%; }
+  .game-result [data-outcome] { padding: 8px 12px; font-size: var(--text-sm); line-height: 1.4; }
+  .game-result [data-outcome] .eyebrow { display: none; }
+  .game-result [data-outcome] strong { margin: 0; }
+  .game-map .play-sidebar h3 { display: none; }
+  /* Two short lines fit over the head, clear of the map tools and Close. */
+  body:has(.game) .discovery-notice { top: 4px; right: 4px; width: calc(100vw - 8px); padding: 4px; }
+  body:has(.game) .discovery-notice > button:first-child { padding: 2px 8px; font-size: var(--text-sm); line-height: 1.4; }
+  body:has(.game) .discovery-notice span :is(strong, span) { display: inline; margin-right: 8px; }
+  .game-map .play-map > .play-sidebar:not([data-idle]) { padding: 6px; }
+  .game-bar { grid-template-columns: minmax(0, 1fr); gap: 6px; max-height: max(42dvh, 14rem); padding: 8px 14px 10px; }
+  .game-bar h2 { font-size: var(--text-body); }
+  .turn-panel[data-mine="true"] h2 + p { display: none; }
+  .game-vitals { flex-wrap: nowrap; }
+  .game-vitals :is(strong, span) { flex: none; max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .game-vitals meter { flex: 1; min-width: 0; align-self: center; }
+  .game-choices button { padding: 8px 10px; font-size: var(--text-sm); }
+  main:has(.game) .role-bar > .eyebrow { display: none; }
+  .game-choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr)); }
+}
 
 /* Shared dialog shell. Each dialog sets only its width. */
 :where(dialog:has(> .modal-layout, > form > .modal-layout)) {
@@ -1316,9 +1534,9 @@ main .segmented button:focus-visible { outline-offset: -4px; }
   main .map-action, dialog.markdown-field .md-tools button { min-width: var(--control); min-height: var(--control); }
 }
 @media (max-width: 480px) {
-  .player-guide .player-location strong { font-size: var(--text-md); }
-  .player-guide .inventory .eyebrow svg { display: none; }
-  .player-guide .eyebrow { letter-spacing: 0.02em; }
+  .gm-guide .guide-location strong { font-size: var(--text-md); }
+  .gm-guide .inventory .eyebrow svg { display: none; }
+  .gm-guide .eyebrow { letter-spacing: 0.02em; }
 }
 
 /* Room chooser, room status and hero details */

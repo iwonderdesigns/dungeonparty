@@ -2,7 +2,12 @@ import { useState } from "react";
 import type { Draft, SceneDraft } from "../../contracts/adventure";
 import type { View } from "../../contracts/game";
 import { DetailDialog, useDetailDialog } from "../detail-dialog";
-import { Inventory, Trail, useDiscoveries } from "../field-guide";
+import {
+  Inventory,
+  Trail,
+  useDiscoveries,
+  useInspections,
+} from "../field-guide";
 import { MoveSummary } from "../move-summary";
 import { RollDialogs } from "../roll-dialog";
 import { RichText } from "../rich-text";
@@ -31,8 +36,10 @@ type Snapshot = Pick<
 function PreviewDiscoveries({ snapshot }: { snapshot: Snapshot }) {
   const dialog = useDetailDialog("Discoveries");
   const history = snapshot.discoveries ?? [];
+  const inspections = useInspections(snapshot);
   const { button, notice } = useDiscoveries(
     { history, observedSeq: snapshot.observedSeq },
+    inspections,
     dialog.visible,
     dialog.showFrom,
   );

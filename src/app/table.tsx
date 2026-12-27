@@ -1,22 +1,20 @@
 "use client";
 import { useState, useRef, useEffect, useId } from "react";
-import { SceneMap } from "./scene-map";
 import { RollDialogs } from "./roll-dialog";
 import { TabControl, TabPanel } from "./tab-control";
 import { RollRequest } from "./roll-request";
 import { ConfirmDialog } from "./dialog";
-import { MoveSummary } from "./move-summary";
 import { RouteGlyph } from "./action-glyph";
-import { AdventureImage } from "./adventure-image";
-import Image from "next/image";
 import { DmGuide } from "./dm-guide";
-import { RichText } from "./rich-text";
+import { IconButton } from "./icon-button";
+import { SignOutIcon } from "@phosphor-icons/react/dist/csr/SignOut";
+import { PlayerScreen, playsGame, usePlayerScreen } from "./player-screen";
+import { Outcome, Story } from "./story";
 import { PlayersPanel } from "./players-panel";
-import { showsTurnPanel, TurnPanel } from "./turn-panel";
+import { ProposedMove } from "./turn-panel";
 import type { AtlasView, FogIntent } from "../contracts/fog";
 import type { LiveMap } from "./live-atlas";
-import { useDetailDialog } from "./detail-dialog";
-import { explorationMap, FieldGuide } from "./field-guide";
+import { FieldGuide, useInspections } from "./field-guide";
 import type { View, Command } from "../contracts/game";
 export type Intent<T = Exclude<Command, { type: "reset" }>> = T extends Command
   ? Omit<T, "sceneVisit" | "observedSeq" | "commandId">
@@ -158,6 +156,8 @@ export default function Table({
       );
   }
   const dm = view?.role === "dm";
+  const playing = !!view && playsGame(view);
+  const exit = leave && (() => (view ? setLeaving(true) : leave()));
 
   return (
     <section aria-busy={busy}>
@@ -226,6 +226,7 @@ export default function Table({
                 act={act}
                 rehearsal
                 openGm={() => send({ switchTo: "dm" })}
+                tools={exit && <LeaveButton onClick={exit} />}
                 atlas={
                   atlas && transport
                     ? {
@@ -287,11 +288,9 @@ export default function Table({
           </>
         )}
       </fieldset>
-      {leave && (
+      {exit && !playing && (
         <footer>
-          <button onClick={() => (view ? setLeaving(true) : leave())}>
-            Back to rooms
-          </button>
+          <button onClick={exit}>Back to rooms</button>
         </footer>
       )}
       {leave && leaving && (
@@ -325,12 +324,23 @@ export default function Table({
   );
 }
 
+/** Leaves from the game screen, where the page footer has no room. */
+export function LeaveButton({ onClick }: { onClick: () => void }) {
+  return (
+    <IconButton label="Back to rooms" onClick={onClick}>
+      <SignOutIcon aria-hidden="true" size={22} />
+    </IconButton>
+  );
+}
+
 export function Scene({
-  mapDialog,
   atlas,
   rehearsal = false,
   openGm,
   sidebar = false,
+  offline,
+  recovery,
+  tools,
   view,
   act,
 }: {
@@ -338,15 +348,19 @@ export function Scene({
   rehearsal?: boolean;
   // Rehearsals only, where one person plays both sides.
   openGm?: () => void;
+  // The page around the scene shows the GM's reference tools.
   sidebar?: boolean;
-  mapDialog?: ReturnType<typeof useDetailDialog>;
+  // For the player's game screen, which fills the page.
+  offline?: boolean;
+  recovery?: React.ReactNode;
+  tools?: React.ReactNode;
   view: View;
   act: (intent: Intent) => void;
 }) {
   const group = useId();
   const [tab, setTab] = useState<(typeof views)[number]>("GM view");
-  const localDialog = useDetailDialog("Scene map");
-  const sceneMap = mapDialog ?? localDialog;
+  const screen = usePlayerScreen(view);
+  const inspections = useInspections(view);
   const dm = view.role === "dm";
   // Solo play switches roles on the server. A room's GM has one role, so the
   // public side of the scene sits in a tab beside their private controls.
@@ -354,7 +368,27 @@ export function Scene({
   const pending = view.pending;
   const party = view.party;
   const shared = party?.seat !== undefined;
-  const turn = showsTurnPanel(view);
+  const rolls = (
+    <RollDialogs history={view.history} observedSeq={view.observedSeq} />
+  );
+  if (playsGame(view))
+    return (
+      <div data-table>
+        {rolls}
+        <PlayerScreen
+          view={view}
+          act={act}
+          atlas={atlas}
+          screen={screen}
+          inspections={inspections}
+          rehearsal={rehearsal}
+          offline={offline}
+          openGm={openGm}
+          recovery={recovery}
+          tools={tools}
+        />
+      </div>
+    );
   const heading = (
     <>
       <small className="eyebrow">{view.title}</small>
@@ -363,85 +397,51 @@ export function Scene({
       </h1>
     </>
   );
-  const explore = explorationMap(view);
+  // Before play starts, players see the story and choose their heroes.
+  if (!dm)
+    return (
+      <div data-table>
+        {rolls}
+        {heading}
+        <Story view={view} />
+        <PlayersPanel view={view} act={act} />
+      </div>
+    );
   const controls = (
     <>
-      <div
-        className={explore ? "scene-intro" : undefined}
-        aria-live={shared ? undefined : "polite"}
-      >
-        {!dm && <Story view={view} />}
-        {dm && (
-          <DmGuide
-            key={view.sceneVisit}
-            view={view}
-            confirm={(proposalId) => act({ type: "confirm", proposalId })}
-          />
-        )}
+      <div aria-live={shared ? undefined : "polite"}>
+        <DmGuide
+          key={view.sceneVisit}
+          view={view}
+          confirm={(proposalId) => act({ type: "confirm", proposalId })}
+        />
       </div>
-      {turn && (
-        <TurnPanel view={view} act={act} rehearsal={rehearsal} openGm={openGm}>
-          <RollRequest view={view} act={act} />
-          {!view.rollRequest?.mine && (
-            <>
-              <Battle view={view} act={act} />
-              <ProposedMove view={view} />
-            </>
-          )}
-        </TurnPanel>
-      )}
-      {explore && (
-        <div
-          className="scene-explorer"
-          tabIndex={-1}
-          role="region"
-          aria-label="Explore the scene"
-        >
-          <h2>Explore the scene</h2>
-          <p>
-            {explore.pieces.some((piece) => piece.mine)
-              ? "Choose an empty square to move your hero. Stand beside an object to inspect it."
-              : "Select an object on the map to inspect it."}
-          </p>
-          <SceneMap
-            key={view.sceneVisit}
-            map={explore}
-            player
-            act={act}
-            onExpand={sceneMap.showFrom}
-          />
-        </div>
-      )}
-      {dm && <RollRequest view={view} act={act} />}
-      {!dm && !view.terminal && !(rehearsal && pending) && (
-        <PlayersPanel view={view} act={act} sidebar={sidebar} />
-      )}
-      {dm && party && !party.ready && !view.terminal && (
+      <RollRequest view={view} act={act} />
+      {party && !party.ready && !view.terminal && (
         <p>Open Player view to add heroes.</p>
       )}
       <div aria-live={shared ? undefined : "polite"}>
-        {dm && <Battle view={view} act={act} />}
+        <Battle view={view} act={act} />
         {view.terminal ? (
           <strong>
             {shared ? "Adventure complete" : "Rehearsal complete"}
           </strong>
         ) : (
           <>
-            {dm && view.exits.length > 0 && (
+            {view.exits.length > 0 && (
               <small className="eyebrow" data-exit tabIndex={-1}>
                 {pending ? "Leave and cancel proposal" : "Next scene"}
               </small>
             )}
-            {dm &&
-              view.exits.map((e) => (
-                <button
-                  className="block"
-                  key={e.index}
-                  onClick={() => act({ type: "advance", exit: e.index })}
-                >
-                  <RouteGlyph /> {e.label} →
-                </button>
-              ))}
+            {view.exits.map((e) => (
+              <button
+                className="block"
+                key={e.index}
+                onClick={() => act({ type: "advance", exit: e.index })}
+              >
+                <RouteGlyph /> {e.label} →
+              </button>
+            ))}
           </>
         )}
       </div>
@@ -449,12 +449,9 @@ export function Scene({
   );
   return (
     <div data-table>
-      <RollDialogs history={view.history} observedSeq={view.observedSeq} />
+      {rolls}
       <div className="jump-links">
-        {turn && <JumpLink to="[data-turn]">Next step ↓</JumpLink>}
-        <JumpLink to=".reference-tools">
-          {turn ? "Maps and items ↓" : "Goal, maps and items ↓"}
-        </JumpLink>
+        <JumpLink to=".reference-tools">Goal, maps and items ↓</JumpLink>
       </div>
       {!hostedGm && heading}
       {hostedGm ? (
@@ -485,13 +482,18 @@ export function Scene({
         controls
       )}
       {!sidebar && (
-        <FieldGuide mapDialog={sceneMap} act={act} view={view} atlas={atlas} />
+        <FieldGuide
+          act={act}
+          view={view}
+          atlas={atlas}
+          inspections={inspections}
+        />
       )}
     </div>
   );
 }
 
-// Narrow screens only. The turn panel and reference tools follow the story.
+// Narrow screens only. The reference tools follow the scene.
 function JumpLink({ to, children }: { to: string; children: string }) {
   return (
     <button
@@ -506,64 +508,6 @@ function JumpLink({ to, children }: { to: string; children: string }) {
     >
       {children}
     </button>
-  );
-}
-
-function Story({ view }: { view: View }) {
-  const { party } = view;
-  const latest = view.history.at(-1);
-  return (
-    <>
-      {view.image && (
-        <AdventureImage
-          asset={view.image}
-          alt={view.location}
-          className="scene-art adventure-art"
-        />
-      )}
-      {view.illustration && (
-        <Image
-          className="scene-art"
-          unoptimized
-          loading="eager"
-          src={`/scenes/${view.illustration.asset}.webp`}
-          alt={view.illustration.alt}
-          width={view.illustration.width}
-          height={view.illustration.height}
-        />
-      )}
-      <RichText story>{view.read}</RichText>
-      {view.updates?.map((text, i) => (
-        <RichText key={i}>{text}</RichText>
-      ))}
-      {party?.log && (
-        <div data-outcome tabIndex={-1} role="status" aria-atomic="true">
-          {latest ? (
-            <>
-              <small className="eyebrow">Last action · {latest.actor}</small>
-              <strong>{latest.action}</strong>
-              <small className="eyebrow">Result</small>
-              <RichText>{latest.result}</RichText>
-              {(latest.successImage || latest.failureImage) && (
-                <AdventureImage
-                  asset={latest.successImage ?? latest.failureImage!}
-                  alt={
-                    (latest.successImage ? "Success · " : "Failure · ") +
-                    latest.action
-                  }
-                  className="action-art"
-                />
-              )}
-            </>
-          ) : (
-            <>
-              <small className="eyebrow">Last result</small>
-              <RichText>{party.log}</RichText>
-            </>
-          )}
-        </div>
-      )}
-    </>
   );
 }
 
@@ -623,30 +567,12 @@ function Battle({
   );
 }
 
-function ProposedMove({ view }: { view: View }) {
-  const { pending } = view;
-  if (!pending) return null;
-  return (
-    <div tabIndex={-1} data-pending className="move-notes">
-      <MoveSummary
-        prefix="Awaiting confirmation · "
-        label={pending.label}
-        glyph={pending.glyph}
-        image={pending.beforeImage}
-        check={pending.check}
-      >
-        {pending.hint && <p>{pending.hint}</p>}
-        {view.role === "dm" && <p>Open GM view to confirm this move.</p>}
-      </MoveSummary>
-    </div>
-  );
-}
-
 // What the table can see, for the GM of a room. Players make the choices.
 function PlayerPreview({ view }: { view: View }) {
   return (
     <>
       <Story view={view} />
+      <Outcome view={view} />
       <Battle view={view} />
       {!view.terminal && <ProposedMove view={view} />}
       {view.terminal && <strong>Adventure complete</strong>}

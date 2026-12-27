@@ -1,15 +1,13 @@
-import { useId, type ReactNode } from "react";
+import { useId, useRef, useState, type ReactNode } from "react";
+import { flushSync } from "react-dom";
 import type { View } from "../contracts/game";
 import { ActionGlyph, RouteGlyph } from "./action-glyph";
 import { AdventureImage } from "./adventure-image";
+import { MoveSummary } from "./move-summary";
 import { RichText } from "./rich-text";
 import type { Intent } from "./table";
 
 type Move = View["actions"][number];
-
-/** The panel appears once a player's party can play. */
-export const showsTurnPanel = (view: View) =>
-  view.role === "guest" && !view.terminal && (!view.party || view.party.ready);
 
 type Step = { title: string; text?: string; mine: boolean; gm?: boolean };
 
@@ -51,8 +49,8 @@ function nextStep(view: View, rehearsal: boolean): Step {
     return {
       title: "Your turn: choose what the party tries",
       text: canExplore(view)
-        ? "Open a move to read it, then propose it to the GM. You can also inspect objects on the map."
-        : "Open a move to read it, then propose it to the GM.",
+        ? "Choose a move to read it first, or walk up to something on the map."
+        : "Choose a move to read it before you propose it.",
       mine: true,
     };
   if (view.leadMoves?.length)
@@ -92,6 +90,8 @@ const canExplore = (view: View) =>
     (piece) => piece.proposals?.length || piece.itemPreview?.canCollect,
   );
 
+// Players read a move before they propose it. The one they open takes the
+// place of the list, so the panel stays short.
 function Moves({
   moves,
   propose,
@@ -99,16 +99,31 @@ function Moves({
   moves: readonly Move[];
   propose?: (id: string) => void;
 }) {
-  const group = useId();
+  const box = useRef<HTMLDivElement>(null);
+  const [chosen, setChosen] = useState<string>();
+  const move = moves.find((item) => item.id === chosen);
+  function show(id?: string) {
+    flushSync(() => setChosen(id));
+    box.current
+      ?.querySelector<HTMLElement>(
+        id ? ".move-detail" : `[data-move="${CSS.escape(move!.id)}"]`,
+      )
+      ?.focus({ preventScroll: true });
+  }
   return (
-    <div className="moves">
-      {moves.map((move) => (
-        // One row opens at a time, so the list stays short.
-        <details key={move.id} name={group} open={moves.length === 1}>
-          <summary data-propose={propose ? "" : undefined}>
+    <div className="moves" ref={box}>
+      {move ? (
+        <div
+          className="move-detail"
+          role="group"
+          aria-label={move.label}
+          tabIndex={-1}
+        >
+          <strong>
             <ActionGlyph glyph={move.glyph} /> {move.label}
             {move.check && <span>{move.check}</span>}
-          </summary>
+          </strong>
+          {move.hint && <RichText>{move.hint}</RichText>}
           {move.beforeImage && (
             <AdventureImage
               asset={move.beforeImage}
@@ -116,18 +131,56 @@ function Moves({
               className="action-art"
             />
           )}
-          {move.hint && <RichText>{move.hint}</RichText>}
-          {propose && (
+          <div className="game-choices">
+            {propose && (
+              <button
+                type="button"
+                className="primary"
+                onClick={() => propose(move.id)}
+              >
+                Propose this move
+              </button>
+            )}
+            <button type="button" onClick={() => show()}>
+              Back to moves
+            </button>
+          </div>
+        </div>
+      ) : (
+        <div className="game-choices">
+          {moves.map((item) => (
             <button
               type="button"
-              className="primary"
-              onClick={() => propose(move.id)}
+              key={item.id}
+              data-move={item.id}
+              data-propose={propose ? "" : undefined}
+              onClick={() => show(item.id)}
             >
-              Propose this move
+              <ActionGlyph glyph={item.glyph} /> {item.label}
+              {item.check && <span>{item.check}</span>}
             </button>
-          )}
-        </details>
-      ))}
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function ProposedMove({ view }: { view: View }) {
+  const { pending } = view;
+  if (!pending) return null;
+  return (
+    <div tabIndex={-1} data-pending className="move-notes">
+      <MoveSummary
+        prefix="Awaiting confirmation · "
+        label={pending.label}
+        glyph={pending.glyph}
+        image={pending.beforeImage}
+        check={pending.check}
+      >
+        {pending.hint && <p>{pending.hint}</p>}
+        {view.role === "dm" && <p>Open GM view to confirm this move.</p>}
+      </MoveSummary>
     </div>
   );
 }
@@ -164,12 +217,6 @@ export function TurnPanel({
       tabIndex={-1}
       aria-labelledby={title}
     >
-      {view.goal && (
-        <div className="turn-goal">
-          <small className="eyebrow">Current goal</small>
-          <RichText>{view.goal}</RichText>
-        </div>
-      )}
       <div aria-live="polite" aria-atomic="true">
         <h2 id={title}>{step.title}</h2>
         {step.text && <p>{step.text}</p>}
@@ -224,7 +271,9 @@ export function TurnPanel({
         </div>
       )}
       {deciding && rehearsal && exits.length > 0 && !step.gm && (
-        <p>To move on instead, choose the next scene in GM view.</p>
+        <p className="turn-note">
+          To move on instead, choose the next scene in GM view.
+        </p>
       )}
     </div>
   );

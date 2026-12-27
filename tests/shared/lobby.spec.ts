@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { propose } from "../moves";
+import { openTab, propose } from "../moves";
 
 async function host(page: Page) {
   await page.getByRole("tab", { name: "Host" }).click();
@@ -125,35 +125,32 @@ test("shared practice joins from a link and starts across four profiles", async 
       )
       .toBe(scene!.width);
     for (const page of pages) {
-      await expect(page.getByText(/Current goal/i)).toBeVisible({
+      await expect(page.getByText(/^Current goal$/i)).toBeVisible({
         timeout: 12000,
       });
       await expect(page.getByRole("tab", { name: "GM view" })).toHaveCount(
         page === dm ? 1 : 0,
       );
     }
-    for (const page of pages) {
-      await expect(
-        page
-          .getByRole("navigation", { name: "Adventure tools" })
-          .getByRole("region", { name: "Party inventory" }),
-      ).toContainText("Bread crust");
-    }
-    const [leader, support] = guests;
-    const tools = leader.getByRole("navigation", { name: "Adventure tools" });
     await expect(
-      tools.getByRole("complementary", { name: "My Character" }),
+      dmSidebar.getByRole("region", { name: "Party inventory" }),
+    ).toContainText("Bread crust");
+    for (const page of guests)
+      await expect(await openTab(page, "Items")).toContainText("Bread crust");
+    const [leader, support] = guests;
+    // The private return code moves to the Hero tab until it is saved.
+    await expect(leader.locator('[data-tab="Hero"]')).toContainText(
+      "Return code not saved",
+    );
+    await expect(
+      (await openTab(leader, "Hero")).getByText("Save private return code"),
     ).toBeVisible();
-    // The goal sits with the next step, which comes before the map.
+    await expect(leader.locator(".room-sidebar")).toHaveCount(0);
     const turn = (page: Page) => page.locator(".turn-panel");
-    await expect(turn(leader)).toContainText("Current goal");
-    await expect(tools.getByText(/Current goal/i)).toHaveCount(0);
     await expect(
       turn(leader).getByRole("heading", { name: /Your turn: choose/ }),
     ).toBeVisible();
-    expect((await turn(leader).boundingBox())!.y).toBeLessThan(
-      (await leader.locator(".scene-explorer").boundingBox())!.y,
-    );
+    await expect(turn(leader)).toBeInViewport({ ratio: 1 });
     await expect(
       leader.getByText(/You are hero|The lead hero proposes/),
     ).toHaveCount(0);
@@ -161,11 +158,6 @@ test("shared practice joins from a link and starts across four profiles", async 
       support.getByRole("button", { name: "Take the lead" }),
     ).toBeVisible();
     await expect(support.getByRole("button", { name: /^Help / })).toBeVisible();
-    await expect(
-      support
-        .locator(".room-sidebar")
-        .getByRole("button", { name: "Characters" }),
-    ).toBeVisible();
     await expect(
       support.getByRole("button", { name: "Change hero" }),
     ).toHaveCount(0);
@@ -204,7 +196,7 @@ test("shared practice joins from a link and starts across four profiles", async 
       await expect(turn(page).locator(".moves")).toHaveCount(0);
     }
     await dm.getByRole("button", { name: "Confirm proposal" }).click();
-    await expect(tools.locator("[data-trail]")).toContainText("1");
+    await expect(leader.getByRole("status")).toContainText("Promise to find");
     await dm.getByRole("button", { name: /See exits/ }).click();
     await expect(dm.locator("[data-exit]")).toBeFocused();
     await dm.reload();
@@ -297,11 +289,9 @@ test("one ready player and the DM can play the opening turn", async ({
       ),
     ).toBe(true);
     await start.click();
-    const tools = guest.getByRole("navigation", { name: "Adventure tools" });
-    const location = tools.getByRole("region", { name: "My Location" });
-    const expandMap = location.getByRole("button", {
-      name: "Expand scene map",
-    });
+    await guest
+      .getByRole("button", { name: "Close Story" })
+      .click({ timeout: 12000 });
     await expect(
       guest
         .getByRole("region", { name: "Explore the scene" })
@@ -310,16 +300,16 @@ test("one ready player and the DM can play the opening turn", async ({
       timeout: 12000,
     });
     await expect(guest.locator("[data-party]")).toBeHidden();
-    await expandMap.click();
+    await guest.getByRole("button", { name: "Open full map" }).click();
     await expect(
       guest.getByRole("dialog", { name: "Scene map" }).getByRole("application"),
     ).toBeVisible();
     await guest.getByRole("button", { name: "Close", exact: true }).click();
-    await tools.getByRole("button", { name: "Journey" }).click();
-    await expect(
-      guest.getByRole("dialog").getByRole("img"),
-    ).toHaveAccessibleName(/Visited route/);
-    await guest.getByRole("button", { name: "Close", exact: true }).click();
+    const journey = await openTab(guest, "Journey");
+    await expect(journey.getByRole("img")).toHaveAccessibleName(
+      /Visited route/,
+    );
+    await guest.getByRole("button", { name: "Close Journey" }).click();
     expect(
       await guest.evaluate(
         () => document.documentElement.scrollWidth <= window.innerWidth,
@@ -338,6 +328,9 @@ test("one ready player and the DM can play the opening turn", async ({
     }
     await dm.getByRole("tab", { name: "GM view" }).click();
     await dm.getByRole("button", { name: /Climb to the belfry/ }).click();
+    await expect(
+      guest.getByRole("heading", { level: 1, name: "Bell tower" }),
+    ).toBeVisible({ timeout: 12000 });
     await expect(guest.locator("[data-outcome]")).toHaveCount(0);
     await guest.setViewportSize({ width: 320, height: 540 });
     await guest.emulateMedia({ reducedMotion: "reduce" });

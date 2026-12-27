@@ -56,7 +56,6 @@ it("preserves Markdown blocks across the opening scene and respects player visib
   expect(player).toContain("<h2>At the inn</h2>");
   expect(player).toMatch(/<\/blockquote>\s*<p>You see <strong>two<\/strong>/);
   expect(player).toContain("<li>A <em>key</em></li>");
-  expect(player).toContain("Find the <strong>keeper</strong>");
   expect(player).not.toContain("secret door");
   expect(render("dm")).toContain("<strong>secret door</strong>");
 });

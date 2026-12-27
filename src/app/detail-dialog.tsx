@@ -46,7 +46,10 @@ export function DetailDialog({
     <dialog
       ref={ref}
       aria-labelledby={heading}
-      onClose={dialog.onClose}
+      onClose={(event) => {
+        // React also delivers close events from nested dialogs and portals.
+        if (event.target === event.currentTarget) dialog.onClose();
+      }}
       onClick={(event) => {
         if (event.target === event.currentTarget) event.currentTarget.close();
       }}

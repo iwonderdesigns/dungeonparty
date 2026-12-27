@@ -15,14 +15,13 @@ import { DetailDialog, useDetailDialog } from "./detail-dialog";
 import { Art } from "./map-art";
 import { SceneMap } from "./scene-map";
 import { TurnGuide } from "./turn-guide";
-import { showsTurnPanel } from "./turn-panel";
 import { ItemDetails } from "./item-details";
 import { RichText } from "./rich-text";
 import type { Intent } from "./table";
 import labels from "./item-labels.json";
 import type { HeroSheet, View } from "../contracts/game";
 
-function Journey({
+export function Journey({
   route,
   thumbnail,
 }: Pick<View, "route"> & { thumbnail?: boolean }) {
@@ -286,7 +285,7 @@ export function Inventory({
     </div>
   );
 }
-function Roster({ party }: Pick<View, "party">) {
+export function Roster({ party }: Pick<View, "party">) {
   const [selected, select] = useState(party?.seat ?? 0);
   const index = party?.sheets[selected]
     ? selected
@@ -323,14 +322,27 @@ function Roster({ party }: Pick<View, "party">) {
   );
 }
 const trailTabs = ["All actions", "Discoveries"] as const;
+export type TrailTab = (typeof trailTabs)[number];
+
+/** Which inspections this screen has read or dismissed. */
+export function useInspections(view: Pick<View, "observedSeq">) {
+  const [dismissed, dismiss] = useState<string>();
+  const [readThrough, markRead] = useState(view.observedSeq);
+  return { dismissed, dismiss, readThrough, markRead };
+}
+
 export function useDiscoveries(
   view: Pick<View, "history" | "observedSeq">,
+  {
+    dismissed,
+    dismiss,
+    readThrough,
+    markRead,
+  }: ReturnType<typeof useInspections>,
   reading: boolean,
   showDiscoveries: (trigger: HTMLButtonElement | null) => void,
 ) {
   const discoveryButton = useRef<HTMLButtonElement>(null);
-  const [dismissed, setDismissed] = useState<string>();
-  const [readThrough, markRead] = useState(view.observedSeq);
   const discoveries = view.history.flatMap((e) =>
     e.inspection ? [e.inspection] : [],
   );
@@ -348,7 +360,7 @@ export function useDiscoveries(
         key={latestInspection.seq}
         inspection={latestInspection}
         open={() => showDiscoveries(discoveryButton.current)}
-        dismiss={() => setDismissed(latestInspection.seq)}
+        dismiss={() => dismiss(latestInspection.seq)}
       />
     ) : null;
   const button = latestInspection && (
@@ -360,7 +372,40 @@ export function useDiscoveries(
       Discoveries {unread > 0 && <span>{unread} new</span>}
     </button>
   );
-  return { button, notice };
+  return { button, notice, unread };
+}
+
+/** The action trail, with a tab for discoveries once there are any. */
+export function TrailTabs({
+  view,
+  tab,
+  onSelect,
+}: {
+  view: View;
+  tab: TrailTab;
+  onSelect: (tab: TrailTab) => void;
+}) {
+  const group = useId();
+  if (!view.history.some((event) => event.inspection))
+    return <Trail view={view} />;
+  return (
+    <>
+      <TabControl
+        group={group}
+        tabs={trailTabs}
+        label="Party history"
+        tab={tab}
+        onSelect={onSelect}
+      />
+      {trailTabs.map((name) => (
+        <TabPanel key={name} group={group} name={name} hidden={tab !== name}>
+          {tab === name && (
+            <Trail view={view} discoveries={name === "Discoveries"} />
+          )}
+        </TabPanel>
+      ))}
+    </>
+  );
 }
 
 export function Trail({
@@ -441,80 +486,37 @@ export function Trail({
     </>
   );
 }
-export function explorationMap(view: View) {
-  const { party } = view;
-  return (
-    view.role === "guest" &&
-    !view.terminal &&
-    (!party || (party.ready && !party.combat)) &&
-    view.sceneMap
-  );
-}
-
+/** The GM’s reference tools. Players have tabs on their game screen. */
 export function FieldGuide({
-  mapDialog,
+  inspections,
   atlas,
   view,
   act,
   children,
 }: {
-  mapDialog?: ReturnType<typeof useDetailDialog>;
+  inspections?: ReturnType<typeof useInspections>;
   atlas?: LiveMap;
   children?: React.ReactNode;
   view: View;
   act: (intent: Intent) => void;
 }) {
-  const localDialog = useDetailDialog("Scene map");
-  const sceneMap = mapDialog ?? localDialog;
+  const localInspections = useInspections(view);
+  const sceneMap = useDetailDialog("Scene map");
   const image = useAtlasImage(atlas);
   const journey = useDetailDialog("Journey");
   const characters = useDetailDialog("Characters");
   const actions = useDetailDialog("Action trail");
-  const trailGroup = useId();
-  const [tab, setTab] = useState<(typeof trailTabs)[number]>("All actions");
+  const [tab, setTab] = useState<TrailTab>("All actions");
   const { notice, button } = useDiscoveries(
     view,
+    inspections ?? localInspections,
     actions.visible && tab === "Discoveries",
     (trigger) => {
       setTab("Discoveries");
       actions.showFrom(trigger);
     },
   );
-  const player = view.role === "guest";
-  const locationLabel = player ? "My Location" : "Party Location";
-  const actionsLabel = player ? "Our Actions" : "Party Actions";
-  const map = explorationMap(view) ? (
-    <button aria-haspopup="dialog" onClick={sceneMap.show}>
-      Expand scene map
-    </button>
-  ) : (
-    view.sceneMap && (
-      <button
-        className="mini-map"
-        aria-label={player ? "Expand scene map" : "Scene map"}
-        aria-haspopup="dialog"
-        onClick={sceneMap.show}
-      >
-        <svg
-          viewBox={
-            "0 0 " + view.sceneMap.width * 16 + " " + view.sceneMap.height * 16
-          }
-          shapeRendering="crispEdges"
-        >
-          <Art
-            map={view.sceneMap}
-            showLocks={!player}
-            hoverLabels
-            grid
-            coords={false}
-          />
-        </svg>
-      </button>
-    )
-  );
-
-  const dmStatus =
-    !player &&
+  const gmStatus =
     view.party &&
     (view.party.seat !== undefined ||
       (view.party.ready &&
@@ -528,49 +530,63 @@ export function FieldGuide({
   return (
     <div className="guide">
       <nav
-        className="reference-tools player-guide"
+        className="reference-tools gm-guide"
         tabIndex={-1}
         aria-label="Adventure tools"
       >
-        {(!player || view.party) && (
-          <div className="guide-block player-character">
-            {children || (
-              <small className="eyebrow">
-                {player ? "My Character" : "GM"}
-              </small>
-            )}
-            {!player && view.party?.sheets[view.party.lead] && (
-              <p>
-                Party lead · <strong>{view.party.leadName}</strong>
-              </p>
-            )}
-            <button aria-haspopup="dialog" onClick={characters.show}>
-              Characters <span aria-hidden="true">›</span>
-            </button>
-          </div>
-        )}
-        {(view.goal || dmStatus) && !showsTurnPanel(view) && (
+        <div className="guide-block guide-gm">
+          {children || <small className="eyebrow">GM</small>}
+          {view.party?.sheets[view.party.lead] && (
+            <p>
+              Party lead · <strong>{view.party.leadName}</strong>
+            </p>
+          )}
+          <button aria-haspopup="dialog" onClick={characters.show}>
+            Characters <span aria-hidden="true">›</span>
+          </button>
+        </div>
+        {(view.goal || gmStatus) && (
           <div
-            className="guide-block player-goal"
+            className="guide-block guide-goal"
             role="region"
             aria-label="Current Goal"
           >
             <small className="eyebrow">Current Goal</small>
             {view.goal && <RichText>{view.goal}</RichText>}
-            {dmStatus && <TurnGuide view={view} />}
+            {gmStatus && <TurnGuide view={view} />}
           </div>
         )}
         <div
-          className="guide-block player-location"
+          className="guide-block guide-location"
           role="region"
-          aria-label={locationLabel}
+          aria-label="Party Location"
         >
-          <small className="eyebrow">{locationLabel}</small>
+          <small className="eyebrow">Party Location</small>
           <strong>{view.location}</strong>
-          {map}
+          {view.sceneMap && (
+            <button
+              className="mini-map"
+              aria-label="Scene map"
+              aria-haspopup="dialog"
+              onClick={sceneMap.show}
+            >
+              <svg
+                viewBox={`0 0 ${view.sceneMap.width * 16} ${view.sceneMap.height * 16}`}
+                shapeRendering="crispEdges"
+              >
+                <Art
+                  map={view.sceneMap}
+                  showLocks
+                  hoverLabels
+                  grid
+                  coords={false}
+                />
+              </svg>
+            </button>
+          )}
         </div>
         <div
-          className="guide-block player-journey"
+          className="guide-block guide-journey"
           role="region"
           aria-label="Journey Map"
         >
@@ -600,11 +616,11 @@ export function FieldGuide({
           </button>
         </div>
         <div
-          className="guide-block player-actions"
+          className="guide-block guide-actions"
           role="region"
-          aria-label={actionsLabel}
+          aria-label="Party Actions"
         >
-          <small className="eyebrow">{actionsLabel}</small>
+          <small className="eyebrow">Party Actions</small>
           {latest && (
             <p>
               <strong>{latest.actor}</strong> · {latest.action}
@@ -633,9 +649,8 @@ export function FieldGuide({
         <DetailDialog dialog={sceneMap} subtitle={view.location}>
           {notice}
           <SceneMap
-            key={view.role + view.sceneVisit}
+            key={view.sceneVisit}
             map={view.sceneMap}
-            player={view.role === "guest"}
             act={!view.terminal ? act : undefined}
           />
         </DetailDialog>
@@ -647,39 +662,11 @@ export function FieldGuide({
           <Journey route={view.route} />
         )}
       </DetailDialog>
-      {(!player || view.party) && (
-        <DetailDialog dialog={characters}>
-          <Roster party={view.party} />
-        </DetailDialog>
-      )}
+      <DetailDialog dialog={characters}>
+        <Roster party={view.party} />
+      </DetailDialog>
       <DetailDialog dialog={actions}>
-        {button ? (
-          <>
-            <TabControl
-              group={trailGroup}
-              tabs={trailTabs}
-              label="Party history"
-              tab={tab}
-              onSelect={setTab}
-            />
-            <TabPanel
-              group={trailGroup}
-              name="All actions"
-              hidden={tab !== "All actions"}
-            >
-              {tab === "All actions" && <Trail view={view} />}
-            </TabPanel>
-            <TabPanel
-              group={trailGroup}
-              name="Discoveries"
-              hidden={tab !== "Discoveries"}
-            >
-              {tab === "Discoveries" && <Trail view={view} discoveries />}
-            </TabPanel>
-          </>
-        ) : (
-          <Trail view={view} />
-        )}
+        <TrailTabs view={view} tab={tab} onSelect={setTab} />
       </DetailDialog>
     </div>
   );

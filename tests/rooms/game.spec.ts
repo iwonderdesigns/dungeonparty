@@ -9,7 +9,7 @@ import {
   type Page,
   type Request,
 } from "@playwright/test";
-import { propose } from "../moves";
+import { openTab, propose } from "../moves";
 import { blankAction } from "../../src/contracts/adventure";
 import { glyphAt } from "../../src/contracts/maps";
 import { readinessIssues } from "../../src/server/readiness";
@@ -19,6 +19,20 @@ import { project, initial, resolve } from "../../src/engine/game";
 import story from "../../campaigns/bellbringers.json";
 import tower from "../../plans/architecture/examples/copperbell.json";
 import train from "../../plans/architecture/examples/midnight-express.json";
+
+/** The opening scene once three heroes have joined. */
+function readyParty(pkg: ReturnType<typeof compile>) {
+  let state = initial(pkg);
+  for (const kind of [0, 1, 2])
+    state = resolve(pkg, state, "guest", {
+      type: "recruit",
+      kind,
+      commandId: crypto.randomUUID(),
+      observedSeq: String(kind),
+      sceneVisit: 1,
+    })!;
+  return state;
+}
 
 // Use the same restricted loopback connection as the app. Advance only the
 // deadline of the synthetic room created by this test.
@@ -227,10 +241,12 @@ for (const pkg of [tower, train])
         await p.goto("/");
         await p.getByRole("tab", { name: "Resume" }).click();
         await click(p, "Resume last");
+        const items =
+          p === dm
+            ? p.getByRole("region", { name: "Party inventory" })
+            : await openTab(p, "Items");
         await expect(
-          p
-            .getByRole("region", { name: "Party inventory" })
-            .getByText(pkg.items[0], { exact: true }),
+          items.getByText(pkg.items[0], { exact: true }),
         ).toBeVisible();
       }
       async function claim(page: Page) {
@@ -250,9 +266,7 @@ for (const pkg of [tower, train])
       expect(rotated !== secret).toBeTruthy();
       await click(replacement, "I saved");
       await expect(
-        replacement
-          .getByRole("region", { name: "Party inventory" })
-          .getByText(pkg.items[0]),
+        (await openTab(replacement, "Items")).getByText(pkg.items[0]),
       ).toBeVisible();
       expect((await post(result.request())).status()).toBe(200);
       expect(
@@ -1131,7 +1145,7 @@ test("workshop publishes once, restores and revokes staff access", async ({
       await click(explorer, "Ready up");
       await click(editor, "Start adventure");
       await click(editor, "Journey");
-      await click(explorer, "Journey");
+      await openTab(explorer, "Journey");
       const visibleMap = explorer.locator(".live-atlas-frame svg");
       await expect(visibleMap.locator("text")).toHaveText("The lighthouse");
       await expect(
@@ -1218,7 +1232,7 @@ test("party members recover a pending crossing job after restart", async ({
       "Your turn: choose what the party tries",
       { timeout: 12000 },
     );
-    await expect(turn(leader)).toContainText("Current goal");
+    await expect(leader.getByText(/^Current goal$/)).toBeVisible();
     for (const guest of guests.filter((page) => page !== leader)) {
       await expect(turn(guest)).toContainText("is choosing a move", {
         timeout: 12000,
@@ -1273,8 +1287,7 @@ test("party members recover a pending crossing job after restart", async ({
       await expect(guest.getByRole("status")).toHaveText(result, {
         useInnerText: true,
       });
-    await click(leader, "Action trail");
-    const trail = leader.getByRole("dialog");
+    const trail = await openTab(leader, "Log");
     await expect(trail.getByText(/Plot a safe path/)).toHaveCount(1);
     await expect(trail.getByText(/Gained rope/)).toBeVisible();
     await expect(trail.getByText(/Sun up and Moon down/)).toHaveCount(0);
@@ -1340,6 +1353,8 @@ test("Workshop guards creation and flushes edits before leaving", async ({
               return route.fulfill({ json: previewState });
             }
             expect(request.body.type).toBe("propose");
+            const rollSeq = previewState.observedSeq;
+            previewState.observedSeq = String(Number(rollSeq) + 2);
             if (request.body.action === "action0") {
               previewState.pack = ["Metal_Key"];
               previewState.itemDescriptions = {
@@ -1356,6 +1371,26 @@ test("Workshop guards creation and flushes edits before leaving", async ({
             return route.fulfill({
               json: {
                 ...previewState,
+                rollEntry:
+                  request.body.action === "action0"
+                    ? undefined
+                    : {
+                        actor: "Hero 1",
+                        action: "Check latch",
+                        place: "Inn",
+                        result: "Perception · Success",
+                        rolls: [
+                          {
+                            seq: rollSeq,
+                            kind: "check",
+                            dice: [{ sides: 20, value: 16 }],
+                            passed: true,
+                            dc: 12,
+                            skill: "Perception",
+                            text: "Key found",
+                          },
+                        ],
+                      },
                 result:
                   request.body.action === "action0"
                     ? "**Door opened**"
@@ -1368,20 +1403,16 @@ test("Workshop guards creation and flushes edits before leaving", async ({
           scene.sceneMap.pieces = [
             {
               ...glyphAt("Chest", 7, 11, "gNearby"),
-              inspect: { ...blankAction(), label: "Check latch" },
+              inspect: {
+                ...blankAction(),
+                label: "Check latch",
+                ability: "wis",
+                skill: "Perception",
+              },
             },
           ];
           const pkg = compile(request.draft, id, 1, "rehearsal");
-          let state = initial(pkg);
-          for (const kind of [0, 1, 2])
-            state = resolve(pkg, state, "guest", {
-              type: "recruit",
-              kind,
-              commandId: crypto.randomUUID(),
-              observedSeq: String(kind),
-              sceneVisit: 1,
-            })!;
-          previewState = project(pkg, state, "guest", 3);
+          previewState = project(pkg, readyParty(pkg), "guest", 3);
           const chest = previewState.sceneMap!.pieces[0];
           chest.proposals![0].beforeImage = sharedArt[0];
           chest.itemPreview = {
@@ -1416,7 +1447,7 @@ test("Workshop guards creation and flushes edits before leaving", async ({
             json: {
               atlas,
               view: {
-                ...project(campaign, initial(campaign), role, 0),
+                ...project(campaign, readyParty(campaign), role, 3),
                 ...(role === "dm" && {
                   pending: {
                     id: "search",
@@ -1882,6 +1913,12 @@ test("Workshop guards creation and flushes edits before leaving", async ({
     await sidebar
       .getByRole("button", { name: /Inspect · Check latch/ })
       .click();
+    const previewRoll = page.getByRole("dialog", { name: /is rolling/ });
+    await expect(previewRoll).toContainText("Check latch");
+    await expect(previewRoll).toContainText("Success!");
+    await page.keyboard.press("Escape");
+    await expect(previewRoll).toBeHidden();
+    await expect(gridPreview).toBeVisible();
     await expect(sidebar.getByRole("status")).toHaveText(
       "Perception · Success",
     );
@@ -2195,26 +2232,27 @@ test("Workshop guards creation and flushes edits before leaving", async ({
     await expect(page.getByText(/Draft rehearsal skips/)).toBeVisible();
     await page.getByRole("button", { name: /Saved before leaving/ }).click();
     await expect(page.getByRole("tab", { name: "GM view" })).toBeVisible();
+    await openTab(page, "Journey");
+    const expanded = page.locator(".live-atlas-frame svg");
+    await expect(expanded.locator("title")).toHaveCount(1);
+    const guestMap = expanded.locator("image");
+    await expect(guestMap).toHaveAttribute("href", /^blob:/);
+    const guestImage = await guestMap.getAttribute("href");
+    await page.getByRole("tab", { name: "GM view" }).click();
     const thumbnail = page.locator(".journey-preview svg");
-    await expect(thumbnail.locator("title")).toHaveCount(1);
     const mapImage = thumbnail.locator("image");
     await expect(mapImage).toHaveAttribute("href", /^blob:/);
-    const guestImage = await mapImage.getAttribute("href");
+    await expect(mapImage).not.toHaveAttribute("href", guestImage!);
+    await expect(thumbnail.locator("title")).toHaveCount(draft!.scenes.length);
+    const gmImage = await mapImage.getAttribute("href");
     await click(page, "Journey");
-    const expanded = page.locator(".live-atlas-frame svg");
-    await expect(expanded.locator("image")).toHaveAttribute(
-      "href",
-      guestImage!,
-    );
+    await expect(expanded.locator("image")).toHaveAttribute("href", gmImage!);
     await expect(expanded).toHaveAttribute(
       "viewBox",
       (await thumbnail.getAttribute("viewBox"))!,
     );
     await page.keyboard.press("Escape");
-    await page.getByRole("tab", { name: "GM view" }).click();
-    await expect(mapImage).toHaveAttribute("href", /^blob:/);
-    await expect(mapImage).not.toHaveAttribute("href", guestImage!);
-    await expect(thumbnail.locator("title")).toHaveCount(draft!.scenes.length);
+    await page.getByRole("button", { name: "Confirm proposal" }).focus();
     const checkSpacing = async () => {
       const card = page.locator(".dm-ruling");
       await expect(
@@ -2244,9 +2282,9 @@ test("Workshop guards creation and flushes edits before leaving", async ({
     await page.addStyleTag({ content: "html {font-size:200%}" });
     await checkSpacing();
     await page.getByRole("tab", { name: "Player view" }).click();
-    await expect(thumbnail.locator("title")).toHaveCount(1);
-    await click(page, "Journey");
+    await openTab(page, "Journey");
     await expect(expanded).toBeVisible();
+    await expect(expanded.locator("title")).toHaveCount(1);
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= window.innerWidth,

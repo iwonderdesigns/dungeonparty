@@ -788,6 +788,9 @@ export function SceneMap({
       </b>
     </div>
   );
+  // In play the details float over the map, so they take no room when empty.
+  const floating = !!onExpand;
+  const idle = floating && !error && !p && !nearby.length;
   const erasing = editable && tool === "Erase";
   const original = ghost && byId.get(ghost.id);
   const preview =
@@ -1480,18 +1483,18 @@ export function SceneMap({
         <div
           ref={editable ? undefined : sidebar}
           className={editable ? "piece-panel" : "play-sidebar"}
+          data-idle={idle || undefined}
+          data-side={mine && mine.x >= map.width / 2 ? "left" : undefined}
         >
-          {mine && (
+          {mine && !floating && (
             <div className="hero-position">
               <strong>
                 {mine.name} · {address([mine.x, mine.y])}
               </strong>
-              {!onExpand && (
-                <small>
-                  Drag your hero or tap an empty square. Move beside an object
-                  to see its actions.
-                </small>
-              )}
+              <small>
+                Drag your hero or tap an empty square. Move beside an object to
+                see its actions.
+              </small>
             </div>
           )}
           {feedback}
@@ -1758,7 +1761,7 @@ export function SceneMap({
           )}
           {mine && (!nearby.length || surroundings.length > 0) && (
             <div className="explore">
-              <h3>Nearby</h3>
+              {!(floating && !nearby.length) && <h3>Nearby</h3>}
               <div aria-live="polite">
                 {!nearby.length && (
                   <small>Move beside an object to see it here.</small>

@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { propose } from "../moves";
+import { openTab, propose } from "../moves";
 import tower from "../../plans/architecture/examples/copperbell.json";
 import train from "../../plans/architecture/examples/midnight-express.json";
 const api = "/api/rehearsal";
@@ -52,9 +52,7 @@ for (const pkg of [tower, train])
     ).toBe(409);
     await page.getByRole("tab", { name: "Player view" }).click();
     await expect(
-      page
-        .getByRole("region", { name: "Party inventory" })
-        .getByText(pkg.items[0]),
+      (await openTab(page, "Items")).getByText(pkg.items[0]),
     ).toBeVisible();
     await expect(page.getByText(secret, { exact: false })).toHaveCount(0);
     await page.getByRole("tab", { name: "GM view" }).click();

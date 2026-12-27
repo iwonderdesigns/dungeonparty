@@ -43,7 +43,7 @@ export function DiscoveryNotice({
       data-passed={inspection.passed}
       hidden={!visible}
     >
-      <button type="button" aria-haspopup="dialog" onClick={open}>
+      <button type="button" onClick={open}>
         <span aria-live="polite" aria-atomic="true">
           {visible && (
             <>
